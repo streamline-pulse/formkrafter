@@ -22,6 +22,7 @@ import { defineCustomElement as defineFkFormRender } from '@streamline-pulse/for
 import { defineCustomElement as defineFkFormReview } from '@streamline-pulse/formkrafter-wc/dist/components/fk-form-review.js';
 import { defineCustomElement as defineFkGeoMap } from '@streamline-pulse/formkrafter-wc/dist/components/fk-geo-map.js';
 import { defineCustomElement as defineFkKeyValue } from '@streamline-pulse/formkrafter-wc/dist/components/fk-key-value.js';
+import { defineCustomElement as defineFkPhoneInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-phone-input.js';
 import { defineCustomElement as defineFkPropertyPanel } from '@streamline-pulse/formkrafter-wc/dist/components/fk-property-panel.js';
 import { defineCustomElement as defineFkRulesEditor } from '@streamline-pulse/formkrafter-wc/dist/components/fk-rules-editor.js';
 import { defineCustomElement as defineFkSelectInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-select-input.js';
@@ -269,6 +270,25 @@ export const FkKeyValue: StencilVueComponent<JSX.FkKeyValue> = /*@__PURE__*/ def
   'keyValueChange'
 ], [
   'keyValueChange'
+]);
+
+
+export const FkPhoneInput: StencilVueComponent<JSX.FkPhoneInput> = /*@__PURE__*/ defineContainer<JSX.FkPhoneInput>('fk-phone-input', defineFkPhoneInput, [
+  'value',
+  'defaultCountry',
+  'countries',
+  'preferredCountries',
+  'locale',
+  'mask',
+  'placeholder',
+  'accessibleLabel',
+  'disabled',
+  'readOnly',
+  'invalid',
+  'required',
+  'phoneChange'
+], [
+  'phoneChange'
 ]);
 
 

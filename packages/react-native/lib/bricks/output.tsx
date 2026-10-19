@@ -3,23 +3,10 @@ import { collectRecapItems } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
+import { Markdown } from './markdown.js'
 
 function ContentControl(props: NativeBrickProps) {
-  const theme = useFkTheme()
-  return (
-    <View>
-      {String(props.configs.content ?? '')
-        .split('\n')
-        .map((line, index) => (
-          <Text
-            key={index}
-            style={{ fontSize: 15, lineHeight: 22, color: theme.colorText }}
-          >
-            {line}
-          </Text>
-        ))}
-    </View>
-  )
+  return <Markdown text={props.configs.content} />
 }
 
 function RecapControl(props: NativeBrickProps) {

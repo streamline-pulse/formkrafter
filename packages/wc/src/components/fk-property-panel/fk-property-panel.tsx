@@ -392,6 +392,55 @@ export class FkPropertyPanel {
               this.emitConfigs({ registryFormat: value })
             )
           : null}
+        {configs && 'level' in configs
+          ? this.textField(fkTOr('panel.level', 'Heading level (1–4)'), configs.level, (value) =>
+              this.emitConfigs({ level: value === '' ? 2 : Number(value) })
+            )
+          : null}
+        {configs && 'src' in configs
+          ? [
+              this.textField(fkTOr('panel.src', 'Image URL'), configs.src, (value) => this.emitConfigs({ src: value })),
+              this.textField(fkTOr('panel.alt', 'Alternative text (read by screen readers)'), this.readLocalized(configs.alt), (value) =>
+                this.writeTextConfig('alt', value)
+              ),
+              this.textField(fkTOr('panel.width', 'Width (px or %, empty = full width)'), configs.width, (value) => this.emitConfigs({ width: value })),
+            ]
+          : null}
+        {configs && 'variant' in configs
+          ? this.textField(fkTOr('panel.variant', 'Style (info, warning, success, danger)'), configs.variant, (value) =>
+              this.emitConfigs({ variant: value })
+            )
+          : null}
+        {configs && 'stars' in configs
+          ? this.textField(fkTOr('panel.ratingMax', 'Number of stars'), configs.stars, (value) =>
+              this.emitConfigs({ stars: value === '' ? 5 : Number(value) })
+            )
+          : null}
+        {configs && 'yesLabel' in configs
+          ? [
+              this.textField(fkTOr('panel.yesLabel', 'Label for “yes”'), this.readLocalized(configs.yesLabel), (value) =>
+                this.writeTextConfig('yesLabel', value)
+              ),
+              this.textField(fkTOr('panel.noLabel', 'Label for “no”'), this.readLocalized(configs.noLabel), (value) =>
+                this.writeTextConfig('noLabel', value)
+              ),
+            ]
+          : null}
+        {configs && 'defaultCountry' in configs && configs.countryPicker !== false
+          ? this.textField(fkTOr('panel.defaultCountry', 'Default country (ISO code: BJ, FR…)'), configs.defaultCountry, (value) =>
+              this.emitConfigs({ defaultCountry: value.trim().toUpperCase() })
+            )
+          : null}
+        {configs && 'countries' in configs && configs.countryPicker !== false
+          ? [
+              this.textField(fkTOr('panel.countries', 'Countries offered (ISO codes, comma-separated; empty = all)'), configs.countries, (value) =>
+                this.emitConfigs({ countries: value.toUpperCase() })
+              ),
+              this.textField(fkTOr('panel.preferredCountries', 'Countries listed first (ISO codes)'), configs.preferredCountries, (value) =>
+                this.emitConfigs({ preferredCountries: value.toUpperCase() })
+              ),
+            ]
+          : null}
         {configs && 'readUrl' in configs
           ? [
               this.textField(fkTOr('panel.readUrl', 'Reader URL (empty = host default)'), configs.readUrl, (value) => this.emitConfigs({ readUrl: value })),
@@ -454,6 +503,20 @@ export class FkPropertyPanel {
             )
           : null}
         {this.optionsFields()}
+        {this.brick.id === 'phone' && configs && !('countryPicker' in configs) ? (
+          // Un telephone cree avant le choix de l'indicatif : l'activer ajoute ses reglages.
+          <label class="fk-props__field fk-props__field--inline">
+            <input
+              type="checkbox"
+              checked={false}
+              onChange={(event) =>
+                (event.target as HTMLInputElement).checked &&
+                this.emitConfigs({ countryPicker: true, defaultCountry: 'BJ', countries: '', preferredCountries: 'BJ, TG, CI, SN, BF, NE, FR' })
+              }
+            />
+            <span class="fk-props__label">{fkTOr('panel.cfg.countryPicker', 'Country code picker (stores +229…)')}</span>
+          </label>
+        ) : null}
         {Object.entries(configs ?? {})
           .filter(([, value]) => typeof value === 'boolean')
           .map(([key, value]) => (

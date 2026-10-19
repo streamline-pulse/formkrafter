@@ -1,12 +1,12 @@
 ---
 title: Bricks
-description: The 30 built-in bricks, the behaviors worth knowing about each family, and how to register bricks of your own.
+description: The 54 built-in bricks, the behaviors worth knowing about each family, and how to register bricks of your own.
 ---
 
 import { Aside, Steps, CardGrid, LinkCard } from '@astrojs/starlight/components'
 
 A brick is one node in a [form spec](../form-specs/) — a field, a layout
-container, or a piece of output. Thirty ship in the box, and the registry that
+container, or a piece of output. Fifty-four ship in the box, and the registry that
 holds them is open: your own bricks are registered the same way and appear in
 the same palette.
 
@@ -17,12 +17,17 @@ the same palette.
 | Brick `id` | Data type | Notes |
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` supports masks and adornments |
-| `email`, `url`, `phone` | string | paired with the matching validators |
+| `email`, `url` | string | paired with the matching validators |
+| `phone` | string | with `countryPicker` (on for new bricks): a country select (flag, name, dial code) and the national number, stored in E.164 (`+2290197123456`) and validated as such; `defaultCountry`, `countries` (restriction), `preferredCountries` (listed first). Without it, a plain input with an optional mask |
 | `number` | number | `min` / `max` / `step` |
 | `date`, `time`, `datetime` | string | native pickers |
 | `select`, `radio` | string | single choice |
 | `multi-select`, `select-boxes`, `tags` | array | multiple choice |
 | `checkbox` | boolean | inline label |
+| `yes-no` | boolean | two choices, labels set by `yesLabel` / `noLabel` |
+| `consent` | boolean | a Markdown text (`content`, links to the terms) and a checkbox whose label takes links too; when required, it must be checked |
+| `rating` | number | 1 to `stars` (5 by default), radio buttons drawn as stars |
+| `country` | string | ISO 3166-1 alpha-2 code picked by name in the form's language, `countries` restricting, `preferredCountries` listed first |
 | `signature` | string | canvas, stored as a data URL |
 | `address` | object | composite field |
 | `code` | string | CodeMirror, loaded lazily |
@@ -59,8 +64,17 @@ the same palette.
 | `stepper` | panel | wizard with per-step validation |
 | `tabs` | panel | optional validate-before-leaving |
 | `nested-form` | panel | references another form by `specRef` |
-| `content` | output | static rich text |
 | `recap` | output | live summary of the whole form |
+
+### Content
+
+| Brick `id` | Type | Notes |
+|---|---|---|
+| `heading` | output | the `label` as an `h1`–`h4` heading (`level`, 2 by default), the description as a subtitle: the heading outline screen readers navigate by |
+| `content` | output | static text in limited Markdown (see below) |
+| `alert` | output | a notice with a title (`label`), Markdown text and a `variant`: `info`, `warning`, `success`, `danger` |
+| `image` | output | `src` (http(s), a same-site path or a `data:image` URL), `alt` read by screen readers unless `decorative`, `width`, the description as caption |
+| `divider` | output | a horizontal rule |
 
 ## Behaviors worth knowing
 
@@ -114,6 +128,31 @@ Any other character is a literal and inserts itself — with the mask
 `+229 99 99 99 99`, the user only types digits: the prefix and the spaces
 appear on their own.
 
+### Static text
+
+`content`, `alert` and `consent` read a small Markdown subset: `**bold**`,
+`*italic*`, `` `code` ``, `[links](https://…)` and lines starting with `-` or
+`1.` as lists. Every other line is a paragraph of its own, so text written for
+the former plain-text `content` renders as before.
+
+The text is parsed into a tree and each renderer builds its own nodes from it:
+HTML in the text stays visible text, and only `http(s)`, `mailto:`, `tel:` and
+same-site links become links — a `javascript:` target keeps its label, never
+the URL. External links open in a new tab, so the form stays open.
+
+### Phone and country
+
+`countryPicker` turns the phone into a country select plus the national number.
+The value is the international E.164 form: what the user types is kept as
+digits, and the leading `0` is dropped for countries where it is a trunk prefix
+(France, United Kingdom, Nigeria…) but kept where it belongs to the number
+(Benin, Côte d'Ivoire). The schema then checks the E.164 shape. Country names
+come from `Intl.DisplayNames` in the form's locale, so the list needs no
+translation of its own.
+
+A spec saved before this option keeps the plain input; the property panel
+offers a box to switch it on.
+
 ### Recap
 
 A live, read-only summary of everything filled so far. `groupBySections` turns
@@ -129,29 +168,29 @@ receives the brick's props and returns a virtual node:
 
 1. Describe and render it.
 
-   ```tsx title="rating-brick.tsx"
+   ```tsx title="nps-brick.tsx"
    import { createBrick, h, registerBrick } from '@streamline-pulse/formkrafter-wc'
 
-   export const ratingBrick = createBrick({
+   export const npsBrick = createBrick({
      type: 'input',
      dataType: 'number',
-     id: 'rating',
-     name: 'Rating',
+     id: 'nps',
+     name: 'Net promoter score',
      category: 'Inputs',
-     defaultConfigs: { label: 'Rating' },
+     defaultConfigs: { label: 'How likely are you to recommend us?' },
      render: (props) =>
        h(
          'div',
          { class: { 'fk-field': true } },
-         ...[1, 2, 3, 4, 5].map((star) =>
+         ...Array.from({ length: 11 }, (_, score) =>
            h(
              'button',
              {
                type: 'button',
-               'aria-label': `${star} stars`,
-               onClick: () => props.onDataChange?.(star),
+               'aria-pressed': String(props.data === score),
+               onClick: () => props.onDataChange?.(score),
              },
-             star <= Number(props.data ?? 0) ? '★' : '☆'
+             String(score)
            )
          )
        ),
@@ -161,11 +200,11 @@ receives the brick's props and returns a virtual node:
 2. Register it once, before the builder mounts.
 
    ```ts
-   registerBrick(ratingBrick)
+   registerBrick(npsBrick)
    ```
 
 3. It now appears in the palette under its `category`, and renders wherever a
-   spec uses `"id": "rating"`.
+   spec uses `"id": "nps"`.
 
 </Steps>
 

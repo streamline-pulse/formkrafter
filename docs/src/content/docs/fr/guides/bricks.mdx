@@ -1,12 +1,12 @@
 ---
 title: Bricks
-description: Les 30 bricks intégrées, les comportements à connaître pour chaque famille, et comment enregistrer vos propres bricks.
+description: Les 54 bricks intégrées, les comportements à connaître pour chaque famille, et comment enregistrer vos propres bricks.
 ---
 
 import { Aside, Steps, CardGrid, LinkCard } from '@astrojs/starlight/components'
 
 Une brick est un nœud d'un [spec de formulaire](../form-specs/) — un champ, un
-conteneur de mise en page, ou un élément d'affichage. Trente sont livrées
+conteneur de mise en page, ou un élément d'affichage. Cinquante-quatre sont livrées
 d'origine, et le registre qui les contient est ouvert : vos propres bricks
 s'enregistrent de la même façon et apparaissent dans la même palette.
 
@@ -17,12 +17,17 @@ s'enregistrent de la même façon et apparaissent dans la même palette.
 | `id` de brick | Type de données | Notes |
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` accepte les masques et les adornments |
-| `email`, `url`, `phone` | string | à associer aux validateurs correspondants |
+| `email`, `url` | string | à associer aux validateurs correspondants |
+| `phone` | string | avec `countryPicker` (actif sur les nouvelles bricks) : un choix du pays (drapeau, nom, indicatif) et le numéro national, enregistré au format E.164 (`+2290197123456`) et validé comme tel ; `defaultCountry`, `countries` (restriction), `preferredCountries` (en tête de liste). Sans lui, une saisie libre avec masque optionnel |
 | `number` | number | `min` / `max` / `step` |
 | `date`, `time`, `datetime` | string | sélecteurs natifs |
 | `select`, `radio` | string | choix unique |
 | `multi-select`, `select-boxes`, `tags` | array | choix multiple |
 | `checkbox` | boolean | libellé en ligne |
+| `yes-no` | boolean | deux choix, libellés réglés par `yesLabel` / `noLabel` |
+| `consent` | boolean | un texte Markdown (`content`, liens vers les conditions) et une case dont le libellé accepte aussi des liens ; obligatoire, elle doit être cochée |
+| `rating` | number | de 1 à `stars` (5 par défaut), boutons radio dessinés en étoiles |
+| `country` | string | code ISO 3166-1 alpha-2 choisi par son nom dans la langue du formulaire, `countries` pour restreindre, `preferredCountries` en tête |
 | `signature` | string | canvas, stocké en data URL |
 | `address` | object | champ composite |
 | `code` | string | CodeMirror, chargé en lazy |
@@ -59,8 +64,17 @@ s'enregistrent de la même façon et apparaissent dans la même palette.
 | `stepper` | panel | wizard avec validation par étape |
 | `tabs` | panel | validation optionnelle avant de quitter l'onglet |
 | `nested-form` | panel | référence un autre formulaire par `specRef` |
-| `content` | output | texte riche statique |
 | `recap` | output | résumé vivant de tout le formulaire |
+
+### Contenu
+
+| `id` de brick | Type | Notes |
+|---|---|---|
+| `heading` | output | le `label` en titre `h1` à `h4` (`level`, 2 par défaut), la description en sous-titre : la structure de titres que parcourent les lecteurs d’écran |
+| `content` | output | texte statique en Markdown limité (voir plus bas) |
+| `alert` | output | un encadré avec un titre (`label`), un texte Markdown et un `variant` : `info`, `warning`, `success`, `danger` |
+| `image` | output | `src` (http(s), chemin du site ou URL `data:image`), `alt` lu par les lecteurs d’écran sauf si `decorative`, `width`, la description en légende |
+| `divider` | output | un séparateur horizontal |
 
 ## Comportements à connaître
 
@@ -116,6 +130,33 @@ Tout autre caractère est un littéral et s'insère tout seul — avec le masque
 `+229 99 99 99 99`, l'utilisateur ne tape que les chiffres : le préfixe et
 les espaces apparaissent d'eux-mêmes.
 
+### Texte statique
+
+`content`, `alert` et `consent` lisent un petit sous-ensemble de Markdown :
+`**gras**`, `*italique*`, `` `code` ``, `[liens](https://…)` et les lignes
+commençant par `-` ou `1.` en listes. Toute autre ligne est un paragraphe à
+part entière : un texte écrit pour l’ancien `content` en texte brut s’affiche
+comme avant.
+
+Le texte est lu en arbre et chaque moteur de rendu construit ses propres
+nœuds : du HTML dans le texte reste du texte visible, et seuls les liens
+`http(s)`, `mailto:`, `tel:` et ceux du même site deviennent des liens — une
+cible `javascript:` garde son libellé, jamais l’URL. Les liens externes
+s’ouvrent dans un nouvel onglet, pour que le formulaire reste ouvert.
+
+### Téléphone et pays
+
+`countryPicker` transforme le téléphone en un choix du pays suivi du numéro
+national. La valeur est la forme internationale E.164 : la saisie est gardée
+en chiffres, et le `0` initial est retiré pour les pays où c’est un préfixe
+d’accès (France, Royaume-Uni, Nigeria…) mais conservé là où il fait partie du
+numéro (Bénin, Côte d’Ivoire). Le schéma contrôle ensuite la forme E.164. Les
+noms de pays viennent d’`Intl.DisplayNames` dans la langue du formulaire : la
+liste n’a pas de traduction à maintenir.
+
+Un spec enregistré avant cette option garde la saisie libre ; le panneau de
+propriétés propose une case pour l’activer.
+
 ### Recap
 
 Un résumé vivant, en lecture seule, de tout ce qui a été rempli jusqu'ici.
@@ -131,29 +172,29 @@ reçoit les props de la brick et renvoie un nœud virtuel :
 
 1. Décrivez-la et rendez-la.
 
-   ```tsx title="rating-brick.tsx"
+   ```tsx title="nps-brick.tsx"
    import { createBrick, h, registerBrick } from '@streamline-pulse/formkrafter-wc'
 
-   export const ratingBrick = createBrick({
+   export const npsBrick = createBrick({
      type: 'input',
      dataType: 'number',
-     id: 'rating',
-     name: 'Rating',
+     id: 'nps',
+     name: 'Net promoter score',
      category: 'Inputs',
-     defaultConfigs: { label: 'Note' },
+     defaultConfigs: { label: 'Nous recommanderiez-vous ?' },
      render: (props) =>
        h(
          'div',
          { class: { 'fk-field': true } },
-         ...[1, 2, 3, 4, 5].map((star) =>
+         ...Array.from({ length: 11 }, (_, score) =>
            h(
              'button',
              {
                type: 'button',
-               'aria-label': `${star} étoiles`,
-               onClick: () => props.onDataChange?.(star),
+               'aria-pressed': String(props.data === score),
+               onClick: () => props.onDataChange?.(score),
              },
-             star <= Number(props.data ?? 0) ? '★' : '☆'
+             String(score)
            )
          )
        ),
@@ -163,11 +204,11 @@ reçoit les props de la brick et renvoie un nœud virtuel :
 2. Enregistrez-la une fois, avant le montage du builder.
 
    ```ts
-   registerBrick(ratingBrick)
+   registerBrick(npsBrick)
    ```
 
 3. Elle apparaît désormais dans la palette sous sa `category`, et se rend partout
-   où un spec utilise `"id": "rating"`.
+   où un spec utilise `"id": "nps"`.
 
 </Steps>
 

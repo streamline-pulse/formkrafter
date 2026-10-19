@@ -31,6 +31,8 @@ export { MeasureFamily, MeasureUnit, MeasureValue, MEASURE_FAMILIES, measureFami
 export { PLATE_FORMATS, REGISTRY_FORMATS, checkPlate, formatPlate, compactPlate, checkCompanyRegistry, formatCompanyRegistry } from "./utils/registries.js";
 export { Slot, SlotRules, generateSlots, readSlots, groupSlotsByDay, slotDate } from "./utils/slots.js";
 export { DocumentField, parseDocumentFields, parseDocumentFills, documentFillPatch } from "./utils/documents.js";
+export { Country, CountryOption, PhoneParts, COUNTRIES, countryByCode, countryFlag, countryName, parseCountryList, listCountries, splitPhone, toE164, isE164, formatPhone } from "./utils/countries.js";
+export { InlineNode, MarkdownBlock, parseMarkdown, parseInlineMarkdown, inlineText, safeHref, safeImageSrc } from "./utils/markdown.js";
 
 // Field review: annotations a reviewer leaves on a filled form
 export { FieldAnnotation, FieldAnnotations, flaggedKeys } from "./review.js";

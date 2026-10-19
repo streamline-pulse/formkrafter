@@ -163,6 +163,15 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             property.format = `registry-${format}`;
             messages.format = defaultValidationMessage("registry", locale);
         }
+        if (brick.id === "phone" && brick.configs?.countryPicker === true) {
+            property.format = "phone-e164";
+            messages.format = defaultValidationMessage("phone", locale);
+        }
+        // Consentement obligatoire : la case doit etre cochee, pas seulement renseignee.
+        if (brick.id === "consent" && isRequired) {
+            property.const = true;
+            messages.const = messageOf(isRequired.message) ?? defaultValidationMessage("consent", locale);
+        }
         if (brick.id === "mrz") {
             property.mrzValid = true;
             messages.mrzValid = defaultValidationMessage("mrz", locale);

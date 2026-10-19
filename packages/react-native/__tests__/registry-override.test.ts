@@ -13,6 +13,8 @@ mock.module('react-native', () => ({
   FlatList: 'FlatList',
   ScrollView: 'ScrollView',
   ActivityIndicator: 'ActivityIndicator',
+  Image: 'Image',
+  Linking: { openURL: async () => true },
   Platform: { OS: 'ios' },
 }))
 

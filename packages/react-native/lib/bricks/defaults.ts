@@ -18,6 +18,9 @@ import { appointmentBrick, dateRangeBrick } from './time.js'
 import { documentBrick } from './documents.js'
 import { measureBrick } from './measures.js'
 import { companyRegistryBrick, vehiclePlateBrick } from './registries.js'
+import { alertBrick, dividerBrick, headingBrick, imageBrick } from './content.js'
+import { consentBrick, ratingBrick, yesNoBrick } from './choices.js'
+import { countryBrick, phoneBrick } from './countries.js'
 
 const DEFAULTS_KEY = Symbol.for('formkrafter.native.defaultBricksRegistered')
 const globalFlags = globalThis as unknown as Record<symbol, boolean | undefined>
@@ -27,6 +30,8 @@ export function registerDefaultNativeBricks(): void {
   globalFlags[DEFAULTS_KEY] = true
 
   const defaults = [
+    // Le telephone avec indicatif passe avant la variante texte, qui garde le meme id.
+    phoneBrick,
     ...textBricks,
     checkboxBrick,
     selectBrick,
@@ -37,7 +42,15 @@ export function registerDefaultNativeBricks(): void {
     addressBrick,
     stepperBrick,
     tabsBrick,
+    headingBrick,
     contentBrick,
+    alertBrick,
+    imageBrick,
+    dividerBrick,
+    ratingBrick,
+    yesNoBrick,
+    consentBrick,
+    countryBrick,
     hiddenBrick,
     recapBrick,
     dataGridBrick,

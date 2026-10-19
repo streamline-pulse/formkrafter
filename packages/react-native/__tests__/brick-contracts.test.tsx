@@ -13,6 +13,8 @@ mock.module('react-native', () => ({
   FlatList: 'FlatList',
   ScrollView: 'ScrollView',
   ActivityIndicator: 'ActivityIndicator',
+  Image: 'Image',
+  Linking: { openURL: async () => true },
   Platform: { OS: 'ios' },
 }))
 
@@ -21,6 +23,9 @@ const { textBricks } = await import('../lib/bricks/text.js')
 const { checkboxBrick } = await import('../lib/bricks/checkbox.js')
 const { radioBrick } = await import('../lib/bricks/radio.js')
 const { FormEngine } = await import('../lib/engine/form-engine.js')
+const { ratingBrick, yesNoBrick, consentBrick } = await import('../lib/bricks/choices.js')
+const { countryBrick, phoneBrick } = await import('../lib/bricks/countries.js')
+const { headingBrick, imageBrick } = await import('../lib/bricks/content.js')
 import type { NativeBrickProps } from '../lib/registry.js'
 
 const engine = new FormEngine({
@@ -126,5 +131,94 @@ describe('brick contracts', () => {
       .findAllByType('Text' as never)
       .map((node) => node.props.children)
     expect(texts).toContain('This field is required')
+  })
+
+  test('the rating records the pressed star', () => {
+    const seen: unknown[] = []
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(ratingBrick.render(props({ configs: { label: 'Note', stars: 5 }, onDataChange: (value) => seen.push(value) })) as React.ReactElement)
+    })
+    const stars = renderer.root.findAllByType('Pressable' as never).filter((node) => node.props.accessibilityRole === 'radio')
+    expect(stars).toHaveLength(5)
+    act(() => stars[2].props.onPress())
+    expect(seen).toEqual([3])
+  })
+
+  test('yes / no records a boolean', () => {
+    const seen: unknown[] = []
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(yesNoBrick.render(props({ configs: { label: 'Majeur ?' }, onDataChange: (value) => seen.push(value) })) as React.ReactElement)
+    })
+    const choices = renderer.root.findAllByType('Pressable' as never).filter((node) => node.props.accessibilityRole === 'radio')
+    act(() => choices[1].props.onPress())
+    act(() => choices[0].props.onPress())
+    expect(seen).toEqual([false, true])
+  })
+
+  test('the consent flips through its switch and renders its links', () => {
+    const seen: unknown[] = []
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(
+        consentBrick.render(props({ configs: { label: 'J’accepte les [CGU](https://ex.org)', content: 'Texte' }, onDataChange: (value) => seen.push(value) })) as React.ReactElement,
+      )
+    })
+    act(() => renderer.root.findByType('Switch' as never).props.onValueChange(true))
+    expect(seen).toEqual([true])
+    expect(renderer.root.findAllByType('Text' as never).some((node) => node.props.accessibilityRole === 'link')).toBe(true)
+  })
+
+  test('the country picker stores the ISO code', () => {
+    const seen: unknown[] = []
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(countryBrick.render(props({ configs: { label: 'Pays', countries: 'BJ, TG' }, locale: 'fr', onDataChange: (value) => seen.push(value) })) as React.ReactElement)
+    })
+    const list = renderer.root.findByType('FlatList' as never)
+    expect(list.props.data.map((country: { code: string }) => country.code)).toEqual(['BJ', 'TG'])
+    const item = list.props.renderItem({ item: list.props.data[1] })
+    act(() => item.props.onPress())
+    expect(seen).toEqual(['TG'])
+  })
+
+  test('the phone stores the international form and follows the country', () => {
+    const seen: unknown[] = []
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(
+        phoneBrick.render(
+          props({ configs: { label: 'Tél.', countryPicker: true, defaultCountry: 'BJ', countries: '', preferredCountries: 'BJ, FR' }, onDataChange: (value) => seen.push(value) }),
+        ) as React.ReactElement,
+      )
+    })
+    const input = () => renderer.root.findAllByType('TextInput' as never).find((node) => node.props.keyboardType === 'phone-pad')!
+    act(() => input().props.onChangeText('01 97 12 34 56'))
+    const list = renderer.root.findByType('FlatList' as never)
+    const france = list.props.data.find((country: { code: string }) => country.code === 'FR')
+    act(() => list.props.renderItem({ item: france }).props.onPress())
+    expect(seen).toEqual(['+2290197123456', '+33197123456'])
+  })
+
+  test('a phone without countryPicker stays a plain text input', () => {
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(phoneBrick.render(props({ data: '97 12 34 56', configs: { label: 'Fixe' } })) as React.ReactElement)
+    })
+    expect(renderer.root.findAllByType('FlatList' as never)).toHaveLength(0)
+    expect(renderer.root.findByType('TextInput' as never).props.value).toBe('97 12 34 56')
+  })
+
+  test('content bricks render without a value', () => {
+    let renderer!: ReturnType<typeof create>
+    act(() => {
+      renderer = create(headingBrick.render(props({ configs: { label: 'Identité', level: 3 } })) as React.ReactElement)
+    })
+    expect(renderer.root.findAllByType('Text' as never)[0].props.accessibilityRole).toBe('header')
+    act(() => {
+      renderer = create(imageBrick.render(props({ configs: { src: 'javascript:alert(1)' } })) as React.ReactElement)
+    })
+    expect(renderer.toJSON()).toBeNull()
   })
 })

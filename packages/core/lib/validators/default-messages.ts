@@ -18,6 +18,8 @@ const DEFAULT_MESSAGES: Record<string, Record<string, string>> = {
     mrz: "Machine-readable zone unreadable or inconsistent",
     plate: "Invalid registration plate for this format",
     registry: "Invalid registration number for this format",
+    phone: "Invalid phone number",
+    consent: "You must accept to continue",
   },
   fr: {
     required: "Ce champ est obligatoire",
@@ -38,6 +40,8 @@ const DEFAULT_MESSAGES: Record<string, Record<string, string>> = {
     mrz: "Zone de lecture illisible ou incohérente",
     plate: "Immatriculation invalide pour ce format",
     registry: "Numéro d’immatriculation invalide pour ce format",
+    phone: "Numéro de téléphone invalide",
+    consent: "Vous devez accepter pour continuer",
   },
 };
 

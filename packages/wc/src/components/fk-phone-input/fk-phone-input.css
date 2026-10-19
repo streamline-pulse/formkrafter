@@ -1,0 +1,25 @@
+.fk-phone {
+  display: flex;
+  gap: calc(var(--fk-spacing) / 2);
+}
+
+.fk-phone__country {
+  flex: 0 0 auto;
+  max-width: 12rem;
+  text-overflow: ellipsis;
+}
+
+.fk-phone__number {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .fk-phone {
+    flex-direction: column;
+  }
+
+  .fk-phone__country {
+    max-width: none;
+  }
+}

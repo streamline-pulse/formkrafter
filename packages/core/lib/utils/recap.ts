@@ -3,16 +3,30 @@ import { getAffectedProperties } from "../brick/utils.js";
 import { resolveLocalizedText } from "./localized-text.js";
 import { normalizeOptions } from "./options.js";
 import type { BrickSpec } from "./brick-spec.js";
+import { countryName, formatPhone } from "./countries.js";
 
 export type RecapItem =
     | { kind: "field"; label: string; value: string }
     | { kind: "section"; label: string }
     | { kind: "collection"; label: string; columns: string[]; rows: string[][] };
 
-const formatRecapValue = (brick: BrickSpec, value: unknown): string => {
+const formatRecapValue = (brick: BrickSpec, value: unknown, locale?: string): string => {
+    const text = (raw: unknown) => {
+        const resolved = resolveLocalizedText(raw as never, locale);
+        return typeof resolved === "string" && resolved ? resolved : undefined;
+    };
+    if (brick.id === "phone" && typeof value === "string") {
+        return formatPhone(value, typeof brick.configs?.defaultCountry === "string" ? brick.configs.defaultCountry : undefined);
+    }
+    if (brick.id === "country" && typeof value === "string" && value) return countryName(value, locale);
+    if (brick.id === "rating" && typeof value === "number") return `${value} / ${Number(brick.configs?.stars) || 5}`;
+    if (brick.id === "yes-no" && typeof value === "boolean") {
+        const custom = text(value ? brick.configs?.yesLabel : brick.configs?.noLabel);
+        if (custom) return custom;
+    }
     if (Array.isArray(value)) {
         return value
-            .map((item) => formatRecapValue(brick, item))
+            .map((item) => formatRecapValue(brick, item, locale))
             .filter(Boolean)
             .join(", ");
     }
@@ -102,7 +116,7 @@ export const collectRecapItems = (
                 rows: rows.map((row) =>
                     inputs.map((input) => {
                         const raw = row?.[input.configs!.key!];
-                        return isEmptyRecapValue(raw) ? "—" : formatRecapValue(input, raw);
+                        return isEmptyRecapValue(raw) ? "—" : formatRecapValue(input, raw, locale);
                     })
                 ),
             });
@@ -137,7 +151,7 @@ export const collectRecapItems = (
         items.push({
             kind: "field",
             label,
-            value: isEmptyRecapValue(raw) ? "—" : formatRecapValue(child, raw),
+            value: isEmptyRecapValue(raw) ? "—" : formatRecapValue(child, raw, locale),
         });
     }
 

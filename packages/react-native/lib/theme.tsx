@@ -8,6 +8,9 @@ export interface FkTheme {
   colorText: string
   colorMuted: string
   colorDanger: string
+  /** Notices and rating stars; optional so existing custom themes still type-check. */
+  colorWarning?: string
+  colorSuccess?: string
   radius: number
   spacing: number
 }
@@ -19,6 +22,8 @@ export const fkLightTheme: FkTheme = {
   colorText: '#1c2b33',
   colorMuted: '#64748b',
   colorDanger: '#dc2626',
+  colorWarning: '#b45309',
+  colorSuccess: '#15803d',
   radius: 8,
   spacing: 8,
 }
@@ -30,6 +35,8 @@ export const fkDarkTheme: FkTheme = {
   colorText: '#e2ecf2',
   colorMuted: '#8fa4b0',
   colorDanger: '#f87171',
+  colorWarning: '#fbbf24',
+  colorSuccess: '#4ade80',
   radius: 8,
   spacing: 8,
 }
