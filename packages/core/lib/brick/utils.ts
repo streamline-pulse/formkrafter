@@ -1,6 +1,7 @@
 import jsonLogic from "json-logic-js";
 import { services } from "../services/index.js";
 import type { Rule } from "../rules/rule.js";
+import { iterateBricks, type BrickSpec } from "../utils/brick-spec.js";
 
 export type CommonUtils = object;
 
@@ -25,6 +26,34 @@ export const evalBrickCode = (code: string, data?: Record<string, unknown>) => {
     return error instanceof Error ? error : new Error(String(error));
   }
 };
+
+const usesJavaScript = (brick: BrickSpec): boolean =>
+  (brick.rules ?? []).some(
+    (rule) =>
+      (rule.type === "javaScript" && !!rule.code) ||
+      (rule.effects ?? []).some((effect) => effect.property?.type === "code" && !!effect.code)
+  ) ||
+  (brick.validations ?? []).some(
+    (validation) => validation.validator === "custom" && !!validation.customValidator
+  ) ||
+  (brick.configs?.optionsSource === "js" && !!brick.configs.optionsCode);
+
+/** True when rendering or validating the spec runs JavaScript (rules, custom validators, JS options). */
+export const specUsesJavaScript = (spec?: BrickSpec): boolean => {
+  for (const { brick } of iterateBricks(spec)) {
+    if (usesJavaScript(brick)) return true;
+  }
+
+  return false;
+};
+
+/**
+ * Resolves once the spec's JavaScript can be evaluated synchronously, or
+ * returns `undefined` when it already can (or the spec has none) — renderers
+ * await it before their first render so rules never flash in a wrong state.
+ */
+export const prepareJsRuntime = (spec?: BrickSpec): Promise<void> | undefined =>
+  specUsesJavaScript(spec) ? services.jsRunnerService.ready?.() : undefined;
 
 const evalRule = (rule: Rule, dataMap?: Record<string, unknown>): boolean => {
   if (rule.type === "jsonLogic") {

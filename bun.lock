@@ -176,6 +176,7 @@
       "version": "0.32.1",
       "dependencies": {
         "@streamline-pulse/formkrafter-core": "workspace:*",
+        "acorn": "catalog:",
       },
       "devDependencies": {
         "@react-native-community/datetimepicker": "^8.6.0",

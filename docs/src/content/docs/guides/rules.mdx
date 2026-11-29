@@ -80,11 +80,23 @@ walked by an AST interpreter:
 You can run the same sandbox yourself:
 
 ```ts
-import { runSandboxed } from '@streamline-pulse/formkrafter-core'
+import { loadJsRuntime, runSandboxed } from '@streamline-pulse/formkrafter-core'
 
+await loadJsRuntime() // browsers only, see below
 runSandboxed('return items.filter((i) => i > 2)', { items: [1, 2, 3] })
 // → [3]
 ```
+
+The sandbox's parser (acorn, about 34 KB gzipped) loads on demand, so a page
+whose forms have no JavaScript never downloads it. `fk-form-render` (and the
+React and Vue wrappers) wait for it before the first render of a spec with
+JavaScript rules, custom validators or JS options — evaluation itself stays
+synchronous. Calling the sandbox yourself in a browser: `await loadJsRuntime()`
+first, otherwise the call fails with a `JsRuntimeNotReadyError` and starts the
+load. Node and Bun load the parser synchronously, so server-side
+`validateFormData` needs nothing; React Native installs it eagerly; and
+`import '@streamline-pulse/formkrafter-core/js-runtime'` installs it up front
+anywhere else.
 
 <Aside type="danger">
 A trusted environment can opt back into full JavaScript by swapping the runner:

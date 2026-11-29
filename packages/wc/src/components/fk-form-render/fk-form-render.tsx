@@ -16,6 +16,7 @@ import {
   getAffectedProperties,
   hasNestedForms,
   iterateBricks,
+  prepareJsRuntime,
   validateBrickSpecDataDetailed,
 } from '@streamline-pulse/formkrafter-core';
 import type {
@@ -74,7 +75,7 @@ export class FkFormRender {
     registerDefaultBricks();
     this.attachFormInternals();
     this.currentData = this.seeded(this.data);
-    return this.runExpansion();
+    return this.runExpansion().then(() => this.prepareScripts());
   }
 
   @Watch('data')
@@ -85,7 +86,11 @@ export class FkFormRender {
   @Watch('spec')
   onSpecChange() {
     this.currentData = this.seeded(this.data);
-    void this.runExpansion();
+    void this.runExpansion()
+      .then(() => this.prepareScripts())
+      .then((reapplied) => {
+        if (reapplied) this.emitValidity();
+      });
   }
 
   componentDidLoad() {
@@ -178,6 +183,29 @@ export class FkFormRender {
     } finally {
       if (this.spec === source) this.expanding = false;
     }
+  }
+
+  /**
+   * The JavaScript sandbox loads on demand: wait for it when the spec runs
+   * JavaScript, then re-apply what could not be evaluated meanwhile. The new
+   * data object re-renders the bricks. Resolves true when it waited.
+   */
+  private async prepareScripts(): Promise<boolean> {
+    const pending = prepareJsRuntime(this.effectiveSpec());
+    if (!pending) return false;
+
+    const source = this.spec;
+    try {
+      await pending;
+    } catch {
+      // The chunk failed to load: JavaScript rules stay unevaluated and the
+      // next evaluation retries the load.
+      return false;
+    }
+    if (this.spec !== source) return false;
+
+    this.currentData = this.applyValueEffects({ ...this.currentData });
+    return true;
   }
 
   private publicData(): Record<string, unknown> {

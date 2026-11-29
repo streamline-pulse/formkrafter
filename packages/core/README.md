@@ -78,9 +78,12 @@ Rules drive dynamic behavior (`hidden`, `disabled`, `required`, computed `value`
   - supports expressions, ternaries, `const`/`if`/`return`, optional chaining, arrow functions (`.filter(x => …)`)
   - unsupported syntax is rejected, runaway code is cut by an execution budget
 
-```ts
-import { runSandboxed, UnsafeEvalJsRunnerService, services } from '@streamline-pulse/formkrafter-core'
+Acorn is loaded on demand (a dynamic import), so forms without JavaScript never pay for it. The renderers await `prepareJsRuntime(spec)` before their first render; evaluation stays synchronous. In a browser, `await loadJsRuntime()` before calling the sandbox yourself (until then calls fail with `JsRuntimeNotReadyError`). Node and Bun load it synchronously on first use; `import '@streamline-pulse/formkrafter-core/js-runtime'` installs it eagerly anywhere.
 
+```ts
+import { loadJsRuntime, runSandboxed, UnsafeEvalJsRunnerService, services } from '@streamline-pulse/formkrafter-core'
+
+await loadJsRuntime()
 runSandboxed('return items.filter((i) => i > 2)', { items: [1, 2, 3] })   // [3]
 
 // trusted environments can opt back into full JS:

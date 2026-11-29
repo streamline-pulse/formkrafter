@@ -81,6 +81,35 @@ try {
     }
   }
 
+  // acorn loads on demand in browsers; a Node server must still evaluate
+  // JavaScript rules synchronously, with or without the eager entry.
+  const SCRIPTS = {
+    'core sandbox, synchronous under Node': `
+      const core = await import('@streamline-pulse/formkrafter-core')
+      const result = core.evalBrickCode('return dataMap.n * 2;', { n: 21 })
+      if (result !== 42) throw new Error('evalBrickCode returned ' + result)`,
+    '@streamline-pulse/formkrafter-core/js-runtime': `
+      await import('@streamline-pulse/formkrafter-core/js-runtime')
+      const core = await import('@streamline-pulse/formkrafter-core')
+      if (!core.isJsRuntimeReady()) throw new Error('acorn not installed')`,
+  }
+
+  for (const [label, script] of Object.entries(SCRIPTS)) {
+    try {
+      execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+        cwd: sandbox,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      console.log(`  ok    ${label}`)
+    } catch (error) {
+      failed++
+      const stderr = String(error.stderr ?? error.message)
+      console.error(`  FAIL  ${label}`)
+      console.error(`        ${(stderr.split('\n').find((l) => /Error/.test(l)) ?? stderr.split('\n')[0]).trim()}`)
+    }
+  }
+
   if (failed > 0) {
     console.error(`\n${failed} package(s) are not resolvable by Node's ESM loader.`)
     process.exit(1)

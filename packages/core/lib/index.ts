@@ -67,7 +67,9 @@ export {
     ActionUtils,
     Utils,
     getAffectedProperties,
-    evalBrickCode
+    evalBrickCode,
+    specUsesJavaScript,
+    prepareJsRuntime
 } from "./brick/utils.js";
 
 // Rules
@@ -96,6 +98,13 @@ export {
     SandboxJsRunnerService
 } from "./services/js_runner_service.js";
 export { UnsafeEvalJsRunnerService } from "./services/unsafe_js_runner_service.js";
+export {
+    JsParse,
+    JsRuntimeNotReadyError,
+    installJsRuntime,
+    isJsRuntimeReady,
+    loadJsRuntime
+} from "./services/js_runtime.js";
 export { runSandboxed } from "./services/sandbox_interpreter.js";
 export { DataSourceService, FetchDataSourceService } from "./services/data_source_service.js";
 export {

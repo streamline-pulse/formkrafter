@@ -61,21 +61,24 @@ wizards, conditional file uploads, cascaded selects and custom validators.
 
 ## What you gain in weight
 
-Methodology: gzipped bytes a page actually downloads. FormKrafter v0.16.0
+Methodology: gzipped bytes a page actually downloads. FormKrafter v0.33.0
 measured in headless Chromium against the published lazy-loading bundle, JS and
-CSS together; Form.io `@formio/js` v5.5.0 measured from its official CDN
-bundles (July 2026).
+CSS together (October 2026); Form.io `@formio/js` v5.5.0 measured from its
+official CDN bundles (July 2026).
 
 | | FormKrafter | Form.io |
 |---|---|---|
 | Builder (renderer included) | **~130 KB** | ~470 KB (`formio.full.min.js`) |
 | Renderer only | ~130 KB | ~415 KB (`formio.form.min.js`) |
-| Required CSS | 1.6 KB, optional | 129 KB + Bootstrap |
+| Required CSS | 2.9 KB, optional | 129 KB + Bootstrap |
 
 The two FormKrafter rows are identical on purpose: the lazy-loading bundle ships
 its components in shared chunks, so a renderer-only page downloads the same set
-as one running the builder. What stays out until you open a rules or JS-options
-editor is the code editor, roughly 100 KB gzipped on its own.
+as one running the builder. Two pieces stay out until something needs them: the
+JavaScript sandbox's parser, about 35 KB gzipped, which arrives with the first
+form that uses JavaScript rules, custom validators or JS options — such a page
+weighs ~165 KB — and the code editor, about 170 KB gzipped, which waits until
+you open a rules or JS-options editor.
 
 ## What you gain at runtime
 

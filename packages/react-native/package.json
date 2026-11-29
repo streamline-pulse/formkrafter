@@ -58,7 +58,8 @@
     "prepublishOnly": "cp ../../LICENSE . && bun run build"
   },
   "dependencies": {
-    "@streamline-pulse/formkrafter-core": "workspace:*"
+    "@streamline-pulse/formkrafter-core": "workspace:*",
+    "acorn": "catalog:"
   },
   "peerDependencies": {
     "@react-native-community/datetimepicker": ">=8.0.0",

@@ -1,3 +1,4 @@
+import '../js-runtime.js'
 import {
   defaultFormData,
   expandSpec,

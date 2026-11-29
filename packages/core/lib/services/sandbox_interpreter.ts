@@ -1,4 +1,4 @@
-import { parse } from "acorn";
+import { requireJsParse } from "./js_runtime.js";
 
 interface AstNode {
   type: string;
@@ -326,7 +326,7 @@ export function runSandboxed(
   code: string,
   globals: Record<string, unknown> = {}
 ): unknown {
-  const ast = parse(code, {
+  const ast = requireJsParse()(code, {
     ecmaVersion: "latest",
     allowReturnOutsideFunction: true,
   }) as unknown as AstNode;

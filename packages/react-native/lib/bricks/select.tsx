@@ -1,3 +1,4 @@
+import '../js-runtime.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,

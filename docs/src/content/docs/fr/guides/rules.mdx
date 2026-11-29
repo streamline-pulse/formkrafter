@@ -84,11 +84,25 @@ avec Acorn et parcourues par un interpréteur d'AST :
 Vous pouvez exécuter ce même bac à sable vous-même :
 
 ```ts
-import { runSandboxed } from '@streamline-pulse/formkrafter-core'
+import { loadJsRuntime, runSandboxed } from '@streamline-pulse/formkrafter-core'
 
+await loadJsRuntime() // navigateurs uniquement, voir ci-dessous
 runSandboxed('return items.filter((i) => i > 2)', { items: [1, 2, 3] })
 // → [3]
 ```
+
+L'analyseur du bac à sable (acorn, environ 34 Ko gzippés) se charge à la
+demande : une page dont les formulaires n'ont pas de JavaScript ne le
+télécharge jamais. `fk-form-render` (et les wrappers React et Vue) l'attendent
+avant le premier rendu d'un spec qui contient des règles JavaScript, des
+validateurs personnalisés ou des options JS ; l'évaluation elle-même reste
+synchrone. Pour appeler le bac à sable vous-même dans un navigateur, faites
+d'abord `await loadJsRuntime()`, sinon l'appel échoue avec une
+`JsRuntimeNotReadyError` et lance le chargement. Node et Bun chargent
+l'analyseur de façon synchrone, donc `validateFormData` côté serveur n'a besoin
+de rien ; React Native l'installe d'emblée ; ailleurs,
+`import '@streamline-pulse/formkrafter-core/js-runtime'` l'installe dès le
+départ.
 
 <Aside type="danger">
 Un environnement de confiance peut revenir au JavaScript complet en changeant le

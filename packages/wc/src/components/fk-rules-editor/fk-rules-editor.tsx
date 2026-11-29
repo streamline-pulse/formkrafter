@@ -125,7 +125,9 @@ export class FkRulesEditor {
     }
   }
 
-  private commitCode(index: number, code: string) {
+  private async commitCode(index: number, code: string) {
+    // The parser loads on demand; it is usually there already.
+    await services.jsRunnerService.ready?.()?.catch(() => undefined);
     const validation = services.jsRunnerService.validateJs(`(() => {${code}})();`);
     this.codeErrors = {
       ...this.codeErrors,
