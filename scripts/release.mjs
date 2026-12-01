@@ -26,7 +26,10 @@ for (const dir of packages) {
   // left vue a version behind its siblings while the other four went out. Each
   // attempt re-checks the registry first: a publish that landed before the
   // error is reported as already there rather than retried into a conflict.
+  // npm can list a version minutes after accepting it, so a run that follows
+  // another closely is refused although the first one did the publishing.
   let published = false
+  let accepted = false
   for (let attempt = 1; attempt <= 3 && !published; attempt++) {
     if (attempt > 1) {
       const seen = spawnSync('npm', ['view', id, 'version'], { stdio: 'pipe' })
@@ -41,9 +44,23 @@ for (const dir of packages) {
     }
 
     const publish = spawnSync('bun', ['publish', '--cwd', `packages/${dir}`], {
-      stdio: 'inherit',
+      stdio: ['inherit', 'pipe', 'pipe'],
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
     })
+    process.stdout.write(publish.stdout ?? '')
+    process.stderr.write(publish.stderr ?? '')
     published = publish.status === 0
+    accepted =
+      !published &&
+      /cannot publish over (the )?previously (staged|published)/i.test(`${publish.stdout}${publish.stderr}`)
+    if (accepted) break
+  }
+
+  // no "New tag" line: the run that published this version tags it
+  if (accepted) {
+    console.log(`skip ${id} — the registry already accepted this version`)
+    continue
   }
 
   if (!published) {
