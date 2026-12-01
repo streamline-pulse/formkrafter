@@ -32,7 +32,7 @@ flowchart LR
 
 | Package | Role |
 |---|---|
-| [`formkrafter-core`](packages/core/README.md) | Pure TypeScript domain: `BrickSpec`, RFC 6902 mutation ops with undo/redo, JSON Schema validation (Ajv), a sandboxed rules engine, injectable services. Zero DOM, runs anywhere. |
+| [`formkrafter-core`](packages/core/README.md) | Pure TypeScript domain: `BrickSpec`, RFC 6902 mutation ops with undo/redo, JSON Schema validation without `eval` (strict CSP), a sandboxed rules engine, injectable services. Zero DOM, runs anywhere. |
 | [`formkrafter-wc`](packages/wc/README.md) | The UI: `<fk-form-builder>` and `<fk-form-render>` plus 27 built-in bricks, theming tokens, i18n, drag & drop (Pragmatic DnD). |
 | [`formkrafter-react`](packages/react/README.md) | React components generated from the Web Components at build time. |
 | [`formkrafter-vue`](packages/vue/README.md) | Vue components generated the same way. |

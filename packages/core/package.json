@@ -32,7 +32,6 @@
   "devDependencies": {
     "@types/json-logic-js": "catalog:",
     "ajv": "catalog:",
-    "ajv-errors": "catalog:",
     "ajv-formats": "catalog:",
     "typescript": "catalog:"
   },

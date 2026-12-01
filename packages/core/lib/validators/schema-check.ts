@@ -1,0 +1,149 @@
+import { fullFormats } from "ajv-formats/dist/formats.js";
+import { checkIdentity } from "../utils/identity.js";
+import { parseMrz } from "../utils/mrz.js";
+import { PLATE_FORMATS, REGISTRY_FORMATS, checkCompanyRegistry, checkPlate } from "../utils/registries.js";
+import { linearRegExp, type LinearRegExp } from "./linear-regexp.js";
+
+/**
+ * The checks of the validation schema `buildValidationSchema` writes, run by
+ * reading the schema: nothing is compiled to code, so no `eval` and no
+ * `new Function`, and a strict Content Security Policy holds. The verdicts and
+ * the messages are those Ajv gave with ajv-errors and ajv-formats.
+ */
+
+type PropertySchema = Record<string, unknown> & {
+    type?: string | string[];
+    nullable?: boolean;
+    errorMessage?: Record<string, string | undefined>;
+};
+
+export type FormSchema = {
+    properties: Record<string, PropertySchema>;
+    required?: string[];
+    errorMessage?: { required?: Record<string, string | undefined> };
+};
+
+const uri = fullFormats.uri as (value: string) => boolean;
+const email = fullFormats.email as RegExp;
+
+const IDENTITY_FORMATS = ["fr-nir", "bj-npi", "fr-siren", "fr-siret", "bj-ifu", "iban", ...Array.from({ length: 20 }, (_, i) => `digits-${i + 1}`)];
+
+const FORMATS: Record<string, (value: string) => boolean> = {
+    email: (value) => email.test(value),
+    uri,
+    ...Object.fromEntries(IDENTITY_FORMATS.map((f) => [`identity-${f}`, (value: string) => checkIdentity(f, value)])),
+    ...Object.fromEntries(PLATE_FORMATS.map(({ id }) => [`plate-${id}`, (value: string) => checkPlate(id, value)])),
+    ...Object.fromEntries(REGISTRY_FORMATS.map(({ id }) => [`registry-${id}`, (value: string) => checkCompanyRegistry(id, value)])),
+};
+
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isInteger = (value: unknown): value is number => isNumber(value) && value % 1 === 0;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+const TYPES: Record<string, (value: unknown) => boolean> = {
+    string: (v) => typeof v === "string",
+    number: isNumber,
+    integer: isInteger,
+    boolean: (v) => typeof v === "boolean",
+    object: isObject,
+    array: Array.isArray,
+    null: (v) => v === null,
+};
+
+const COUNTS = ["maxLength", "minLength", "maxItems", "minItems"] as const;
+// The order the JSON Schema meta-schema lists its keywords in, which is the order it reports them.
+const META_ORDER = ["maximum", "minimum", "maxLength", "minLength", "maxItems", "minItems"] as const;
+
+const pointer = (key: string) => key.replace(/~/g, "~0").replace(/\//g, "~1");
+
+/** What the meta-schema says of the numbers of a property; empty when they are well formed. */
+function metaErrors(key: string, property: PropertySchema): string[] {
+    const errors: string[] = [];
+    for (const keyword of META_ORDER) {
+        if (!(keyword in property)) continue;
+        const value = property[keyword];
+        const at = `data/properties/${pointer(key)}/${keyword}`;
+        if ((COUNTS as readonly string[]).includes(keyword)) {
+            if (!isInteger(value)) errors.push(`${at} must be integer`);
+            if (typeof value === "number" && (value < 0 || Number.isNaN(value))) errors.push(`${at} must be >= 0`);
+        } else if (!isNumber(value)) {
+            errors.push(`${at} must be number`);
+        }
+    }
+    return errors;
+}
+
+export type CompiledSchema = (data: unknown) => Record<string, string>;
+
+/** Reads the schema once; throws, with Ajv's message, on what Ajv refused to compile. */
+export function compileSchema(schema: FormSchema): CompiledSchema {
+    const entries = Object.entries(schema.properties);
+    const invalid = entries.flatMap(([key, property]) => metaErrors(key, property));
+    if (invalid.length) throw new Error(`schema is invalid: ${invalid.join(", ")}`);
+
+    const patterns = new Map<string, LinearRegExp>();
+    for (const [key, property] of entries) {
+        if (typeof property.pattern === "string" && !patterns.has(property.pattern))
+            patterns.set(property.pattern, linearRegExp(property.pattern, "u"));
+        if (typeof property.format === "string" && !(property.format in FORMATS))
+            throw new Error(`unknown format "${property.format}" ignored in schema at path "#/properties/${pointer(key)}"`);
+    }
+
+    const failing = (property: PropertySchema, value: unknown): Set<string> => {
+        const out = new Set<string>();
+        const types = Array.isArray(property.type) ? property.type : [property.type];
+        const typed = types.some((t) => TYPES[String(t)]?.(value) === true);
+        if (!(property.nullable === true && value === null) && !typed) out.add("type");
+        if (typeof value === "string") {
+            const length = [...value].length;
+            if (typeof property.minLength === "number" && length < property.minLength) out.add("minLength");
+            if (typeof property.maxLength === "number" && length > property.maxLength) out.add("maxLength");
+            if (typeof property.pattern === "string" && !patterns.get(property.pattern)!.test(value)) out.add("pattern");
+            if (typeof property.format === "string" && !FORMATS[property.format](value)) out.add("format");
+        }
+        if (isNumber(value)) {
+            if (typeof property.minimum === "number" && value < property.minimum) out.add("minimum");
+            if (typeof property.maximum === "number" && value > property.maximum) out.add("maximum");
+        }
+        if (Array.isArray(value)) {
+            if (typeof property.minItems === "number" && value.length < property.minItems) out.add("minItems");
+            if (typeof property.maxItems === "number" && value.length > property.maxItems) out.add("maxItems");
+        }
+        if (property.dateRange === true && isObject(value)) {
+            const { from, to } = value as { from?: string; to?: string };
+            if (from && to && !(from <= to)) out.add("dateRange");
+        }
+        if (property.mrzValid === true && isObject(value)) {
+            const { valid, raw } = value as { valid?: unknown; raw?: unknown };
+            if (!(valid === true && typeof raw === "string" && parseMrz(raw)?.valid === true)) out.add("mrzValid");
+        }
+        return out;
+    };
+
+    const required = schema.required ?? [];
+    const requiredMessages = schema.errorMessage?.required ?? {};
+
+    return (data) => {
+        const errors: Record<string, string> = {};
+        if (!isObject(data)) return errors;
+        for (const [key, property] of entries) {
+            const value = data[key];
+            if (value === undefined) continue;
+            const failed = failing(property, value);
+            if (failed.size === 0) continue;
+            // ajv-errors reports in the order of `errorMessage`; an empty message says nothing.
+            for (const [keyword, message] of Object.entries(property.errorMessage ?? {})) {
+                if (failed.has(keyword) && message) {
+                    errors[key] = message;
+                    break;
+                }
+            }
+        }
+        for (const key of required) {
+            const message = requiredMessages[key];
+            if (data[key] === undefined && !(key in errors) && message) errors[key] = message;
+        }
+        return errors;
+    };
+}

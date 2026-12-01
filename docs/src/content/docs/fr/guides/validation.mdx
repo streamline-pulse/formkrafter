@@ -12,8 +12,10 @@ que côté client.
 
 ## Validateurs déclaratifs
 
-Chaque brick porte un tableau `validations`. Ils sont compilés en JSON Schema
-(Ajv + ajv-errors + ajv-formats) au moment du rendu :
+Chaque brick porte un tableau `validations`. Ils sont compilés en JSON Schema,
+que le core vérifie en le lisant : aucun code n'est généré, donc pas d'`eval`, et une page sous une
+Content Security Policy stricte valide comme les autres. Verdicts et messages sont ceux d'Ajv avec
+ajv-errors et ajv-formats :
 
 | Validateur | S'applique à | `value` |
 |---|---|---|

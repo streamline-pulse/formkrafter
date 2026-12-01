@@ -46,7 +46,7 @@ Patches are plain RFC 6902 — persist them, sync them, audit them.
 
 ## Validation
 
-Validations live on each brick and compile to a JSON Schema (Ajv + ajv-errors + ajv-formats):
+Validations live on each brick and compile to a JSON Schema, which the core checks by reading it: no code is generated, so no `eval` and no `new Function`, and a page under a strict Content Security Policy (no `unsafe-eval`) validates like any other. Verdicts and messages are those of Ajv with ajv-errors and ajv-formats, pinned by the parity fixtures:
 
 | Validator | Applies to | Parameter |
 |---|---|---|

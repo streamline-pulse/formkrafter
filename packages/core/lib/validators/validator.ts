@@ -1,43 +1,10 @@
-import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
-import ajvErrors from "ajv-errors";
-import addFormats from "ajv-formats";
 import type { BrickSpec } from "../utils/brick-spec.js";
 import { buildValidationSchema, iterateSchemaBricks } from "../utils/brick-spec.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
-import { checkIdentity } from "../utils/identity.js";
-import { parseMrz } from "../utils/mrz.js";
-import { PLATE_FORMATS, REGISTRY_FORMATS, checkCompanyRegistry, checkPlate } from "../utils/registries.js";
 import { evalBrickCode, getAffectedProperties } from "../brick/utils.js";
-import { linearRegExp } from "./linear-regexp.js";
-
-const ajv = new Ajv({ allErrors: true, code: { regExp: linearRegExp } });
-addFormats(ajv, ["email", "uri"]);
-ajvErrors(ajv);
-// National identifiers: one ajv format per rule (identity-fr-nir, identity-digits-10...).
-for (const format of ["fr-nir", "bj-npi", "fr-siren", "fr-siret", "bj-ifu", "iban", ...Array.from({ length: 20 }, (_, i) => `digits-${i + 1}`)])
-  ajv.addFormat(`identity-${format}`, (value: string) => checkIdentity(format, value));
-// Public registries: vehicle plates and company numbers, by format.
-for (const { id } of PLATE_FORMATS) ajv.addFormat(`plate-${id}`, (value: string) => checkPlate(id, value));
-for (const { id } of REGISTRY_FORMATS) ajv.addFormat(`registry-${id}`, (value: string) => checkCompanyRegistry(id, value));
-// Date range: the end does not precede the start (ISO strings compare as text).
-ajv.addKeyword({
-  keyword: "dateRange",
-  type: "object",
-  schemaType: "boolean",
-  validate: (expected: boolean, value: { from?: string; to?: string }) =>
-    !expected || !value?.from || !value?.to || value.from <= value.to,
-});
-ajv.addKeyword({
-  keyword: "mrzValid",
-  type: "object",
-  schemaType: "boolean",
-  // the stored flag is client data: re-read the zone it came from
-  validate: (expected: boolean, value: { valid?: boolean; raw?: unknown }) =>
-    !expected ||
-    (value?.valid === true && typeof value.raw === "string" && parseMrz(value.raw)?.valid === true),
-});
+import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
 
 const validatorCache = new WeakMap<BrickSpec, Map<string, Compiled>>();
 
@@ -64,7 +31,7 @@ export type ValidationResult = {
 export const SCHEMA_ERROR_KEY = "$schema";
 export const COMPILE_FAILURE_PREFIX = "the validation schema failed to compile, so the data was refused: ";
 
-type Compiled = { validate?: ValidateFunction; failure?: string };
+type Compiled = { validate?: CompiledSchema; failure?: string };
 
 const compiledValidator = (brickSpec: BrickSpec, locale?: string): Compiled => {
     let byLocale = validatorCache.get(brickSpec);
@@ -79,7 +46,7 @@ const compiledValidator = (brickSpec: BrickSpec, locale?: string): Compiled => {
     if (!compiled) {
         const schema = buildValidationSchema(brickSpec, locale);
         try {
-            compiled = schema ? { validate: ajv.compile(schema) } : {};
+            compiled = schema ? { validate: compileSchema(schema as FormSchema) } : {};
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             compiled = { failure: `${COMPILE_FAILURE_PREFIX}${reason}` };
@@ -151,19 +118,6 @@ const customErrors = (
     return errors;
 };
 
-const keyOfError = (error: ErrorObject): string | undefined => {
-    if (error.keyword === "required") {
-        return (error.params as { missingProperty?: string }).missingProperty;
-    }
-
-    if (error.keyword === "errorMessage") {
-        const inner = (error.params as { errors?: ErrorObject[] }).errors?.[0];
-        return inner ? keyOfError(inner) : undefined;
-    }
-
-    return error.instancePath.split("/").filter(Boolean)[0];
-};
-
 const hiddenKeys = (
     brickSpec: BrickSpec,
     dataMap: Record<string, unknown> | undefined
@@ -198,15 +152,7 @@ export const validateBrickSpecDataDetailed = (
     if (failure) return refused(failure, locale);
     const { validate } = compiledValidator(brickSpec, locale);
 
-    const errors: Record<string, string> = {};
-    if (validate && !validate(data)) {
-        for (const error of validate.errors ?? []) {
-            const key = keyOfError(error);
-            if (key && !(key in errors) && error.message) {
-                errors[key] = error.message;
-            }
-        }
-    }
+    const errors: Record<string, string> = validate ? validate(data) : {};
 
     for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
         if (!(key in errors)) errors[key] = message;

@@ -11,8 +11,10 @@ no schema kept in sync by hand, no rule that only exists client-side.
 
 ## Declarative validators
 
-Each brick carries a `validations` array. They compile to a JSON Schema
-(Ajv + ajv-errors + ajv-formats) at render time:
+Each brick carries a `validations` array. They compile to a JSON Schema,
+which the core checks by reading it: no code is generated, so no `eval`, and a page under a strict
+Content Security Policy validates like any other. Verdicts and messages match Ajv with ajv-errors and
+ajv-formats:
 
 | Validator | Applies to | `value` |
 |---|---|---|
