@@ -1,5 +1,12 @@
 # formkrafter-example-expo
 
+## 0.0.51
+
+### Patch Changes
+
+- @streamline-pulse/formkrafter-core@0.38.5
+- @streamline-pulse/formkrafter-react-native@0.38.5
+
 ## 0.0.50
 
 ### Patch Changes
