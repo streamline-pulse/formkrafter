@@ -1,5 +1,12 @@
 # @streamline-pulse/formkrafter-vue
 
+## 0.38.5
+
+### Patch Changes
+
+- Updated dependencies [22416cd]
+  - @streamline-pulse/formkrafter-wc@0.38.5
+
 ## 0.38.4
 
 ### Patch Changes

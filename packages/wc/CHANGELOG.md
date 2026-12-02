@@ -1,5 +1,12 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.38.5
+
+### Patch Changes
+
+- 22416cd: A select inside a shadow root keeps its list open long enough for a click to pick an option.
+  - @streamline-pulse/formkrafter-core@0.38.5
+
 ## 0.38.4
 
 ### Patch Changes
