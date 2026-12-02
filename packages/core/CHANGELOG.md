@@ -1,5 +1,7 @@
 # @streamline-pulse/formkrafter-core
 
+## 0.38.5
+
 ## 0.38.4
 
 ### Patch Changes
