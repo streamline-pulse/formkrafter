@@ -42,7 +42,7 @@ from formkrafter.validate import (
 
 __version__ = "0.3.0"
 # The core release whose behaviour this version reproduces (parity/expected.json).
-CORE_VERSION = "0.38.4"
+CORE_VERSION = "0.38.5"
 
 __all__ = [
     "CORE_VERSION",
