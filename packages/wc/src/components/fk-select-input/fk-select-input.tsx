@@ -90,7 +90,8 @@ export class FkSelectInput {
   }
 
   private outsideClick = (event: MouseEvent) => {
-    if (!this.host.contains(event.target as Node)) this.close();
+    // Inside a shadow root the document sees the shadow host as the target.
+    if (!event.composedPath().includes(this.host)) this.close();
   };
 
   private bindOutsideClick() {
