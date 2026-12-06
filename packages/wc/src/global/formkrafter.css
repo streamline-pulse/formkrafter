@@ -459,6 +459,30 @@ select.fk-field__input:dir(rtl) {
   font-size: 0.9rem;
 }
 
+.fk-content--html {
+  font-size: 0.9rem;
+}
+
+.fk-content--html > :first-child {
+  margin-top: 0;
+}
+
+.fk-content--html .text-tiny {
+  font-size: 0.7em;
+}
+
+.fk-content--html .text-small {
+  font-size: 0.85em;
+}
+
+.fk-content--html .text-big {
+  font-size: 1.4em;
+}
+
+.fk-content--html .text-huge {
+  font-size: 1.8em;
+}
+
 .fk-address {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

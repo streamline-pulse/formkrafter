@@ -4,11 +4,29 @@ import { createNativeBrick } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+function textOf(html: string): string {
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr|blockquote)>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(#\d+|[a-z]+);/gi, (whole, code: string) =>
+      code.startsWith('#')
+        ? String.fromCharCode(Number(code.slice(1)))
+        : (ENTITIES[code.toLowerCase()] ?? whole),
+    )
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 function ContentControl(props: NativeBrickProps) {
   const theme = useFkTheme()
+  const content = String(props.configs.content ?? '')
   return (
     <View>
-      {String(props.configs.content ?? '')
+      {(props.configs.format === 'html' ? textOf(content) : content)
         .split('\n')
         .map((line, index) => (
           <Text

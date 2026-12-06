@@ -12,6 +12,16 @@ const brickById = (spec: BrickSpec, key: string): BrickSpec => {
 };
 
 describe("convertFormioForm", () => {
+    test("keeps a content block as the HTML it was written in", () => {
+        const { spec } = convertFormioForm({
+            components: [{ type: "content", key: "note", html: "<p><strong>Lu</strong> et approuvé</p>", input: false }],
+        });
+        const note = brickById(spec, "note");
+        expect(note.id).toBe("content");
+        expect(note.configs?.format).toBe("html");
+        expect(note.configs?.content).toBe("<p><strong>Lu</strong> et approuvé</p>");
+    });
+
     test("maps basic inputs with validations", () => {
         const { spec, warnings } = convertFormioForm({
             display: "form",
