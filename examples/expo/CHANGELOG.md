@@ -1,5 +1,13 @@
 # formkrafter-example-expo
 
+## 0.0.52
+
+### Patch Changes
+
+- Updated dependencies [08ba18a]
+  - @streamline-pulse/formkrafter-core@0.39.0
+  - @streamline-pulse/formkrafter-react-native@0.39.0
+
 ## 0.0.51
 
 ### Patch Changes
