@@ -5,6 +5,7 @@ import { getBrick, registerBricks } from './registry';
 import { asInlineStyle } from '../utils/style';
 import { normalizeOptions } from '../utils/options';
 import { applyMask } from '../utils/mask';
+import { safeHtml } from '../utils/html';
 import { fkT, fkTOr } from '../i18n/i18n';
 import {
   collectRecapItems,
@@ -1479,15 +1480,22 @@ export const contentBrick = createBrick({
   name: 'Content',
   category: 'Layout',
   defaultConfigs: { content: 'Some text…' },
-  render: (props) => (
-    <div class="fk-content" style={asInlineStyle(props.styles)}>
-      {String(props.configs?.content ?? '')
-        .split('\n')
-        .map((line) => (
-          <p class="fk-content__line">{line}</p>
-        ))}
-    </div>
-  ),
+  render: (props) =>
+    props.configs?.format === 'html' ? (
+      <div
+        class="fk-content fk-content--html"
+        style={asInlineStyle(props.styles)}
+        innerHTML={safeHtml(String(props.configs?.content ?? ''))}
+      />
+    ) : (
+      <div class="fk-content" style={asInlineStyle(props.styles)}>
+        {String(props.configs?.content ?? '')
+          .split('\n')
+          .map((line) => (
+            <p class="fk-content__line">{line}</p>
+          ))}
+      </div>
+    ),
 });
 
 export const stepperBrick = createBrick({

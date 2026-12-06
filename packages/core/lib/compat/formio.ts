@@ -196,6 +196,7 @@ function convertComponent(
                     uid: ctx.nextUid(),
                     key: component.key ?? ctx.nextUid(),
                     content: String(component.html ?? component.content ?? ""),
+                    format: "html",
                 },
             }),
         ];
