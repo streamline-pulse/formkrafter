@@ -168,3 +168,38 @@ describe('fk-stepper configs', () => {
     expect(submitDetail?.data).toEqual({ name: 'Ada' });
   });
 });
+
+describe('a form whose wizard submits', () => {
+  test('shows one send button, named as the page asks', async () => {
+    const form = document.createElement('fk-form-render') as HTMLElement & {
+      spec?: unknown;
+      showSubmit?: boolean;
+      submitLabel?: string;
+    };
+    form.spec = spec();
+    form.showSubmit = true;
+    form.submitLabel = 'Send my request';
+    document.body.appendChild(form);
+    await tick();
+
+    expect(form.querySelector('.fk-form__submit')).toBeNull();
+
+    const input = form.querySelector('input[type="text"]') as HTMLInputElement;
+    input.value = 'Ada';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    (
+      [...form.querySelectorAll('.fk-stepper__button')].find((button) =>
+        button.textContent?.includes('Next')
+      ) as HTMLElement
+    ).click();
+    await tick();
+
+    const labels = [...form.querySelectorAll('.fk-stepper__button')].map(
+      (button) => button.textContent?.trim() ?? ''
+    );
+    expect(labels).toContain('Send my request');
+    expect(labels).not.toContain('Submit');
+    form.remove();
+  });
+});

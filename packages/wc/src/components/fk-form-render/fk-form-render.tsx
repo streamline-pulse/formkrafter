@@ -320,6 +320,19 @@ export class FkFormRender {
     return errors;
   }
 
+  private stepperSubmits(): boolean {
+    for (const { brick } of iterateBricks(this.effectiveSpec())) {
+      if (
+        brick.id === 'stepper' &&
+        brick.configs?.showSubmit === true &&
+        (brick.children?.length ?? 0) > 1
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private utils: Utils = {
     validateForm: () => ({
       isValid: this.runValidation().valid,
@@ -358,7 +371,11 @@ export class FkFormRender {
           selectedPath={this.selectedPath}
           utils={this.utils}
         />
-        {this.showSubmit && !this.editable && !this.readOnly && !this.disabled ? (
+        {this.showSubmit &&
+        !this.editable &&
+        !this.readOnly &&
+        !this.disabled &&
+        !this.stepperSubmits() ? (
           <button
             type="submit"
             class="fk-form__submit"

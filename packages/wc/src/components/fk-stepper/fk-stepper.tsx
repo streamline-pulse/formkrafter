@@ -47,6 +47,11 @@ export class FkStepper {
     });
   }
 
+  private submitLabel(): string {
+    const form = this.host.closest('fk-form-render') as { submitLabel?: string } | null;
+    return form?.submitLabel ?? fkT('stepper.submit');
+  }
+
   private config(name: string, fallback: boolean): boolean {
     const raw = this.spec?.configs?.[name];
     return typeof raw === 'boolean' ? raw : fallback;
@@ -215,7 +220,7 @@ export class FkStepper {
                 class="fk-stepper__button fk-stepper__button--primary"
                 onClick={this.submit}
               >
-                {fkT('stepper.submit')}
+                {this.submitLabel()}
               </button>
             ) : null}
           </div>
