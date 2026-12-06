@@ -1,5 +1,11 @@
 # @streamline-pulse/formkrafter-core
 
+## 0.39.0
+
+### Minor Changes
+
+- 08ba18a: A content block can hold HTML (`format: "html"`): the web component shows it cleaned of scripts, handlers and unsafe links, the native renderer as plain text. FormIO content and HTML elements convert to it.
+
 ## 0.38.5
 
 ## 0.38.4
