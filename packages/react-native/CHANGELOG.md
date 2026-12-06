@@ -1,5 +1,16 @@
 # @streamline-pulse/formkrafter-react-native
 
+## 0.39.0
+
+### Minor Changes
+
+- 08ba18a: A content block can hold HTML (`format: "html"`): the web component shows it cleaned of scripts, handlers and unsafe links, the native renderer as plain text. FormIO content and HTML elements convert to it.
+
+### Patch Changes
+
+- Updated dependencies [08ba18a]
+  - @streamline-pulse/formkrafter-core@0.39.0
+
 ## 0.38.5
 
 ### Patch Changes

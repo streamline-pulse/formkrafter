@@ -1,5 +1,17 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.39.0
+
+### Minor Changes
+
+- 08ba18a: A content block can hold HTML (`format: "html"`): the web component shows it cleaned of scripts, handlers and unsafe links, the native renderer as plain text. FormIO content and HTML elements convert to it.
+
+### Patch Changes
+
+- 27e5aaa: A form whose wizard has its own submit button no longer adds a second one; the wizard's button takes the form's `submitLabel`.
+- Updated dependencies [08ba18a]
+  - @streamline-pulse/formkrafter-core@0.39.0
+
 ## 0.38.5
 
 ### Patch Changes
