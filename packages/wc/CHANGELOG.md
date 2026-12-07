@@ -1,5 +1,12 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.39.1
+
+### Patch Changes
+
+- c86270e: A file field shows each chosen file with a spinner while it uploads, then the file in its place as soon as it is sent.
+  - @streamline-pulse/formkrafter-core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes
