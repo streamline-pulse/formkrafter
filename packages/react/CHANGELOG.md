@@ -1,5 +1,12 @@
 # @streamline-pulse/formkrafter-react
 
+## 0.39.1
+
+### Patch Changes
+
+- Updated dependencies [c86270e]
+  - @streamline-pulse/formkrafter-wc@0.39.1
+
 ## 0.39.0
 
 ### Patch Changes
