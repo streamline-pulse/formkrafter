@@ -1,5 +1,11 @@
 # @streamline-pulse/formkrafter-react-native
 
+## 0.39.1
+
+### Patch Changes
+
+- @streamline-pulse/formkrafter-core@0.39.1
+
 ## 0.39.0
 
 ### Minor Changes
