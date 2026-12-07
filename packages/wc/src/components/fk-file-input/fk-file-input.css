@@ -93,3 +93,34 @@
 .fk-file__remove:hover:not(:disabled) {
   color: var(--fk-color-danger);
 }
+
+.fk-file__selected--pending {
+  border-style: dashed;
+}
+
+.fk-file__selected--pending .fk-file__name {
+  color: var(--fk-color-muted);
+}
+
+.fk-file__spinner {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--fk-color-primary) 25%, transparent);
+  border-top-color: var(--fk-color-primary);
+  border-radius: 50%;
+  animation: fk-file-spin 0.8s linear infinite;
+}
+
+@keyframes fk-file-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-file__spinner {
+    animation-duration: 2.4s;
+  }
+}

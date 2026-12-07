@@ -20,11 +20,15 @@ export class FkFileInput {
     UploadedFile | UploadedFile[] | undefined
   >;
 
-  @State() uploading = false;
+  @State() pending: { key: string; name: string; size: number }[] = [];
   @State() removingUrl?: string;
   @State() uploadError?: string;
 
   private inputEl?: HTMLInputElement;
+
+  private get uploading(): boolean {
+    return this.pending.length > 0;
+  }
 
   private get files(): UploadedFile[] {
     if (Array.isArray(this.value)) return this.value;
@@ -50,22 +54,29 @@ export class FkFileInput {
     const selected = Array.from(input.files ?? []);
     if (!selected.length) return;
 
-    this.uploading = true;
+    const chosen = this.multiple ? selected : selected.slice(0, 1);
+    const stamp = Date.now();
+    this.pending = chosen.map((file, index) => ({
+      key: `${stamp}:${index}`,
+      name: file.name,
+      size: file.size,
+    }));
     this.uploadError = undefined;
 
+    const kept = this.multiple ? [...this.files] : [];
     try {
-      const uploaded: UploadedFile[] = [];
-      for (const file of this.multiple ? selected : selected.slice(0, 1)) {
-        uploaded.push(
+      for (const [index, file] of chosen.entries()) {
+        kept.push(
           await services.fileUploadService.upload(file, { url: this.uploadUrl })
         );
+        this.pending = this.pending.filter((item) => item.key !== `${stamp}:${index}`);
+        this.emitFiles([...kept]);
       }
-      this.emitFiles(this.multiple ? [...this.files, ...uploaded] : uploaded);
     } catch (error) {
       this.uploadError =
         error instanceof Error ? error.message : String(error);
     } finally {
-      this.uploading = false;
+      this.pending = [];
       input.value = '';
     }
   };
@@ -117,13 +128,30 @@ export class FkFileInput {
     );
   }
 
+  private renderPending(item: { key: string; name: string; size: number }) {
+    return (
+      <div class="fk-file__selected fk-file__selected--pending" key={item.key} aria-busy="true">
+        <span class="fk-file__spinner" aria-hidden="true" />
+        <span class="fk-file__meta">
+          <span class="fk-file__name" title={item.name}>
+            {item.name}
+          </span>
+          <span class="fk-file__size">
+            {this.formatSize(item.size)} · {fkT('file.uploading')}
+          </span>
+        </span>
+      </div>
+    );
+  }
+
   render() {
     const files = this.files;
-    const showChoose = this.multiple || files.length === 0;
+    const showChoose = this.multiple || (files.length === 0 && !this.uploading);
 
     return (
       <div class="fk-file">
         {files.map((file) => this.renderFile(file))}
+        {this.pending.map((item) => this.renderPending(item))}
 
         {showChoose ? (
           <button
@@ -135,11 +163,9 @@ export class FkFileInput {
               this.inputEl?.click();
             }}
           >
-            {this.uploading
-              ? fkT('file.uploading')
-              : this.multiple && files.length
-                ? fkTOr('file.addAnother', '+ Add a file')
-                : fkT('file.choose')}
+            {this.multiple && (files.length || this.uploading)
+              ? fkTOr('file.addAnother', '+ Add a file')
+              : fkT('file.choose')}
           </button>
         ) : null}
 
