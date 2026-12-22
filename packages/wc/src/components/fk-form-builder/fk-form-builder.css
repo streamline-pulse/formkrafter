@@ -117,3 +117,13 @@
   font-size: 0.8rem;
   color: var(--fk-color-muted);
 }
+
+.fk-builder__missing {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fk-color-warning, #92400e);
+  background: var(--fk-color-warning-bg, #fef3c7);
+}
