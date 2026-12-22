@@ -21,8 +21,7 @@ const spec = () => ({
 });
 
 type Builder = HTMLElement & { spec?: unknown; locales?: string[] };
-type Wc = typeof import('../dist/components/index.js');
-let wc: Wc;
+let wc: { setFkContentLocales: (locales: unknown[]) => void };
 const SERVICES = Symbol.for('formkrafter.core.services');
 const services = () => (globalThis as unknown as Record<symbol, Record<string, unknown>>)[SERVICES];
 

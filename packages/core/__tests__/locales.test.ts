@@ -14,6 +14,7 @@ import {
 import { resolveLocalizedRecord, resolveLocalizedText } from "../lib/utils/localized-text";
 import { defaultValidationMessage, registerValidationMessages } from "../lib/validators/default-messages";
 import { validateFormData } from "../lib/validators/validator";
+import { applyPatch } from "../lib/utils/fast-json-patch";
 import {
   applyTranslations,
   translateSpec,
@@ -147,7 +148,6 @@ describe("texts to translate", () => {
     const spec = form();
     const update = translateSpec(spec, "fr", "ee", [{ pointer: "/children/1/configs/options/0/label", text: "Lome" }]);
     expect(update.patches).toHaveLength(1);
-    const { applyPatch } = require("../lib/utils/fast-json-patch");
     expect(applyPatch(update.spec, update.inverse, true, false).newDocument).toEqual(spec);
   });
 });
