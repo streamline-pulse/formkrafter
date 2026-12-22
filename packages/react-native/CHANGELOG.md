@@ -1,5 +1,12 @@
 # @streamline-pulse/formkrafter-react-native
 
+## 0.40.0
+
+### Patch Changes
+
+- Updated dependencies [14fc782]
+  - @streamline-pulse/formkrafter-core@0.40.0
+
 ## 0.39.1
 
 ### Patch Changes

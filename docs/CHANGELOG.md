@@ -1,5 +1,13 @@
 # formkrafter-docs
 
+## 0.0.58
+
+### Patch Changes
+
+- Updated dependencies [14fc782]
+  - @streamline-pulse/formkrafter-core@0.40.0
+  - @streamline-pulse/formkrafter-wc@0.40.0
+
 ## 0.0.57
 
 ### Patch Changes
