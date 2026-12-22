@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+
+.fk-translate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fk-spacing);
+  padding: calc(var(--fk-spacing) * 1.5);
+  border: 1px solid var(--fk-color-border);
+  border-radius: var(--fk-radius);
+  background: var(--fk-color-surface);
+  font-family: var(--fk-font);
+  color: var(--fk-color-text);
+}
+
+.fk-translate__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fk-translate__hint,
+.fk-translate__status,
+.fk-translate__what small,
+.fk-translate__current {
+  color: var(--fk-color-muted);
+  font-size: 0.8125rem;
+}
+
+.fk-translate__status--error {
+  color: var(--fk-color-danger, #b91c1c);
+}
+
+.fk-translate__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fk-translate__table th {
+  text-align: start;
+  font-size: 0.75rem;
+  color: var(--fk-color-muted);
+  padding: 4px 6px;
+}
+
+.fk-translate__table td {
+  vertical-align: top;
+  padding: 6px;
+  border-top: 1px solid var(--fk-color-border);
+}
+
+.fk-translate__what {
+  display: flex;
+  flex-direction: column;
+  min-width: 8rem;
+}
+
+.fk-translate__source {
+  width: 35%;
+  white-space: pre-wrap;
+}
+
+.fk-translate__input {
+  width: 100%;
+  min-height: 2.25rem;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--fk-color-border);
+  border-radius: var(--fk-radius);
+}
+
+.fk-translate__row--refused .fk-translate__source,
+.fk-translate__row--refused .fk-translate__input {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.fk-translate__choice {
+  white-space: nowrap;
+}
+
+.fk-translate__choice label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.fk-translate__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--fk-spacing);
+}
+
+.fk-translate__button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--fk-color-border);
+  border-radius: var(--fk-radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.fk-translate__button--primary {
+  background: var(--fk-color-primary);
+  border-color: var(--fk-color-primary);
+  color: var(--fk-color-on-primary, #fff);
+}
+
+.fk-translate__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -29,6 +29,7 @@ import { defineCustomElement as defineFkSignatureInput } from '@streamline-pulse
 import { defineCustomElement as defineFkSlotPicker } from '@streamline-pulse/formkrafter-wc/dist/components/fk-slot-picker.js';
 import { defineCustomElement as defineFkStepper } from '@streamline-pulse/formkrafter-wc/dist/components/fk-stepper.js';
 import { defineCustomElement as defineFkTabs } from '@streamline-pulse/formkrafter-wc/dist/components/fk-tabs.js';
+import { defineCustomElement as defineFkTranslationReview } from '@streamline-pulse/formkrafter-wc/dist/components/fk-translation-review.js';
 import { defineCustomElement as defineFkVariablePicker } from '@streamline-pulse/formkrafter-wc/dist/components/fk-variable-picker.js';
 
 
@@ -279,6 +280,8 @@ export const FkPropertyPanel: StencilVueComponent<JSX.FkPropertyPanel> = /*@__PU
   'locales',
   'locale',
   'editLocale',
+  'sourceLocale',
+  'editDir',
   'brickConfigsChange',
   'brickValidationsChange',
   'brickStylesChange'
@@ -360,6 +363,22 @@ export const FkTabs: StencilVueComponent<JSX.FkTabs> = /*@__PURE__*/ defineConta
   'stepTouch'
 ], [
   'stepTouch'
+]);
+
+
+export const FkTranslationReview: StencilVueComponent<JSX.FkTranslationReview> = /*@__PURE__*/ defineContainer<JSX.FkTranslationReview>('fk-translation-review', defineFkTranslationReview, [
+  'spec',
+  'sourceLocale',
+  'targetLocale',
+  'sourceName',
+  'targetName',
+  'targetDir',
+  'locale',
+  'translationApply',
+  'translationCancel'
+], [
+  'translationApply',
+  'translationCancel'
 ]);
 
 
