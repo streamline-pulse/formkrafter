@@ -51,7 +51,7 @@
     "start": "stencil build --dev --watch --serve",
     "generate": "stencil generate",
     "prepublishOnly": "cp ../../LICENSE . && bun run build",
-    "test": "bun test"
+    "test": "bun test --isolate"
   },
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",
