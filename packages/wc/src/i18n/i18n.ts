@@ -4,8 +4,15 @@
 // the state is a true singleton even when core is bundled twice.
 export {
   setFkTranslations,
+  registerFkTranslations,
+  setFkLocale,
+  fkLocaleFallbacks,
+  setFkContentLocales,
+  fkContentLocales,
+  onFkI18nChange,
   fkT,
   fkTOr,
   frFkTranslations,
+  enFkTranslations,
 } from '@streamline-pulse/formkrafter-core';
-export type { FkTranslations } from '@streamline-pulse/formkrafter-core';
+export type { FkTranslations, FkLocale } from '@streamline-pulse/formkrafter-core';

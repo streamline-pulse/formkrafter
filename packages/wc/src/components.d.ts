@@ -11,6 +11,7 @@ import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, Uploa
 import { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
 import { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
+import { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
 import { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export { AddressFeature } from "./components/fk-address-search/fk-address-search";
 export { BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
@@ -18,6 +19,7 @@ export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, Uploa
 export { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
 export { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
+export { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
 export { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export namespace Components {
     /**
@@ -216,6 +218,7 @@ export namespace Components {
         "data"?: Record<string, unknown>;
         "locale"?: string;
         /**
+          * The content languages, the first being the one the texts are written in. Empty: the languages the host gave `setFkContentLocales`.
           * @default []
          */
         "locales": string[];
@@ -373,6 +376,10 @@ export namespace Components {
     }
     interface FkPropertyPanel {
         "brick": BrickSpec;
+        /**
+          * The direction of the language edited, `rtl` for Arabic or Hebrew.
+         */
+        "editDir"?: 'ltr' | 'rtl';
         "editLocale"?: string;
         /**
           * @default []
@@ -384,6 +391,10 @@ export namespace Components {
          */
         "locales": string[];
         "path"?: string;
+        /**
+          * The language the texts are written in first; the others are its translations.
+         */
+        "sourceLocale"?: string;
     }
     interface FkRulesEditor {
         "brick": BrickSpec;
@@ -474,6 +485,20 @@ export namespace Components {
           * @default []
          */
         "tabLabels": string[];
+    }
+    /**
+     * The translation of a spec proposed by `services.translationService`, to review: the source
+     * and the proposal side by side, each kept (as is or corrected) or refused. Nothing is
+     * written here: `translationApply` gives the kept texts to the builder.
+     */
+    interface FkTranslationReview {
+        "locale"?: string;
+        "sourceLocale": string;
+        "sourceName"?: string;
+        "spec"?: BrickSpec;
+        "targetDir"?: 'ltr' | 'rtl';
+        "targetLocale": string;
+        "targetName"?: string;
     }
     /**
      * Suggests template variables inside the text control that precedes it.
@@ -567,6 +592,10 @@ export interface FkStepperCustomEvent<T> extends CustomEvent<T> {
 export interface FkTabsCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkTabsElement;
+}
+export interface FkTranslationReviewCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkTranslationReviewElement;
 }
 export interface FkVariablePickerCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -986,6 +1015,29 @@ declare global {
         prototype: HTMLFkTabsElement;
         new (): HTMLFkTabsElement;
     };
+    interface HTMLFkTranslationReviewElementEventMap {
+        "translationApply": TranslationApplyDetail;
+        "translationCancel": void;
+    }
+    /**
+     * The translation of a spec proposed by `services.translationService`, to review: the source
+     * and the proposal side by side, each kept (as is or corrected) or refused. Nothing is
+     * written here: `translationApply` gives the kept texts to the builder.
+     */
+    interface HTMLFkTranslationReviewElement extends Components.FkTranslationReview, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkTranslationReviewElementEventMap>(type: K, listener: (this: HTMLFkTranslationReviewElement, ev: FkTranslationReviewCustomEvent<HTMLFkTranslationReviewElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkTranslationReviewElementEventMap>(type: K, listener: (this: HTMLFkTranslationReviewElement, ev: FkTranslationReviewCustomEvent<HTMLFkTranslationReviewElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkTranslationReviewElement: {
+        prototype: HTMLFkTranslationReviewElement;
+        new (): HTMLFkTranslationReviewElement;
+    };
     interface HTMLFkVariablePickerElementEventMap {
         "variablePick": string;
     }
@@ -1034,6 +1086,7 @@ declare global {
         "fk-slot-picker": HTMLFkSlotPickerElement;
         "fk-stepper": HTMLFkStepperElement;
         "fk-tabs": HTMLFkTabsElement;
+        "fk-translation-review": HTMLFkTranslationReviewElement;
         "fk-variable-picker": HTMLFkVariablePickerElement;
     }
 }
@@ -1254,6 +1307,7 @@ declare namespace LocalJSX {
         "data"?: Record<string, unknown>;
         "locale"?: string;
         /**
+          * The content languages, the first being the one the texts are written in. Empty: the languages the host gave `setFkContentLocales`.
           * @default []
          */
         "locales"?: string[];
@@ -1428,6 +1482,10 @@ declare namespace LocalJSX {
     }
     interface FkPropertyPanel {
         "brick": BrickSpec;
+        /**
+          * The direction of the language edited, `rtl` for Arabic or Hebrew.
+         */
+        "editDir"?: 'ltr' | 'rtl';
         "editLocale"?: string;
         /**
           * @default []
@@ -1442,6 +1500,10 @@ declare namespace LocalJSX {
         "onBrickStylesChange"?: (event: FkPropertyPanelCustomEvent<BrickStylesChangeDetail>) => void;
         "onBrickValidationsChange"?: (event: FkPropertyPanelCustomEvent<BrickValidationsChangeDetail>) => void;
         "path"?: string;
+        /**
+          * The language the texts are written in first; the others are its translations.
+         */
+        "sourceLocale"?: string;
     }
     interface FkRulesEditor {
         "brick": BrickSpec;
@@ -1539,6 +1601,22 @@ declare namespace LocalJSX {
           * @default []
          */
         "tabLabels"?: string[];
+    }
+    /**
+     * The translation of a spec proposed by `services.translationService`, to review: the source
+     * and the proposal side by side, each kept (as is or corrected) or refused. Nothing is
+     * written here: `translationApply` gives the kept texts to the builder.
+     */
+    interface FkTranslationReview {
+        "locale"?: string;
+        "onTranslationApply"?: (event: FkTranslationReviewCustomEvent<TranslationApplyDetail>) => void;
+        "onTranslationCancel"?: (event: FkTranslationReviewCustomEvent<void>) => void;
+        "sourceLocale": string;
+        "sourceName"?: string;
+        "spec"?: BrickSpec;
+        "targetDir"?: 'ltr' | 'rtl';
+        "targetLocale": string;
+        "targetName"?: string;
     }
     /**
      * Suggests template variables inside the text control that precedes it.
@@ -1649,6 +1727,8 @@ declare namespace LocalJSX {
         "path": string;
         "locale": string;
         "editLocale": string;
+        "sourceLocale": string;
+        "editDir": 'ltr' | 'rtl';
     }
     interface FkRulesEditorAttributes {
         "path": string;
@@ -1680,6 +1760,14 @@ declare namespace LocalJSX {
         "editable": boolean;
         "locale": string;
     }
+    interface FkTranslationReviewAttributes {
+        "sourceLocale": string;
+        "targetLocale": string;
+        "sourceName": string;
+        "targetName": string;
+        "targetDir": 'ltr' | 'rtl';
+        "locale": string;
+    }
 
     interface IntrinsicElements {
         "fk-address-search": Omit<FkAddressSearch, keyof FkAddressSearchAttributes> & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes]?: FkAddressSearch[K] } & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes as `attr:${K}`]?: FkAddressSearchAttributes[K] } & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes as `prop:${K}`]?: FkAddressSearch[K] };
@@ -1706,6 +1794,7 @@ declare namespace LocalJSX {
         "fk-slot-picker": Omit<FkSlotPicker, keyof FkSlotPickerAttributes> & { [K in keyof FkSlotPicker & keyof FkSlotPickerAttributes]?: FkSlotPicker[K] } & { [K in keyof FkSlotPicker & keyof FkSlotPickerAttributes as `attr:${K}`]?: FkSlotPickerAttributes[K] } & { [K in keyof FkSlotPicker & keyof FkSlotPickerAttributes as `prop:${K}`]?: FkSlotPicker[K] };
         "fk-stepper": Omit<FkStepper, keyof FkStepperAttributes> & { [K in keyof FkStepper & keyof FkStepperAttributes]?: FkStepper[K] } & { [K in keyof FkStepper & keyof FkStepperAttributes as `attr:${K}`]?: FkStepperAttributes[K] } & { [K in keyof FkStepper & keyof FkStepperAttributes as `prop:${K}`]?: FkStepper[K] };
         "fk-tabs": Omit<FkTabs, keyof FkTabsAttributes> & { [K in keyof FkTabs & keyof FkTabsAttributes]?: FkTabs[K] } & { [K in keyof FkTabs & keyof FkTabsAttributes as `attr:${K}`]?: FkTabsAttributes[K] } & { [K in keyof FkTabs & keyof FkTabsAttributes as `prop:${K}`]?: FkTabs[K] };
+        "fk-translation-review": Omit<FkTranslationReview, keyof FkTranslationReviewAttributes> & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes]?: FkTranslationReview[K] } & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes as `attr:${K}`]?: FkTranslationReviewAttributes[K] } & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes as `prop:${K}`]?: FkTranslationReview[K] } & OneOf<"sourceLocale", FkTranslationReview["sourceLocale"], FkTranslationReviewAttributes["sourceLocale"]> & OneOf<"targetLocale", FkTranslationReview["targetLocale"], FkTranslationReviewAttributes["targetLocale"]>;
         "fk-variable-picker": FkVariablePicker;
     }
 }
@@ -1769,6 +1858,12 @@ declare module "@stencil/core" {
             "fk-slot-picker": LocalJSX.IntrinsicElements["fk-slot-picker"] & JSXBase.HTMLAttributes<HTMLFkSlotPickerElement>;
             "fk-stepper": LocalJSX.IntrinsicElements["fk-stepper"] & JSXBase.HTMLAttributes<HTMLFkStepperElement>;
             "fk-tabs": LocalJSX.IntrinsicElements["fk-tabs"] & JSXBase.HTMLAttributes<HTMLFkTabsElement>;
+            /**
+             * The translation of a spec proposed by `services.translationService`, to review: the source
+             * and the proposal side by side, each kept (as is or corrected) or refused. Nothing is
+             * written here: `translationApply` gives the kept texts to the builder.
+             */
+            "fk-translation-review": LocalJSX.IntrinsicElements["fk-translation-review"] & JSXBase.HTMLAttributes<HTMLFkTranslationReviewElement>;
             /**
              * Suggests template variables inside the text control that precedes it.
              * Typing `{{` opens the list, the text after it filters, Enter or a click

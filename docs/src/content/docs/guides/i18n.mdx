@@ -80,6 +80,46 @@ being filled or built. Call `setFkTranslations` first, then change the
 its toolbar, palette and panel in place.
 </Aside>
 
+
+## Many languages, with fallbacks
+
+A host offering more than two languages registers one table per language and
+sets the page language with the languages to try after it. The chain applies
+to the chrome texts, to the localized texts of a spec and to the default
+validation messages; a text with none of them takes its first entry.
+
+```ts
+import {
+  registerFkTranslations,
+  setFkLocale,
+  setFkContentLocales,
+} from '@streamline-pulse/formkrafter-wc'
+
+registerFkTranslations('ee', { 'form.submit': 'Ɖo ɖa' }) // partial is fine
+setFkLocale('ee', ['fr', 'en'])                         // ee, then fr, then en
+
+// The languages a builder edits when it is given no `locales`, the first being the source
+setFkContentLocales([
+  { code: 'fr', name: 'Français' },
+  { code: 'en', name: 'English' },
+  { code: 'ar', name: 'العربية', dir: 'rtl' },
+])
+```
+
+`enFkTranslations` and `frFkTranslations` are the two tables shipped. The
+builder names each language, counts the texts it still lacks, marks an
+untranslated field with its source text, and edits a `rtl` language right to
+left. Set `dir` on `fk-form-render` for a right-to-left reader.
+
+### Translating a form
+
+Give `services.translationService` a `propose({ sourceLocale, targetLocale, texts })`
+returning `{ proposals: [{ pointer, text }] }` and the builder offers
+**Translate to…**. The proposal opens side by side with the source; each text is
+kept, corrected or refused, and only the kept ones are written, as one change
+the person can undo. `texts` holds labels, help, placeholders, content, options
+and messages: never keys or values (`collectTranslatableTexts`, `translateSpec`).
+
 ## Choosing a locale
 
 Because nothing is automatic, the choice is explicitly yours — a URL segment, a

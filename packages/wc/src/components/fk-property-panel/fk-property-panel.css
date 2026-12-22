@@ -158,3 +158,21 @@
   color: var(--fk-color-danger);
   background: color-mix(in srgb, var(--fk-color-danger) 10%, transparent);
 }
+
+.fk-props__untranslated {
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--fk-color-warning, #92400e);
+  background: var(--fk-color-warning-bg, #fef3c7);
+}
+
+.fk-props__input--untranslated {
+  border-style: dashed;
+}
+
+.fk-props__input--untranslated::placeholder {
+  font-style: italic;
+}
