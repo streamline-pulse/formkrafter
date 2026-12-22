@@ -3,6 +3,17 @@ import { Window } from 'happy-dom';
 
 const tick = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Waits until `found` gives something, as long as a slow machine needs, then gives it. */
+async function until<T>(found: () => T | null | undefined | false, ms = 3000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const value = found();
+    if (value) return value;
+    if (Date.now() > end) throw new Error('timed out waiting for the builder');
+    await tick(20);
+  }
+}
+
 const spec = () => ({
   type: 'panel',
   id: 'column',
@@ -46,7 +57,7 @@ async function mount(): Promise<{ builder: Builder; changes: unknown[] }> {
   const changes: unknown[] = [];
   builder.addEventListener('specChange', (event) => changes.push((event as CustomEvent).detail.spec));
   document.body.appendChild(builder);
-  await tick();
+  await until(() => builder.querySelector('fk-form-render'));
   return { builder, changes };
 }
 
@@ -63,7 +74,7 @@ async function selectName(builder: Element) {
   builder
     .querySelector('fk-form-render')!
     .dispatchEvent(new CustomEvent('brickSelect', { detail: { path: '0.0' }, bubbles: true }));
-  await tick();
+  await until(() => builder.querySelector('fk-property-panel input'));
 }
 
 describe('a builder with the languages of the host', () => {
@@ -75,7 +86,13 @@ describe('a builder with the languages of the host', () => {
     ]);
     const { builder } = await mount();
     const options = [...select(builder, 'data-edit-locale').options].map((o) => o.textContent);
-    expect(options).toEqual(['Français', 'English — 2 to translate', 'Eʋegbe — 3 to translate']);
+    expect(options).toEqual(['Français', 'English', 'Eʋegbe']);
+    // the source lacks nothing; each other language says what it still lacks
+    expect(builder.querySelector('[data-missing]')).toBeNull();
+    await choose(select(builder, 'data-edit-locale'), 'en');
+    expect(builder.querySelector('[data-missing]')!.textContent).toBe('2 to translate');
+    await choose(select(builder, 'data-edit-locale'), 'ee');
+    expect(builder.querySelector('[data-missing]')!.textContent).toBe('3 to translate');
     builder.remove();
   });
 
@@ -84,7 +101,7 @@ describe('a builder with the languages of the host', () => {
     await choose(select(builder, 'data-edit-locale'), 'ee');
     await selectName(builder);
     const panel = builder.querySelector('fk-property-panel')!;
-    expect(panel.querySelectorAll('[data-untranslated]').length).toBeGreaterThanOrEqual(2);
+    await until(() => panel.querySelectorAll('[data-untranslated]').length >= 2);
     const inputs = [...panel.querySelectorAll('input.fk-props__input--untranslated')] as HTMLInputElement[];
     expect(inputs.map((i) => i.getAttribute('placeholder'))).toContain('Nom');
     expect(inputs.every((i) => i.value === '')).toBe(true);
@@ -96,7 +113,7 @@ describe('a builder with the languages of the host', () => {
     const { builder } = await mount();
     await choose(select(builder, 'data-edit-locale'), 'ar');
     await selectName(builder);
-    expect(builder.querySelector('fk-form-render')!.getAttribute('dir')).toBe('rtl');
+    await until(() => builder.querySelector('fk-form-render')!.getAttribute('dir') === 'rtl');
     expect(builder.querySelector('fk-property-panel input[lang="ar"]')!.getAttribute('dir')).toBe('rtl');
     builder.remove();
   });
@@ -116,8 +133,8 @@ describe('translating a form', () => {
     };
     const { builder, changes } = await mount();
     await choose(select(builder, 'data-translate'), 'ee');
-    const review = builder.querySelector('fk-translation-review')!;
-    expect(review).not.toBeNull();
+    const review = await until(() => builder.querySelector('fk-translation-review'));
+    await until(() => review.querySelector('tr[data-pointer]'));
     expect((asked[0] as { targetLocale: string }).targetLocale).toBe('ee');
     // keys and values are never given to translate
     const sources = (asked[0] as { texts: { source: string }[] }).texts.map((t) => t.source);
