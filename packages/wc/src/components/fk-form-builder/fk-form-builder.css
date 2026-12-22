@@ -11,29 +11,6 @@
   color: var(--fk-color-text);
 }
 
-@container (max-width: 820px) {
-  .fk-builder {
-    flex-wrap: wrap;
-  }
-
-  .fk-builder__palette,
-  .fk-builder__inspector {
-    width: 100%;
-  }
-
-  .fk-builder__main {
-    order: 2;
-    flex-basis: 100%;
-  }
-
-  .fk-builder__palette {
-    order: 1;
-  }
-
-  .fk-builder__inspector {
-    order: 3;
-  }
-}
 
 .fk-builder__palette {
   width: 220px;
@@ -126,4 +103,35 @@
   white-space: nowrap;
   color: var(--fk-color-warning, #92400e);
   background: var(--fk-color-warning-bg, #fef3c7);
+}
+
+/*
+ * Last, and one class stronger than the rules above: Stencil scopes those
+ * (`.fk-builder__palette.sc-fk-form-builder`) but leaves the selectors inside
+ * `@container` as written, so they lost and the main column shrank to nothing.
+ */
+@container (max-width: 820px) {
+  .fk-builder {
+    flex-wrap: wrap;
+  }
+
+  .fk-builder > .fk-builder__palette,
+  .fk-builder > .fk-builder__inspector {
+    width: 100%;
+  }
+
+  .fk-builder > .fk-builder__palette {
+    order: 1;
+    max-height: 240px;
+    overflow: auto;
+  }
+
+  .fk-builder > .fk-builder__main {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .fk-builder > .fk-builder__inspector {
+    order: 3;
+  }
 }
