@@ -71,3 +71,5 @@ export {
   enFkTranslations,
 } from './i18n/i18n';
 export type { FkTranslations, FkLocale } from './i18n/i18n';
+// The default validation messages of a language, as the server words them (any host language).
+export { registerValidationMessages } from '@streamline-pulse/formkrafter-core';
