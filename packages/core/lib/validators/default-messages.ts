@@ -1,3 +1,5 @@
+import { fkLocaleFallbacks } from "../i18n.js";
+
 const DEFAULT_MESSAGES: Record<string, Record<string, string>> = {
   en: {
     required: "This field is required",
@@ -55,9 +57,10 @@ export function defaultValidationMessage(
   locale?: string,
   value?: unknown
 ): string {
-  const pack = DEFAULT_MESSAGES[locale ?? "en"] ?? DEFAULT_MESSAGES.en;
+  const chain = [locale ?? "en", ...fkLocaleFallbacks(), "en"];
   const template =
-    pack[validator] ?? DEFAULT_MESSAGES.en[validator] ?? "Invalid value";
+    chain.map((code) => DEFAULT_MESSAGES[code]?.[validator]).find((text) => text !== undefined) ??
+    "Invalid value";
 
   return template.replace("{value}", String(value ?? ""));
 }

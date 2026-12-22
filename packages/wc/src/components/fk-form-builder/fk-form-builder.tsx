@@ -15,15 +15,20 @@ import {
   updateBrickRules,
   updateBrickStyles,
   updateBrickValidations,
+  countMissingTranslations,
+  services,
+  translateSpec,
 } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
   Operation,
   SpecUpdate,
+  FkLocale,
 } from '@streamline-pulse/formkrafter-core';
 import { newBrickSpec } from '../../registry/registry';
 import { registerDefaultBricks } from '../../registry/default-bricks';
-import { fkT } from '../../i18n/i18n';
+import { fkContentLocales, fkT, onFkI18nChange } from '../../i18n/i18n';
+import type { TranslationApplyDetail } from '../fk-translation-review/fk-translation-review';
 import { fkIcon } from '../../utils/icons';
 import type {
   BrickConfigsChangeDetail,
@@ -45,6 +50,10 @@ export class FkFormBuilder {
   @Prop() spec?: BrickSpec;
   @Prop() data?: Record<string, unknown>;
   @Prop() context?: Record<string, unknown>;
+  /**
+   * The content languages, the first being the one the texts are written in. Empty: the
+   * languages the host gave `setFkContentLocales`.
+   */
   @Prop() locales: string[] = [];
   // The chrome language of the builder itself (toolbar, palette, panel) —
   // distinct from editLocale, which is the content language being edited.
@@ -58,12 +67,65 @@ export class FkFormBuilder {
   @State() copied = false;
   @State() importError?: string;
   @State() editLocale?: string;
+  /** The language a translation is being reviewed into, while the review is open. */
+  @State() translating?: string;
+  @State() hostLocales: readonly FkLocale[] = fkContentLocales();
+  @State() i18nTick = 0;
 
   private history = new SpecHistory();
+  private stopI18n?: () => void;
+
+  connectedCallback() {
+    this.stopI18n = onFkI18nChange(() => {
+      this.hostLocales = fkContentLocales();
+      this.i18nTick++;
+      this.syncEditLocale();
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopI18n?.();
+    this.stopI18n = undefined;
+  }
+
+  /** The languages edited, with their names and directions when the host gave them. */
+  private contentLocales(): FkLocale[] {
+    const known = new Map(this.hostLocales.map((entry) => [entry.code, entry]));
+    if (this.locales.length > 0) {
+      return this.locales.map((code) => known.get(code) ?? { code });
+    }
+    return [...this.hostLocales];
+  }
+
+  @Watch('locales')
+  syncEditLocale() {
+    const codes = this.contentLocales().map((entry) => entry.code);
+    if (!this.editLocale || !codes.includes(this.editLocale)) this.editLocale = codes[0];
+    if (this.translating && !codes.includes(this.translating)) this.translating = undefined;
+  }
+
+  private nameOf(code: string): string {
+    return this.contentLocales().find((entry) => entry.code === code)?.name ?? code.toUpperCase();
+  }
+
+  private dirOf(code?: string): 'ltr' | 'rtl' | undefined {
+    return code ? this.contentLocales().find((entry) => entry.code === code)?.dir : undefined;
+  }
+
+  private applyTranslation = (event: CustomEvent<TranslationApplyDetail>) => {
+    event.stopPropagation();
+    const { sourceLocale, targetLocale, entries } = event.detail;
+    this.translating = undefined;
+    if (!this.currentSpec || entries.length === 0) return;
+    const update = translateSpec(this.currentSpec, sourceLocale, targetLocale, entries);
+    if (update.patches.length === 0) return;
+    this.applyUpdate(update);
+    this.editLocale = targetLocale;
+  };
 
   componentWillLoad() {
     registerDefaultBricks();
-    this.editLocale = this.locales[0];
+    this.syncEditLocale();
 
     this.currentSpec = this.spec && ensureBrickUids(this.spec);
     this.currentData = { ...this.data };
@@ -349,6 +411,9 @@ export class FkFormBuilder {
 
   render() {
     const selected = this.findSelected();
+    const locales = this.contentLocales();
+    const codes = locales.map((entry) => entry.code);
+    const source = codes[0];
 
     return (
       <div class="fk-builder">
@@ -379,19 +444,48 @@ export class FkFormBuilder {
 
             <span class="fk-builder__spacer"></span>
 
-            {this.locales.length > 1 ? (
+            {locales.length > 1 ? (
               <select
                 class="fk-builder__tool"
                 aria-label={fkT('builder.editLocale')}
+                data-edit-locale=""
                 onChange={(event) =>
                   (this.editLocale = (event.target as HTMLSelectElement).value)
                 }
               >
-                {this.locales.map((locale) => (
-                  <option value={locale} selected={locale === this.editLocale}>
-                    {locale.toUpperCase()}
-                  </option>
-                ))}
+                {locales.map(({ code }) => {
+                  const missing = source
+                    ? countMissingTranslations(this.currentSpec, code, source)
+                    : 0;
+                  return (
+                    <option value={code} selected={code === this.editLocale}>
+                      {this.nameOf(code)}
+                      {missing > 0 ? ` — ${fkT('builder.missingCount', { count: missing })}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            ) : null}
+
+            {locales.length > 1 && services.translationService && this.currentSpec ? (
+              <select
+                class="fk-builder__tool"
+                aria-label={fkT('builder.translate')}
+                data-translate=""
+                onChange={(event) => {
+                  const select = event.target as HTMLSelectElement;
+                  this.translating = select.value || undefined;
+                  select.value = '';
+                }}
+              >
+                <option value="" selected>
+                  {fkT('builder.translate')}
+                </option>
+                {locales
+                  .filter(({ code }) => code !== source)
+                  .map(({ code }) => (
+                    <option value={code}>{this.nameOf(code)}</option>
+                  ))}
               </select>
             ) : null}
 
@@ -428,7 +522,22 @@ export class FkFormBuilder {
           </div>
 
           <div class="fk-builder__canvas">
-            {this.currentSpec ? (
+            {this.translating && source && this.currentSpec ? (
+              <fk-translation-review
+                spec={this.currentSpec}
+                sourceLocale={source}
+                targetLocale={this.translating}
+                sourceName={this.nameOf(source)}
+                targetName={this.nameOf(this.translating)}
+                targetDir={this.dirOf(this.translating)}
+                locale={this.locale}
+                onTranslationApply={this.applyTranslation}
+                onTranslationCancel={(event: CustomEvent) => {
+                  event.stopPropagation();
+                  this.translating = undefined;
+                }}
+              />
+            ) : this.currentSpec ? (
               <fk-form-render
                 spec={this.currentSpec}
                 data={this.currentData}
@@ -436,6 +545,7 @@ export class FkFormBuilder {
                 editable={true}
                 selectedPath={selected?.path}
                 locale={this.editLocale}
+                dir={this.dirOf(this.editLocale)}
               />
             ) : (
               <fk-drop-area path="0" empty={true} />
@@ -449,9 +559,11 @@ export class FkFormBuilder {
               brick={selected.brick}
               path={selected.path}
               fields={this.inputFieldKeys()}
-              locales={this.locales}
+              locales={codes}
               locale={this.locale}
               editLocale={this.editLocale}
+              sourceLocale={source}
+              editDir={this.dirOf(this.editLocale)}
             />
           ) : (
             <p class="fk-builder__hint">{fkT('builder.hint')}</p>

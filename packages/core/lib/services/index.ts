@@ -23,6 +23,7 @@ import {
   type DocumentReaderService,
 } from "./document-reader-service.js";
 import type { FilePickerService } from "./file-picker-service.js";
+import type { TranslationService } from "./translation-service.js";
 
 export interface Services {
   jsRunnerService: JsRunnerService;
@@ -33,6 +34,8 @@ export interface Services {
   documentReaderService: DocumentReaderService;
   /** Optional: file picking on platforms without a file input (React Native). */
   filePickerService?: FilePickerService;
+  /** Optional: proposes the translation of a spec's texts; the builder offers it when set. */
+  translationService?: TranslationService;
 }
 
 const GLOBAL_KEY = Symbol.for("formkrafter.core.services");
