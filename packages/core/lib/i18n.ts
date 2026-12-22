@@ -1,6 +1,30 @@
 export type FkTranslations = Record<string, string>;
 
 const en: FkTranslations = {
+  'builder.untranslated': 'Not translated',
+  'builder.missingCount': '{count} to translate',
+  'builder.translate': 'Translate to…',
+  'translate.title': 'Translation into {language}',
+  'translate.hint': 'A proposal to review: nothing is written until you validate it.',
+  'translate.source': 'Source ({language})',
+  'translate.proposal': 'Proposal ({language})',
+  'translate.keep': 'Keep',
+  'translate.refuse': 'Refuse',
+  'translate.apply': 'Write the kept translations',
+  'translate.cancel': 'Cancel',
+  'translate.loading': 'Proposing translations…',
+  'translate.failed': 'No proposal: {message}',
+  'translate.empty': 'Nothing to translate',
+  'translate.current': 'Now: {text}',
+  'translate.kind.label': 'Label',
+  'translate.kind.description': 'Help text',
+  'translate.kind.placeholder': 'Placeholder',
+  'translate.kind.content': 'Content',
+  'translate.kind.tooltip': 'Tooltip',
+  'translate.kind.submitLabel': 'Submit button',
+  'translate.kind.options': 'Options',
+  'translate.kind.option': 'Option',
+  'translate.kind.message': 'Error message',
   'palette.search': 'Search bricks…',
   'palette.empty': 'No brick matches “{query}”',
   'builder.undo': 'Undo',
@@ -246,6 +270,30 @@ const en: FkTranslations = {
 };
 
 export const frFkTranslations: FkTranslations = {
+  'builder.untranslated': 'Non traduit',
+  'builder.missingCount': '{count} à traduire',
+  'builder.translate': 'Traduire en…',
+  'translate.title': 'Traduction en {language}',
+  'translate.hint': 'Une proposition à relire : rien n’est écrit avant votre validation.',
+  'translate.source': 'Source ({language})',
+  'translate.proposal': 'Proposition ({language})',
+  'translate.keep': 'Garder',
+  'translate.refuse': 'Refuser',
+  'translate.apply': 'Écrire les traductions gardées',
+  'translate.cancel': 'Annuler',
+  'translate.loading': 'Proposition des traductions…',
+  'translate.failed': 'Pas de proposition : {message}',
+  'translate.empty': 'Rien à traduire',
+  'translate.current': 'Actuellement : {text}',
+  'translate.kind.label': 'Libellé',
+  'translate.kind.description': 'Aide',
+  'translate.kind.placeholder': 'Texte indicatif',
+  'translate.kind.content': 'Contenu',
+  'translate.kind.tooltip': 'Info-bulle',
+  'translate.kind.submitLabel': 'Bouton d’envoi',
+  'translate.kind.options': 'Options',
+  'translate.kind.option': 'Option',
+  'translate.kind.message': 'Message d’erreur',
   'palette.search': 'Rechercher une brique…',
   'palette.empty': 'Aucune brique ne correspond à « {query} »',
   'builder.undo': 'Annuler',
@@ -490,16 +538,92 @@ export const frFkTranslations: FkTranslations = {
   'panel.currency': 'Devise par défaut',
 };
 
+/** The English chrome texts, the base every other table falls back to. */
+export const enFkTranslations: FkTranslations = Object.freeze({ ...en }) as FkTranslations;
+
+/** A content language the host offers: its code, its name for people, its direction. */
+export interface FkLocale {
+  code: string;
+  name?: string;
+  dir?: 'ltr' | 'rtl';
+}
+
+interface FkI18nState {
+  current: FkTranslations;
+  tables: Record<string, FkTranslations>;
+  locale?: string;
+  fallbacks: string[];
+  contentLocales: FkLocale[];
+  listeners: Set<() => void>;
+}
+
 const GLOBAL_KEY = Symbol.for('formkrafter.i18n');
 const globalStore = globalThis as unknown as Record<
   symbol,
-  { current: FkTranslations } | undefined
+  Partial<FkI18nState> | undefined
 >;
 
-const state = (globalStore[GLOBAL_KEY] ??= { current: { ...en } });
+const state = (globalStore[GLOBAL_KEY] ??= { current: { ...en } }) as FkI18nState;
+state.tables ??= { en: enFkTranslations, fr: frFkTranslations };
+state.fallbacks ??= [];
+state.contentLocales ??= [];
+state.listeners ??= new Set();
 
+const notify = () => {
+  for (const listener of [...state.listeners]) listener();
+};
+
+/** Replaces the chrome texts with English and these overrides, whatever the locale. */
 export function setFkTranslations(overrides: FkTranslations = {}): void {
   state.current = { ...en, ...overrides };
+  notify();
+}
+
+/**
+ * Gives FormKrafter the chrome texts of a language. A table may be partial: a missing key
+ * falls back along the chain {@link setFkLocale} sets, then to English.
+ */
+export function registerFkTranslations(locale: string, table: FkTranslations): void {
+  state.tables[locale] = { ...state.tables[locale], ...table };
+  if (state.locale !== undefined) setFkLocale(state.locale, state.fallbacks);
+}
+
+/**
+ * The language of the page and the languages to try after it, in order (`['fr', 'en']`).
+ * The chrome texts are merged along that chain over English, and the localized texts of a
+ * spec (`{ "fr": …, "en": … }`) resolve along it before taking their first entry.
+ */
+export function setFkLocale(locale: string, fallbacks: readonly string[] = []): void {
+  const chain = [locale, ...fallbacks.filter((code) => code !== locale)];
+  state.locale = locale;
+  state.fallbacks = chain.slice(1);
+  const merged: FkTranslations = { ...en };
+  for (const code of [...chain].reverse()) Object.assign(merged, state.tables[code]);
+  state.current = merged;
+  notify();
+}
+
+/** The languages tried after the requested one, as {@link setFkLocale} set them. */
+export function fkLocaleFallbacks(): readonly string[] {
+  return state.fallbacks;
+}
+
+/** The content languages a builder offers when it is given no `locales` of its own. */
+export function setFkContentLocales(locales: readonly (FkLocale | string)[]): void {
+  state.contentLocales = locales.map((entry) =>
+    typeof entry === 'string' ? { code: entry } : { ...entry }
+  );
+  notify();
+}
+
+export function fkContentLocales(): readonly FkLocale[] {
+  return state.contentLocales;
+}
+
+/** Called after any change of the texts, the chain or the content languages; returns how to stop. */
+export function onFkI18nChange(listener: () => void): () => void {
+  state.listeners.add(listener);
+  return () => state.listeners.delete(listener);
 }
 
 export function fkT(

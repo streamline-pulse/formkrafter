@@ -30,6 +30,10 @@ export class FkPropertyPanel {
   // store, and this prop changing is what re-renders them on a switch.
   @Prop() locale?: string;
   @Prop() editLocale?: string;
+  /** The language the texts are written in first; the others are its translations. */
+  @Prop() sourceLocale?: string;
+  /** The direction of the language edited, `rtl` for Arabic or Hebrew. */
+  @Prop() editDir?: 'ltr' | 'rtl';
 
   @Event() brickConfigsChange!: EventEmitter<BrickConfigsChangeDetail>;
   @Event() brickValidationsChange!: EventEmitter<BrickValidationsChangeDetail>;
@@ -79,7 +83,7 @@ export class FkPropertyPanel {
       ? { ...current }
       : {};
     if (typeof current === 'string' && current && !isLocalizedObject(current)) {
-      map[this.locales[0]] = current;
+      map[this.source() ?? this.locales[0]] = current;
     }
     map[this.editLocale ?? this.locales[0]] = value;
 
@@ -91,7 +95,67 @@ export class FkPropertyPanel {
       return current[this.editLocale ?? this.locales[0]] ?? '';
     }
 
+    // A plain text is the source language's: another language has nothing of its own yet.
+    if (this.untranslated(current) !== undefined) return '';
+
     return (current as string) ?? '';
+  }
+
+  private source(): string | undefined {
+    return this.sourceLocale ?? this.locales[0];
+  }
+
+  /** The text in the source language when the edited language has none, else undefined. */
+  private untranslated(current: unknown): string | undefined {
+    if (this.locales.length <= 1) return undefined;
+    const edited = this.editLocale ?? this.locales[0];
+    const source = this.source();
+    if (!source || edited === source) return undefined;
+    if (isLocalizedObject(current)) {
+      if (current[edited]) return undefined;
+      return current[source] ?? Object.values(current)[0];
+    }
+    return typeof current === 'string' && current ? current : undefined;
+  }
+
+  private untranslatedBadge(missing: string | undefined) {
+    return missing !== undefined ? (
+      <span class="fk-props__untranslated" data-untranslated="">
+        {fkTOr('builder.untranslated', 'Not translated')}
+      </span>
+    ) : null;
+  }
+
+  /** A text the person reads, in the edited language; an untranslated one shows its source. */
+  private localizedField(
+    label: string,
+    current: unknown,
+    onCommit: (value: string) => void,
+    multiline = false
+  ) {
+    const missing = this.untranslated(current);
+    const value = this.readLocalized(current);
+    const attrs = {
+      class: `fk-props__input${multiline ? ' fk-props__input--textarea' : ''}${missing !== undefined ? ' fk-props__input--untranslated' : ''}`,
+      dir: this.editDir,
+      lang: this.editLocale,
+      placeholder: missing,
+      onChange: (event: Event) =>
+        onCommit((event.target as HTMLInputElement | HTMLTextAreaElement).value),
+    };
+    return (
+      <label class="fk-props__field">
+        <span class="fk-props__label">
+          {label}
+          {this.untranslatedBadge(missing)}
+        </span>
+        {multiline ? (
+          <textarea {...attrs}>{value}</textarea>
+        ) : (
+          <input type="text" value={value} {...attrs} />
+        )}
+      </label>
+    );
   }
 
   private writeTextConfig(key: string, value: string) {
@@ -197,20 +261,12 @@ export class FkPropertyPanel {
 
     if (source === 'static') {
       nodes.push(
-        <label class="fk-props__field">
-          <span class="fk-props__label">{fkT('panel.options')}</span>
-          <textarea
-            class="fk-props__input fk-props__input--textarea"
-            onChange={(event) =>
-              this.writeTextConfig(
-                'options',
-                (event.target as HTMLTextAreaElement).value
-              )
-            }
-          >
-            {this.readLocalized(configs.options)}
-          </textarea>
-        </label>
+        this.localizedField(
+          fkT('panel.options'),
+          configs.options,
+          (value) => this.writeTextConfig('options', value),
+          true
+        )
       );
     }
 
@@ -310,19 +366,19 @@ export class FkPropertyPanel {
         {this.textField(fkT('panel.key'), configs?.key, (value) =>
           this.emitConfigs({ key: value })
         )}
-        {this.textField(fkT('panel.label'), this.readLocalized(configs?.label), (value) =>
+        {this.localizedField(fkT('panel.label'), configs?.label, (value) =>
           this.writeTextConfig('label', value)
         )}
         {configs
-          ? this.textField(fkTOr('panel.description', 'Help text under the field'), this.readLocalized(configs.description), (value) =>
+          ? this.localizedField(fkTOr('panel.description', 'Help text under the field'), configs.description, (value) =>
               this.writeTextConfig('description', value)
             )
           : null}
         {isInput
           ? [
-              this.textField(
+              this.localizedField(
                 fkT('panel.placeholder'),
-                this.readLocalized(configs?.placeholder),
+                configs?.placeholder,
                 (value) => this.writeTextConfig('placeholder', value)
               ),
               this.textField(fkT('panel.prefix'), configs?.prefix, (value) =>
@@ -499,20 +555,12 @@ export class FkPropertyPanel {
             </label>
           ))}
         {configs && 'content' in configs ? (
-          <label class="fk-props__field">
-            <span class="fk-props__label">{fkT('panel.content')}</span>
-            <textarea
-              class="fk-props__input fk-props__input--textarea"
-              onChange={(event) =>
-                this.writeTextConfig(
-                  'content',
-                  (event.target as HTMLTextAreaElement).value
-                )
-              }
-            >
-              {this.readLocalized(configs.content)}
-            </textarea>
-          </label>
+this.localizedField(
+            fkT('panel.content'),
+            configs.content,
+            (value) => this.writeTextConfig('content', value),
+            true
+          )
         ) : null}
       </section>
     );
@@ -560,9 +608,9 @@ export class FkPropertyPanel {
           />
         ) : null}
         {rule
-          ? this.textField(
+          ? this.localizedField(
               fkT('panel.errorMessage'),
-              this.readLocalized(rule.message),
+              rule.message,
               (value) =>
                 this.setValidation(validator, true, {
                   message: this.localized(rule.message, value) as Validation['message'],
@@ -629,9 +677,9 @@ export class FkPropertyPanel {
             />
           ) : null}
           {custom
-            ? this.textField(
+            ? this.localizedField(
                 fkT('panel.fallbackMessage'),
-                this.readLocalized(custom.message),
+                custom.message,
                 (value) =>
                   this.setValidation('custom', true, {
                     message: this.localized(custom.message, value) as Validation['message'],

@@ -83,6 +83,47 @@ d'abord, puis changez la prop `locale` : le renderer re-résout ses libellés et
 le builder re-rend sa toolbar, sa palette et son panneau en place.
 </Aside>
 
+
+## Plusieurs langues, avec des replis
+
+Un hôte qui propose plus de deux langues enregistre une table par langue et
+fixe la langue de la page avec celles à essayer ensuite. La chaîne vaut pour
+les textes de l’interface, les textes localisés d’une spec et les messages de
+validation par défaut ; un texte qui n’en a aucune prend sa première entrée.
+
+```ts
+import {
+  registerFkTranslations,
+  setFkLocale,
+  setFkContentLocales,
+} from '@streamline-pulse/formkrafter-wc'
+
+registerFkTranslations('ee', { 'form.submit': 'Ɖo ɖa' }) // une table partielle suffit
+setFkLocale('ee', ['fr', 'en'])                         // ee, puis fr, puis en
+
+// Les langues qu’édite un concepteur sans `locales`, la première étant la source
+setFkContentLocales([
+  { code: 'fr', name: 'Français' },
+  { code: 'en', name: 'English' },
+  { code: 'ar', name: 'العربية', dir: 'rtl' },
+])
+```
+
+`enFkTranslations` et `frFkTranslations` sont les deux tables livrées. Le
+concepteur nomme chaque langue, compte les textes qui lui manquent, signale un
+champ non traduit avec son texte source et édite une langue `rtl` de droite à
+gauche. Posez `dir` sur `fk-form-render` pour un lecteur de droite à gauche.
+
+### Traduire un formulaire
+
+Fournissez à `services.translationService` une méthode
+`propose({ sourceLocale, targetLocale, texts })` qui renvoie
+`{ proposals: [{ pointer, text }] }` : le concepteur propose **Traduire en…**.
+La proposition s’ouvre à côté de la source ; chaque texte est gardé, corrigé ou
+refusé, et seuls ceux gardés sont écrits, en une modification annulable.
+`texts` contient libellés, aides, textes indicatifs, contenus, options et
+messages, jamais les clés ni les valeurs (`collectTranslatableTexts`, `translateSpec`).
+
 ## Choisir une locale
 
 Comme rien n'est automatique, le choix vous revient explicitement — un segment

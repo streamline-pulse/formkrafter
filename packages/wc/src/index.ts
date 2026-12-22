@@ -57,5 +57,19 @@ export type {
   BrickReviewChangeDetail,
   ReviewChangeDetail,
 } from './utils/events';
-export { setFkTranslations, fkT, fkTOr, frFkTranslations } from './i18n/i18n';
-export type { FkTranslations } from './i18n/i18n';
+export {
+  setFkTranslations,
+  registerFkTranslations,
+  setFkLocale,
+  fkLocaleFallbacks,
+  setFkContentLocales,
+  fkContentLocales,
+  onFkI18nChange,
+  fkT,
+  fkTOr,
+  frFkTranslations,
+  enFkTranslations,
+} from './i18n/i18n';
+export type { FkTranslations, FkLocale } from './i18n/i18n';
+// The default validation messages of a language, as the server words them (any host language).
+export { registerValidationMessages } from '@streamline-pulse/formkrafter-core';

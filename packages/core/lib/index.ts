@@ -89,6 +89,11 @@ export { JSONSchemaType } from "./validators/json-schema-type.js";
 
 export { services } from "./services/index.js";
 export {
+    TranslationService,
+    TranslationRequest,
+    TranslationProposal
+} from "./services/translation-service.js";
+export {
     JsRunnerService,
     JsValidationResult,
     SandboxJsRunnerService
@@ -120,7 +125,15 @@ export {
     setFkTranslations,
     fkT,
     fkTOr,
-    frFkTranslations
+    frFkTranslations,
+    enFkTranslations,
+    registerFkTranslations,
+    setFkLocale,
+    fkLocaleFallbacks,
+    setFkContentLocales,
+    fkContentLocales,
+    onFkI18nChange,
+    FkLocale
 } from "./i18n.js";
 
 // Spec operations
@@ -167,3 +180,14 @@ export type {
     OptionCatalogEntry,
     FetchOptionSourceDefaults
 } from "./services/option-source-service.js";
+
+// Texts of a spec to translate
+export {
+    TRANSLATABLE_CONFIGS,
+    TranslatableKind,
+    TranslatableText,
+    collectTranslatableTexts,
+    countMissingTranslations,
+    applyTranslations,
+    translateSpec
+} from "./utils/translatable-texts.js";
