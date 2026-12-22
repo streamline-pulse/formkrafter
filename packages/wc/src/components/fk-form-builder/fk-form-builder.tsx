@@ -414,6 +414,11 @@ export class FkFormBuilder {
     const locales = this.contentLocales();
     const codes = locales.map((entry) => entry.code);
     const source = codes[0];
+    // What the language being edited still lacks; the source lacks nothing.
+    const missing =
+      source && this.editLocale && locales.length > 1
+        ? countMissingTranslations(this.currentSpec, this.editLocale, source)
+        : 0;
 
     return (
       <div class="fk-builder">
@@ -453,18 +458,18 @@ export class FkFormBuilder {
                   (this.editLocale = (event.target as HTMLSelectElement).value)
                 }
               >
-                {locales.map(({ code }) => {
-                  const missing = source
-                    ? countMissingTranslations(this.currentSpec, code, source)
-                    : 0;
-                  return (
-                    <option value={code} selected={code === this.editLocale}>
-                      {this.nameOf(code)}
-                      {missing > 0 ? ` — ${fkT('builder.missingCount', { count: missing })}` : ''}
-                    </option>
-                  );
-                })}
+                {locales.map(({ code }) => (
+                  <option value={code} selected={code === this.editLocale}>
+                    {this.nameOf(code)}
+                  </option>
+                ))}
               </select>
+            ) : null}
+
+            {missing > 0 ? (
+              <span class="fk-builder__missing" data-missing={String(missing)}>
+                {fkT('builder.missingCount', { count: missing })}
+              </span>
             ) : null}
 
             {locales.length > 1 && services.translationService && this.currentSpec ? (
