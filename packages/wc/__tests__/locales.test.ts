@@ -37,7 +37,10 @@ const SERVICES = Symbol.for('formkrafter.core.services');
 const services = () => (globalThis as unknown as Record<symbol, Record<string, unknown>>)[SERVICES];
 
 beforeAll(async () => {
-  const window = new Window({ url: 'http://localhost/' });
+  // Stencil keeps the window it first loaded in; when another test file of this
+  // run made one already, the builder must live in that same window.
+  const existing = (globalThis as Record<string, unknown>).window as Window | undefined;
+  const window = existing ?? new Window({ url: 'http://localhost/' });
   for (const key of [
     'document', 'HTMLElement', 'Element', 'Node', 'customElements', 'CustomEvent', 'Event',
     'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle',
