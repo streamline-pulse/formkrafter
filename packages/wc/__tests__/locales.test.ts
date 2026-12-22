@@ -9,9 +9,30 @@ async function until<T>(found: () => T | null | undefined | false, ms = 3000): P
   for (;;) {
     const value = found();
     if (value) return value;
-    if (Date.now() > end) throw new Error('timed out waiting for the builder');
+    if (Date.now() > end) throw new Error(`timed out waiting for the builder\n${state()}`);
     await tick(20);
   }
+}
+
+/** What the builder on the page holds, to say why a wait failed. */
+function state(): string {
+  const builder = document.querySelector('fk-form-builder') as (HTMLElement & Record<string, unknown>) | null;
+  const panel = document.querySelector('fk-property-panel') as (HTMLElement & Record<string, unknown>) | null;
+  const select = builder?.querySelector('select[data-edit-locale]') as HTMLSelectElement | null;
+  return JSON.stringify({
+    builder: !!builder,
+    editLocale: builder?.editLocale,
+    select: select?.value,
+    locales: [...(select?.options ?? [])].map((o) => o.value),
+    panel: panel && {
+      upgraded: customElements.get('fk-property-panel') === panel.constructor,
+      editLocale: panel.editLocale,
+      sourceLocale: panel.sourceLocale,
+      html: panel.innerHTML.slice(0, 400),
+    },
+    review: !!document.querySelector('fk-translation-review'),
+    services: Object.keys(services() ?? {}),
+  });
 }
 
 const spec = () => ({
