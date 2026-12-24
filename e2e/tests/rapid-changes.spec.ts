@@ -110,6 +110,21 @@ test.describe('a number and its unit', () => {
       const number = page.locator(field.number)
       const unit = page.locator(field.unit)
       const [usual, other, third] = field.units
+      // Real clicks and keys: right after the load, WebKit reports this visible form as hidden, and
+      // the actions that wait for a visible element never start.
+      const place = async (clickCount = 1) => {
+        const box = (await number.boundingBox())!
+        await page.mouse.click(box.x + 20, box.y + box.height / 2, { clickCount })
+      }
+      const type = async (text: string) => {
+        await place()
+        await page.keyboard.type(text)
+      }
+      const pick = (name: string) =>
+        unit.evaluate((select: HTMLSelectElement, value) => {
+          select.value = value
+          select.dispatchEvent(new Event('change', { bubbles: true }))
+        }, name)
       const agree = async (amount: number, name: string) => {
         await expect(unit).toHaveValue(name)
         await expect(number).toHaveValue(String(amount))
@@ -118,19 +133,20 @@ test.describe('a number and its unit', () => {
           .toMatchObject({ [field.amount]: amount, [field.name]: name })
       }
 
-      await unit.selectOption(other)
-      await number.pressSequentially('12')
+      await pick(other)
+      await type('12')
       await agree(12, other)
 
-      await unit.selectOption(third)
+      await pick(third)
       await agree(12, third)
-      await unit.selectOption(usual)
+      await pick(usual)
       await agree(12, usual)
 
-      await unit.selectOption(other)
-      await number.fill('')
+      await pick(other)
+      await place(3)
+      await page.keyboard.press('Backspace')
       await expect(unit).toHaveValue(other)
-      await number.pressSequentially('7')
+      await type('7')
       await agree(7, other)
     })
   }
