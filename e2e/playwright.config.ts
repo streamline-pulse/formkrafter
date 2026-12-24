@@ -29,7 +29,11 @@ export default defineConfig({
       caret: 'hide',
     },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Dragging leans on what engines do differently: pointer capture, hit testing in a shadow root.
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: 'builder-drag.spec.ts' },
+  ],
   // Two apps are exercised: the React/TanStack showcase (baseURL) and the Vue
   // example, which is the only runtime coverage the Vue wrappers get.
   webServer: [

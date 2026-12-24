@@ -251,6 +251,17 @@ locked. The native renderer offers the same through `FormReview` and the
 
 The drag & drop editor. It renders its own palette, canvas and property panel.
 
+Bricks are placed with a mouse, a finger or the keyboard, and the builder works the same
+inside a shadow root:
+
+- **Mouse**: drag a brick from the palette onto the canvas, or a placed one by its handle.
+  Escape gives up. A click on the palette adds the brick in the selected container, after the
+  selected brick, or last.
+- **Finger**: a long press on the palette starts the drag, so a slide still scrolls it; the
+  handle drags at once.
+- **Keyboard**: Enter or Space adds the focused brick of the palette; the up and down arrows
+  on a handle move its brick among its siblings.
+
 ### Props
 
 | Prop | Type | Default | Purpose |

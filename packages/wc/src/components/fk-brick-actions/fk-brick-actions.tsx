@@ -1,11 +1,8 @@
 import { Component, Element, Event, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import {
-  draggable,
-  dropTargetForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
+import { dragSource, dropTarget } from '../../utils/drag';
 import { toBrickDropDetail } from '../../utils/drop';
-import type { BrickDropDetail, BrickPathDetail } from '../../utils/events';
+import type { BrickDropDetail, BrickPathDetail, BrickStepDetail } from '../../utils/events';
 import { fkT } from '../../i18n/i18n';
 import { fkIcon } from '../../utils/icons';
 
@@ -18,12 +15,15 @@ export class FkBrickActions {
   @Element() host!: HTMLElement;
 
   @Prop() path!: string;
+  /** What the brick is called, shown while it is dragged. */
+  @Prop() label?: string;
   @Prop() selected = false;
 
   @Event() brickRemove!: EventEmitter<BrickPathDetail>;
   @Event() brickDuplicate!: EventEmitter<BrickPathDetail>;
   @Event() brickDrop!: EventEmitter<BrickDropDetail>;
   @Event() brickSelect!: EventEmitter<BrickPathDetail>;
+  @Event() brickStep!: EventEmitter<BrickStepDetail>;
 
   @State() isDragging = false;
   @State() isDropTarget = false;
@@ -32,42 +32,67 @@ export class FkBrickActions {
   private cleanups: Array<() => void> = [];
 
   componentDidLoad() {
+    this.register();
+  }
+
+  // Loading happens once, but a brick leaves the page and comes back: when the host moves
+  // the builder, or when its container renders again.
+  connectedCallback() {
+    if (this.handleEl) this.register();
+  }
+
+  private register() {
+    this.unregister();
+    if (!this.host.isConnected) return;
+
     if (this.handleEl) {
       this.cleanups.push(
-        draggable({
+        dragSource({
           element: this.handleEl,
-          getInitialData: () => ({ kind: 'move-brick', path: this.path }),
-          onDragStart: () => (this.isDragging = true),
-          onDrop: () => (this.isDragging = false),
+          immediate: true,
+          getData: () => ({ kind: 'move-brick', path: this.path }),
+          getLabel: () => this.label ?? '',
+          onStart: () => (this.isDragging = true),
+          onEnd: () => (this.isDragging = false),
         })
       );
     }
 
     this.cleanups.push(
-      dropTargetForElements({
+      dropTarget({
         element: this.host,
-        onDrag: ({ location }) =>
-          (this.isDropTarget =
-            location.current.dropTargets[0]?.element === this.host),
-        onDragLeave: () => (this.isDropTarget = false),
-        onDrop: ({ source, location }) => {
-          this.isDropTarget = false;
-
-          if (location.current.dropTargets[0]?.element !== this.host) return;
-
-          const segments = this.path.split('.');
-          const detail = toBrickDropDetail(
-            source.data,
-            segments.slice(0, -1).join('.'),
-            Number(segments[segments.length - 1])
-          );
+        onOver: (over) => (this.isDropTarget = over),
+        onDrop: (data) => {
+          const { parentPath, index } = this.place();
+          const detail = toBrickDropDetail(data, parentPath, index);
           if (detail) this.brickDrop.emit(detail);
         },
       })
     );
   }
 
+  private place(): { parentPath: string; index: number } {
+    const segments = this.path.split('.');
+    return {
+      parentPath: segments.slice(0, -1).join('.'),
+      index: Number(segments[segments.length - 1]),
+    };
+  }
+
+  // The arrows move the brick among its siblings, the handle keeping the focus.
+  private onHandleKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.brickStep.emit({ path: this.path, step });
+  };
+
   disconnectedCallback() {
+    this.unregister();
+  }
+
+  private unregister() {
     this.cleanups.forEach((cleanup) => cleanup());
     this.cleanups = [];
   }
@@ -92,6 +117,9 @@ export class FkBrickActions {
             class="fk-actions__button fk-actions__handle"
             ref={(el) => (this.handleEl = el)}
             title={fkT('actions.move')}
+            aria-label={fkT('actions.move')}
+            aria-keyshortcuts="ArrowUp ArrowDown"
+            onKeyDown={this.onHandleKeyDown}
           >
             ⠿
           </button>

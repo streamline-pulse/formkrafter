@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FormKrafter — dragging in the builder</title>
+    <link rel="stylesheet" href="/dist/formkrafter-wc.css" />
+    <style>
+      body { margin: 24px 24px 200px; font-family: ui-sans-serif, system-ui, sans-serif; }
+      fk-form-builder { display: block; }
+    </style>
+  </head>
+  <body>
+    <!--
+      ?host=page     the builder in the page
+      ?host=shadow   in a shadow root, as a host built from Web Components mounts it
+      ?host=moved    taken out of the page once loaded, then put back
+      ?host=scaled   in a shadow root, enlarged, in panes that scroll apart
+      ?empty         starts from no form at all
+    -->
+    <div id="place"></div>
+    <script type="module">
+      import '/dist/formkrafter-wc.esm.js'
+
+      const params = new URLSearchParams(location.search)
+      const host = params.get('host') ?? 'page'
+
+      const field = (key) => ({
+        type: 'input', dataType: 'string', id: 'text', name: 'Text',
+        configs: { key, label: key },
+      })
+      const panel = (id, key, children = [], configs = {}) => ({
+        type: 'panel', dataType: 'void', id, name: id, configs: { key, label: key, ...configs }, children,
+      })
+
+      const spec = panel('column', 'form', [
+        field('one'),
+        field('two'),
+        field('three'),
+        panel('stepper', 'pages', [panel('column', 'page', [field('inPage')])]),
+        panel('row', 'section', [field('inSection')]),
+        panel('group', 'group', [field('inGroup')]),
+        {
+          type: 'collection', dataType: 'array', id: 'data-grid', name: 'Data grid',
+          configs: { key: 'list', label: 'list' }, children: [field('inList')],
+        },
+      ])
+
+      const builder = document.createElement('fk-form-builder')
+      builder.id = 'builder'
+      if (!params.has('empty')) builder.spec = spec
+
+      window.__specs = []
+      builder.addEventListener('specChange', (event) => window.__specs.push(event.detail.spec))
+
+      const place = document.getElementById('place')
+      if (host === 'page' || host === 'moved') {
+        place.append(builder)
+      } else {
+        const root = place.attachShadow({ mode: 'open' })
+        root.innerHTML = '<link rel="stylesheet" href="/dist/formkrafter-wc.css" /><style>fk-form-builder { display: block; }</style>'
+        if (host === 'scaled') {
+          root.innerHTML += `<style>
+            .scale { transform: scale(1.25); transform-origin: 0 0; width: 80%; }
+            fk-form-builder { height: 640px; }
+            .fk-builder { height: 100%; align-items: stretch !important; }
+            .fk-builder__palette, .fk-builder__main { overflow: auto; min-height: 0; }
+          </style>`
+          const scale = document.createElement('div')
+          scale.className = 'scale'
+          scale.append(builder)
+          root.append(scale)
+        } else {
+          root.append(builder)
+        }
+      }
+
+      if (host === 'moved') {
+        await customElements.whenDefined('fk-form-builder')
+        await builder.componentOnReady()
+        const section = document.createElement('section')
+        document.body.append(section)
+        section.append(builder)
+      }
+      window.__ready = true
+    </script>
+  </body>
+</html>

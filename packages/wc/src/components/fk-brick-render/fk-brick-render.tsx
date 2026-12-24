@@ -127,7 +127,7 @@ export class FkBrickRender {
       : undefined;
 
     if (editing && isContainer) {
-      childNodes.push(<fk-drop-area path={this.path} />);
+      childNodes.push(<fk-drop-area path={this.path} data-path={this.path} />);
     }
 
     const props: WcBrickProps = {
@@ -190,6 +190,8 @@ export class FkBrickRender {
       <Host style={hostStyle}>
         <fk-brick-actions
           path={this.path}
+          data-path={this.path}
+          label={String(props.configs?.label || spec.name)}
           selected={this.path === this.selectedPath}
         >
           {node}

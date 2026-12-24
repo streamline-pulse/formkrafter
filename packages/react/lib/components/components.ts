@@ -11,7 +11,7 @@ import type { EventName, StencilReactComponent } from '@stencil/react-output-tar
 import { createComponent } from '@stencil/react-output-target/runtime';
 import React from 'react';
 
-import { type AddressFeature, type BrickConfigsChangeDetail, type BrickDropDetail, type BrickPathDetail, type BrickReviewChangeDetail, type BrickRulesChangeDetail, type BrickStylesChangeDetail, type BrickValidationsChangeDetail, type DataChangeDetail, type DocumentValue, type FkAddressSearchCustomEvent, type FkBrickActionsCustomEvent, type FkBrickRenderCustomEvent, type FkCodeEditorCustomEvent, type FkDataGridCustomEvent, type FkDocumentReaderCustomEvent, type FkDropAreaCustomEvent, type FkFileInputCustomEvent, type FkFormBuilderCustomEvent, type FkFormRenderCustomEvent, type FkFormReviewCustomEvent, type FkGeoMapCustomEvent, type FkKeyValueCustomEvent, type FkPropertyPanelCustomEvent, type FkRulesEditorCustomEvent, type FkSelectInputCustomEvent, type FkSignatureInputCustomEvent, type FkSlotPickerCustomEvent, type FkStepperCustomEvent, type FkTabsCustomEvent, type FkTranslationReviewCustomEvent, type FkVariablePickerCustomEvent, type GeoGeometry, type GeoZone, type PickedSlot, type ReviewChangeDetail, type SpecChangeDetail, type TranslationApplyDetail, type UploadedFile, type ValidityChangeDetail } from "@streamline-pulse/formkrafter-wc";
+import { type AddressFeature, type BrickAddDetail, type BrickConfigsChangeDetail, type BrickDropDetail, type BrickPathDetail, type BrickReviewChangeDetail, type BrickRulesChangeDetail, type BrickStepDetail, type BrickStylesChangeDetail, type BrickValidationsChangeDetail, type DataChangeDetail, type DocumentValue, type FkAddressSearchCustomEvent, type FkBrickActionsCustomEvent, type FkBrickMoldItemCustomEvent, type FkBrickRenderCustomEvent, type FkCodeEditorCustomEvent, type FkDataGridCustomEvent, type FkDocumentReaderCustomEvent, type FkDropAreaCustomEvent, type FkFileInputCustomEvent, type FkFormBuilderCustomEvent, type FkFormRenderCustomEvent, type FkFormReviewCustomEvent, type FkGeoMapCustomEvent, type FkKeyValueCustomEvent, type FkPropertyPanelCustomEvent, type FkRulesEditorCustomEvent, type FkSelectInputCustomEvent, type FkSignatureInputCustomEvent, type FkSlotPickerCustomEvent, type FkStepperCustomEvent, type FkTabsCustomEvent, type FkTranslationReviewCustomEvent, type FkVariablePickerCustomEvent, type GeoGeometry, type GeoZone, type PickedSlot, type ReviewChangeDetail, type SpecChangeDetail, type TranslationApplyDetail, type UploadedFile, type ValidityChangeDetail } from "@streamline-pulse/formkrafter-wc";
 import type { Components } from "@streamline-pulse/formkrafter-wc/dist/components";
 import { FkAddressSearch as FkAddressSearchElement, defineCustomElement as defineFkAddressSearch } from "@streamline-pulse/formkrafter-wc/dist/components/fk-address-search.js";
 import { FkBrickActions as FkBrickActionsElement, defineCustomElement as defineFkBrickActions } from "@streamline-pulse/formkrafter-wc/dist/components/fk-brick-actions.js";
@@ -55,7 +55,8 @@ export type FkBrickActionsEvents = {
     onBrickRemove: EventName<FkBrickActionsCustomEvent<BrickPathDetail>>,
     onBrickDuplicate: EventName<FkBrickActionsCustomEvent<BrickPathDetail>>,
     onBrickDrop: EventName<FkBrickActionsCustomEvent<BrickDropDetail>>,
-    onBrickSelect: EventName<FkBrickActionsCustomEvent<BrickPathDetail>>
+    onBrickSelect: EventName<FkBrickActionsCustomEvent<BrickPathDetail>>,
+    onBrickStep: EventName<FkBrickActionsCustomEvent<BrickStepDetail>>
 };
 
 export const FkBrickActions: StencilReactComponent<FkBrickActionsElement, FkBrickActionsEvents, Components.FkBrickActions, 'path'> = /*@__PURE__*/ createComponent<FkBrickActionsElement, FkBrickActionsEvents, Components.FkBrickActions, 'path'>({
@@ -67,7 +68,8 @@ export const FkBrickActions: StencilReactComponent<FkBrickActionsElement, FkBric
         onBrickRemove: 'brickRemove',
         onBrickDuplicate: 'brickDuplicate',
         onBrickDrop: 'brickDrop',
-        onBrickSelect: 'brickSelect'
+        onBrickSelect: 'brickSelect',
+        onBrickStep: 'brickStep'
     } as FkBrickActionsEvents,
     defineCustomElement: defineFkBrickActions
 });
@@ -83,14 +85,14 @@ export const FkBrickList: StencilReactComponent<FkBrickListElement, FkBrickListE
     defineCustomElement: defineFkBrickList
 });
 
-export type FkBrickMoldItemEvents = NonNullable<unknown>;
+export type FkBrickMoldItemEvents = { onBrickAdd: EventName<FkBrickMoldItemCustomEvent<BrickAddDetail>> };
 
 export const FkBrickMoldItem: StencilReactComponent<FkBrickMoldItemElement, FkBrickMoldItemEvents, Components.FkBrickMoldItem, 'brickMold'> = /*@__PURE__*/ createComponent<FkBrickMoldItemElement, FkBrickMoldItemEvents, Components.FkBrickMoldItem, 'brickMold'>({
     tagName: 'fk-brick-mold-item',
     elementClass: FkBrickMoldItemElement,
     // @ts-ignore - ignore potential React type mismatches between the Stencil Output Target and your project.
     react: React,
-    events: {} as FkBrickMoldItemEvents,
+    events: { onBrickAdd: 'brickAdd' } as FkBrickMoldItemEvents,
     defineCustomElement: defineFkBrickMoldItem
 });
 

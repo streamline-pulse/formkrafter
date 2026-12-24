@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "install:browsers": "playwright install --with-deps chromium",
+    "install:browsers": "playwright install --with-deps chromium webkit",
     "test:ui": "playwright test --ui",
     "visual-update": "playwright test visual --update-snapshots",
     "visual-update:linux": "bash update-linux-snapshots.sh"

@@ -1,6 +1,6 @@
 import { Component, Element, Event, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
+import { dropTarget } from '../../utils/drag';
 import { toBrickDropDetail } from '../../utils/drop';
 import type { BrickDropDetail } from '../../utils/events';
 import { fkT } from '../../i18n/i18n';
@@ -22,17 +22,13 @@ export class FkDropArea {
 
   private cleanup?: () => void;
 
-  componentDidLoad() {
-    this.cleanup = dropTargetForElements({
+  // Each time it enters the page: a host may move the builder, and loading happens once.
+  connectedCallback() {
+    this.cleanup = dropTarget({
       element: this.host,
-      onDragEnter: () => (this.isOver = true),
-      onDragLeave: () => (this.isOver = false),
-      onDrop: ({ source, location }) => {
-        this.isOver = false;
-
-        if (location.current.dropTargets[0]?.element !== this.host) return;
-
-        const detail = toBrickDropDetail(source.data, this.path);
+      onOver: (over) => (this.isOver = over),
+      onDrop: (data) => {
+        const detail = toBrickDropDetail(data, this.path);
         if (detail) this.brickDrop.emit(detail);
       },
     });

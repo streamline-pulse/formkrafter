@@ -1,4 +1,4 @@
-import { Component, Event, Listen, Prop, State, Watch, h } from '@stencil/core';
+import { Component, Element, Event, Listen, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
 import {
   SpecHistory,
@@ -20,6 +20,7 @@ import {
   translateSpec,
 } from '@streamline-pulse/formkrafter-core';
 import type {
+  BrickMold,
   BrickSpec,
   Operation,
   SpecUpdate,
@@ -32,9 +33,11 @@ import type { TranslationApplyDetail } from '../fk-translation-review/fk-transla
 import { fkIcon } from '../../utils/icons';
 import type {
   BrickConfigsChangeDetail,
+  BrickAddDetail,
   BrickDropDetail,
   BrickPathDetail,
   BrickRulesChangeDetail,
+  BrickStepDetail,
   BrickStylesChangeDetail,
   BrickValidationsChangeDetail,
   DataChangeDetail,
@@ -47,6 +50,8 @@ import type {
   scoped: true,
 })
 export class FkFormBuilder {
+  @Element() host!: HTMLElement;
+
   @Prop() spec?: BrickSpec;
   @Prop() data?: Record<string, unknown>;
   @Prop() context?: Record<string, unknown>;
@@ -143,19 +148,7 @@ export class FkFormBuilder {
     const { source, mold, from, parentPath, index } = event.detail;
 
     if (source === 'new' && mold) {
-      const brickSpec = newBrickSpec(mold.type, mold.id);
-      if (!brickSpec) return;
-
-      if (!this.currentSpec) {
-        this.setRootSpec(
-          brickSpec.type === 'panel'
-            ? brickSpec
-            : this.wrapInRootGroup(brickSpec)
-        );
-        return;
-      }
-
-      this.applyUpdate(addBrick(this.currentSpec, brickSpec, parentPath, index));
+      this.insertNew(mold, parentPath, index);
       return;
     }
 
@@ -182,6 +175,51 @@ export class FkFormBuilder {
         moveBrick(this.currentSpec, from, `${parentPath}.${targetIndex}`)
       );
     }
+  }
+
+  /** A brick asked for without a place: in the selected container, after the selected brick, or last. */
+  @Listen('brickAdd')
+  handleBrickAdd(event: CustomEvent<BrickAddDetail>) {
+    event.stopPropagation();
+    const { mold } = event.detail;
+    const selected = this.findSelected();
+
+    let added: BrickSpec | undefined;
+    if (!selected || selected.path === '0') {
+      added = this.insertNew(mold, '0');
+    } else if (this.host.querySelector(`fk-drop-area[data-path="${selected.path}"]`)) {
+      added = this.insertNew(mold, selected.path);
+    } else {
+      const segments = selected.path.split('.');
+      const index = Number(segments.pop());
+      added = this.insertNew(mold, segments.join('.'), index + 1);
+    }
+
+    // The next one goes after it, and its properties are what comes next.
+    this.selectedUid = added?.configs?.uid;
+  }
+
+  @Listen('brickStep')
+  handleBrickStep(event: CustomEvent<BrickStepDetail>) {
+    event.stopPropagation();
+    if (!this.currentSpec) return;
+
+    const { path, step } = event.detail;
+    const segments = path.split('.');
+    const index = Number(segments.pop());
+    const parentPath = segments.join('.');
+    const siblings = getBrickAt(this.currentSpec, parentPath)?.children?.length ?? 0;
+    const next = index + step;
+    if (next < 0 || next >= siblings) return;
+
+    // `moveBrick` counts places before the brick is taken out.
+    const place = step > 0 ? next + 1 : next;
+    this.applyUpdate(moveBrick(this.currentSpec, path, `${parentPath}.${place}`));
+    this.host
+      .querySelector<HTMLElement>(
+        `fk-brick-actions[data-path="${parentPath}.${next}"] .fk-actions__handle`
+      )
+      ?.focus();
   }
 
   @Listen('brickRemove')
@@ -328,6 +366,18 @@ export class FkFormBuilder {
     }
 
     return keys;
+  }
+
+  private insertNew(mold: BrickMold, parentPath: string, index?: number): BrickSpec | undefined {
+    const brickSpec = newBrickSpec(mold.type, mold.id);
+    if (!brickSpec) return undefined;
+
+    if (this.currentSpec) {
+      this.applyUpdate(addBrick(this.currentSpec, brickSpec, parentPath, index));
+    } else {
+      this.setRootSpec(brickSpec.type === 'panel' ? brickSpec : this.wrapInRootGroup(brickSpec));
+    }
+    return brickSpec;
   }
 
   private wrapInRootGroup(brickSpec: BrickSpec): BrickSpec {
