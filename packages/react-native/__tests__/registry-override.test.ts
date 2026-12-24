@@ -1,4 +1,4 @@
-import { describe, expect, test, mock } from 'bun:test'
+import { afterAll, describe, expect, test, mock } from 'bun:test'
 
 // The default bricks import react-native, whose entry point bun's test
 // runtime cannot parse (Flow-typed). The components are never rendered
@@ -16,10 +16,14 @@ mock.module('react-native', () => ({
   Platform: { OS: 'ios' },
 }))
 
-const { createNativeBrick, getNativeBrick, registerNativeBrick } = await import(
+const { createNativeBrick, getNativeBrick, registerNativeBrick, registerNativeBricks } = await import(
   '../lib/registry'
 )
 const { registerDefaultNativeBricks } = await import('../lib/bricks/defaults')
+const { textBricks } = await import('../lib/bricks/text')
+
+// The registry is shared by every test file of the run, whatever their order.
+afterAll(() => registerNativeBricks(textBricks))
 
 describe('native registry defaults', () => {
   test('an override registered before the first render survives the defaults', () => {
