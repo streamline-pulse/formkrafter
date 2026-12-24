@@ -51,16 +51,19 @@ export const FkAddressSearch: StencilVueComponent<JSX.FkAddressSearch> = /*@__PU
 
 export const FkBrickActions: StencilVueComponent<JSX.FkBrickActions> = /*@__PURE__*/ defineContainer<JSX.FkBrickActions>('fk-brick-actions', defineFkBrickActions, [
   'path',
+  'label',
   'selected',
   'brickRemove',
   'brickDuplicate',
   'brickDrop',
-  'brickSelect'
+  'brickSelect',
+  'brickStep'
 ], [
   'brickRemove',
   'brickDuplicate',
   'brickDrop',
-  'brickSelect'
+  'brickSelect',
+  'brickStep'
 ]);
 
 
@@ -70,7 +73,10 @@ export const FkBrickList: StencilVueComponent<JSX.FkBrickList> = /*@__PURE__*/ d
 
 
 export const FkBrickMoldItem: StencilVueComponent<JSX.FkBrickMoldItem> = /*@__PURE__*/ defineContainer<JSX.FkBrickMoldItem>('fk-brick-mold-item', defineFkBrickMoldItem, [
-  'brickMold'
+  'brickMold',
+  'brickAdd'
+], [
+  'brickAdd'
 ]);
 
 

@@ -9,6 +9,10 @@ import type {
   Validation,
 } from '@streamline-pulse/formkrafter-core';
 
+export interface BrickAddDetail {
+  mold: BrickMold;
+}
+
 export interface BrickDropDetail {
   source: 'new' | 'move';
   mold?: BrickMold;
@@ -39,6 +43,12 @@ export interface BrickRulesChangeDetail {
 
 export interface BrickPathDetail {
   path: string;
+}
+
+export interface BrickStepDetail {
+  path: string;
+  /** One place towards the start (-1) or the end (1) of its container. */
+  step: -1 | 1;
 }
 
 export interface SpecChangeDetail {

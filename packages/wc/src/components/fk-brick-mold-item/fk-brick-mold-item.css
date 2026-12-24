@@ -2,6 +2,19 @@
   display: block;
   cursor: grab;
   min-width: 0;
+  /* A press is the start of a drag, not a selection nor the menu of a long press. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:host(:focus-visible) {
+  outline: none;
+}
+
+:host(:focus-visible) .fk-mold {
+  border-color: var(--fk-color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fk-color-primary) 40%, transparent);
 }
 
 .fk-mold {
@@ -24,6 +37,7 @@
 
 .fk-mold--dragging {
   opacity: 0.5;
+  cursor: grabbing;
 }
 
 /* Two lines rather than « Address sea… »: the palette names are what the user scans. */

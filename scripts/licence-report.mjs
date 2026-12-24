@@ -90,22 +90,6 @@ ${
     : `Every licence above is permissive and OSI-approved. None imposes a copyleft obligation on an application that installs FormKrafter, and none restricts commercial or governmental use.`
 }
 
-## Apache-2.0 in the tree
-
-\`@atlaskit/pragmatic-drag-and-drop\` — the drag-and-drop primitives behind the
-builder canvas — is Apache-2.0 rather than MIT. Apache-2.0 is OSI-approved and
-permissive; it is compatible with redistribution inside an MIT-licensed project,
-and it adds an express patent grant. What it asks in return is attribution:
-distribute its licence text and any NOTICE with a distribution that includes it.
-
-Two consequences worth stating plainly:
-
-- It is only reachable through \`formkrafter-wc\`, so an application that uses
-  \`formkrafter-core\` alone — a backend revalidating submissions, for instance —
-  ships MIT only.
-- Nothing here is a blocker for public-sector adoption. Apache-2.0 sits on the
-  same approved lists as MIT for that purpose.
-
 ## No proprietary dependency
 
 Nothing in the tree above is a paid, source-available or field-restricted

@@ -6,7 +6,7 @@
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressFeature } from "./components/fk-address-search/fk-address-search";
-import { BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
+import { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
 import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
 import { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -14,7 +14,7 @@ import { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
 import { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
 import { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export { AddressFeature } from "./components/fk-address-search/fk-address-search";
-export { BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
+export { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
 export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
 export { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -55,6 +55,10 @@ export namespace Components {
         "value"?: AddressFeature;
     }
     interface FkBrickActions {
+        /**
+          * What the brick is called, shown while it is dragged.
+         */
+        "label"?: string;
         "path": string;
         /**
           * @default false
@@ -521,6 +525,10 @@ export interface FkBrickActionsCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkBrickActionsElement;
 }
+export interface FkBrickMoldItemCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkBrickMoldItemElement;
+}
 export interface FkBrickRenderCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkBrickRenderElement;
@@ -630,6 +638,7 @@ declare global {
         "brickDuplicate": BrickPathDetail;
         "brickDrop": BrickDropDetail;
         "brickSelect": BrickPathDetail;
+        "brickStep": BrickStepDetail;
     }
     interface HTMLFkBrickActionsElement extends Components.FkBrickActions, HTMLStencilElement {
         addEventListener<K extends keyof HTMLFkBrickActionsElementEventMap>(type: K, listener: (this: HTMLFkBrickActionsElement, ev: FkBrickActionsCustomEvent<HTMLFkBrickActionsElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -651,7 +660,18 @@ declare global {
         prototype: HTMLFkBrickListElement;
         new (): HTMLFkBrickListElement;
     };
+    interface HTMLFkBrickMoldItemElementEventMap {
+        "brickAdd": BrickAddDetail;
+    }
     interface HTMLFkBrickMoldItemElement extends Components.FkBrickMoldItem, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkBrickMoldItemElementEventMap>(type: K, listener: (this: HTMLFkBrickMoldItemElement, ev: FkBrickMoldItemCustomEvent<HTMLFkBrickMoldItemElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkBrickMoldItemElementEventMap>(type: K, listener: (this: HTMLFkBrickMoldItemElement, ev: FkBrickMoldItemCustomEvent<HTMLFkBrickMoldItemElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
     }
     var HTMLFkBrickMoldItemElement: {
         prototype: HTMLFkBrickMoldItemElement;
@@ -1127,10 +1147,15 @@ declare namespace LocalJSX {
         "value"?: AddressFeature;
     }
     interface FkBrickActions {
+        /**
+          * What the brick is called, shown while it is dragged.
+         */
+        "label"?: string;
         "onBrickDrop"?: (event: FkBrickActionsCustomEvent<BrickDropDetail>) => void;
         "onBrickDuplicate"?: (event: FkBrickActionsCustomEvent<BrickPathDetail>) => void;
         "onBrickRemove"?: (event: FkBrickActionsCustomEvent<BrickPathDetail>) => void;
         "onBrickSelect"?: (event: FkBrickActionsCustomEvent<BrickPathDetail>) => void;
+        "onBrickStep"?: (event: FkBrickActionsCustomEvent<BrickStepDetail>) => void;
         "path": string;
         /**
           * @default false
@@ -1142,6 +1167,10 @@ declare namespace LocalJSX {
     }
     interface FkBrickMoldItem {
         "brickMold": BrickMold;
+        /**
+          * Asked for by a click or the keyboard, with no place given.
+         */
+        "onBrickAdd"?: (event: FkBrickMoldItemCustomEvent<BrickAddDetail>) => void;
     }
     interface FkBrickNotFound {
     }
@@ -1643,6 +1672,7 @@ declare namespace LocalJSX {
     }
     interface FkBrickActionsAttributes {
         "path": string;
+        "label": string;
         "selected": boolean;
     }
     interface FkBrickListAttributes {

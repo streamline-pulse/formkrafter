@@ -263,6 +263,17 @@ réordonner) sont verrouillées. Le rendu natif offre la même chose avec
 L'éditeur en glisser-déposer. Il rend sa propre palette, son canvas et son
 panneau de propriétés.
 
+Les briques se placent à la souris, au doigt ou au clavier, et le builder marche de la même
+façon dans un shadow root :
+
+- **Souris** : glissez une brique de la palette vers le canevas, ou une brique déjà placée par
+  sa poignée. Échap abandonne. Un clic dans la palette ajoute la brique dans le conteneur
+  sélectionné, après la brique sélectionnée, ou à la fin.
+- **Doigt** : un appui long sur la palette commence le glisser, un simple glissement la fait
+  toujours défiler ; la poignée glisse aussitôt.
+- **Clavier** : Entrée ou Espace ajoute la brique de la palette qui a le focus ; les flèches haut
+  et bas, sur une poignée, déplacent sa brique parmi ses voisines.
+
 ### Props
 
 | Prop | Type | Défaut | Rôle |
