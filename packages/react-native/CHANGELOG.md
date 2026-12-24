@@ -1,5 +1,42 @@
 # @streamline-pulse/formkrafter-react-native
 
+## 0.41.0
+
+### Minor Changes
+
+- 46590cf: Two changes that follow each other within a few milliseconds are both kept.
+
+  - In a data grid, two cells of a row filled before the next render lost the first one: the grid
+    built the row again from the value on screen, not from the one the form held. A browser that
+    fills a form by itself, a script or a test could trigger it. The grid now starts from what the
+    form holds, and a row removed or moved keeps what is typed in it before it is drawn again.
+  - The other fields made of several inputs or of a list had the same fault and are fixed the same
+    way: address, address search, date range, amount with currency, measure, select boxes, multi
+    select, tags, zones of a map layer, document reading. In a file field with several files, a file
+    removed while another is being sent no longer comes back.
+  - React Native had the same fault, on the same bricks. There it also happened at the speed of a
+    person: what was typed in a grid row while a file was sent or a document read was lost.
+  - A custom brick gets `currentData()` in its props: the value the form holds now, to start from
+    when a new value is built from the previous one.
+
+- 76c3e0e: A row of a data grid keeps what belongs to it when the rows above it change.
+
+  - On the web, a file sent from a row went to the next one, or was lost, when a row above was
+    removed before the file arrived.
+  - A row moved with its arrow buttons keeps the keyboard focus, so it can be moved again.
+
+- 76c3e0e: The currency of an amount and the unit of a measure on screen are the ones stored.
+
+  - A currency or a unit chosen before the number was typed stayed on screen, but the default one was
+    stored. It is now stored with the number, and stays when the number is cleared and typed again.
+  - On the web, changing the currency of an amount stored the right one, but could show another.
+
+### Patch Changes
+
+- Updated dependencies [3cb2780]
+- Updated dependencies [46590cf]
+  - @streamline-pulse/formkrafter-core@0.41.0
+
 ## 0.40.0
 
 ### Patch Changes
