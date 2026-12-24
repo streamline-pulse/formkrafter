@@ -1,6 +1,8 @@
 export interface SelectOption {
   label: string;
   value: string;
+  /** No longer offered: shown only where it was chosen before. */
+  retired?: boolean;
 }
 
 const readPath = (record: Record<string, unknown>, path: string): unknown => {
@@ -26,7 +28,11 @@ export function normalizeOptions(
           const record = item as Record<string, unknown>;
           const label = readPath(record, labelKey) ?? readPath(record, valueKey);
           const value = readPath(record, valueKey) ?? readPath(record, labelKey);
-          return { label: String(label ?? ''), value: String(value ?? '') };
+          return {
+            label: String(label ?? ''),
+            value: String(value ?? ''),
+            ...(record.retired === true && { retired: true }),
+          };
         }
 
         return { label: String(item), value: String(item) };

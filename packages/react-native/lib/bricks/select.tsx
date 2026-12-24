@@ -14,6 +14,7 @@ import {
   interpolateTemplate,
   normalizeOptions,
   parseHeaderLines,
+  resolveOptionsRef,
   services,
 } from '@streamline-pulse/formkrafter-core'
 import type { SelectOption } from '@streamline-pulse/formkrafter-core'
@@ -25,6 +26,8 @@ import { Field } from './field.js'
 type Props = NativeBrickProps & { multiple?: boolean }
 
 function useOptions(props: Props, query: string, open: boolean) {
+  // A choice made before shows its label without opening the list.
+  const wanted = open || (Array.isArray(props.data) ? props.data.length > 0 : !!props.data)
   const source = (props.configs.optionsSource as string) ?? 'static'
   const labelKey =
     typeof props.configs.labelKey === 'string' ? props.configs.labelKey : 'label'
@@ -35,6 +38,7 @@ function useOptions(props: Props, query: string, open: boolean) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
   const signature = useRef<string>('')
+  const failed = useRef(false)
 
   const searchParam =
     typeof props.configs.searchParam === 'string' ? props.configs.searchParam : ''
@@ -45,17 +49,22 @@ function useOptions(props: Props, query: string, open: boolean) {
     if (searchParam) url = appendSearchParam(url, searchParam, query.trim())
   }
   const headers = parseHeaderLines(props.configs.optionsHeaders, props.dataMap)
-  const ref = typeof props.configs.optionsRef === 'string' ? props.configs.optionsRef : ''
+  // A ref may follow other answers: `towns?region={region}`.
+  const ref =
+    typeof props.configs.optionsRef === 'string'
+      ? resolveOptionsRef(props.configs.optionsRef, props.dataMap)
+      : ''
 
   useEffect(() => {
-    if (!open) return
+    if (!wanted) return
     if (source !== 'remote' && source !== 'catalog') return
 
     const key = source === 'remote' ? `${url}|${JSON.stringify(headers ?? {})}` : ref
-    if (!key || key === signature.current) return
+    if (!key || (key === signature.current && !(open && failed.current))) return
 
     const timer = setTimeout(async () => {
       signature.current = key
+      failed.current = false
       setLoading(true)
       setError(undefined)
       try {
@@ -68,12 +77,16 @@ function useOptions(props: Props, query: string, open: boolean) {
                   : {}),
               })
             : await services.optionSourceService.fetchOptions(ref)
+        // The answers moved on meanwhile: the list of the present ones is on its way.
+        if (signature.current !== key) return
         setRemote(normalizeOptions(raw, labelKey, valueKey))
       } catch (cause) {
+        if (signature.current !== key) return
+        failed.current = true
         setRemote([])
         setError(cause instanceof Error ? cause.message : String(cause))
       } finally {
-        setLoading(false)
+        if (signature.current === key) setLoading(false)
       }
     }, searchParam ? 250 : 0)
 
@@ -111,12 +124,16 @@ function useOptions(props: Props, query: string, open: boolean) {
       options = normalizeOptions(props.configs.options, labelKey, valueKey)
   }
 
+  // One no longer offered stays only where it was chosen before.
+  const held: unknown[] = Array.isArray(props.data) ? props.data : [props.data]
+  const offered = options.filter((option) => !option.retired || held.includes(option.value))
+
   const filtered =
     query && !(source === 'remote' && searchParam)
-      ? options.filter((option) =>
+      ? offered.filter((option) =>
           option.label.toLowerCase().includes(query.toLowerCase()),
         )
-      : options
+      : offered
 
   // As on the web: `searchable: "auto"` shows the search box above 7 options,
   // and always when the server does the search; `true`/`false` force it.
@@ -126,9 +143,9 @@ function useOptions(props: Props, query: string, open: boolean) {
       ? true
       : setting === false || setting === 'false'
         ? false
-        : (source === 'remote' && !!searchParam) || options.length > 7
+        : (source === 'remote' && !!searchParam) || offered.length > 7
 
-  return { options, filtered: searchable ? filtered : options, loading, error, searchable }
+  return { options, filtered: searchable ? filtered : offered, loading, error, searchable }
 }
 
 function SelectControl(props: Props) {

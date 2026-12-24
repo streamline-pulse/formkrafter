@@ -9,7 +9,9 @@ import { AddressFeature } from "./components/fk-address-search/fk-address-search
 import { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
 import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
 import { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
+import { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
+import { FormAnswer as FormAnswer1 } from "./components/fk-property-panel/fk-property-panel";
 import { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
 import { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
 import { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input";
@@ -18,7 +20,9 @@ export { AddressFeature } from "./components/fk-address-search/fk-address-search
 export { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
 export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
 export { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
+export { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
+export { FormAnswer as FormAnswer1 } from "./components/fk-property-panel/fk-property-panel";
 export { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
 export { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
 export { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input";
@@ -157,6 +161,10 @@ export namespace Components {
           * @default false
          */
         "reviewable": boolean;
+        /**
+          * Waits for the choices of the rows whose list changed to be compared with it.
+         */
+        "settleChoices": () => Promise<void>;
         "spec": BrickSpec;
         "utils": Utils;
         "validateRows": () => Promise<ValidationResult>;
@@ -237,6 +245,11 @@ export namespace Components {
     }
     interface FkFormBuilder {
         "context"?: Record<string, unknown>;
+        /**
+          * The answers the host gives the form beside its fields (`context`), for the lists that follow them.
+          * @default []
+         */
+        "contextFields": FormAnswer[];
         "data"?: Record<string, unknown>;
         "locale"?: string;
         /**
@@ -401,6 +414,11 @@ export namespace Components {
         "variables": { name: string; label?: string }[];
     }
     interface FkPropertyPanel {
+        /**
+          * The answers a list can follow, as the author knows them: the fields and what the host adds.
+          * @default []
+         */
+        "answers": FormAnswer1[];
         "brick": BrickSpec;
         /**
           * The direction of the language edited, `rtl` for Arabic or Hebrew.
@@ -1448,6 +1466,11 @@ declare namespace LocalJSX {
     }
     interface FkFormBuilder {
         "context"?: Record<string, unknown>;
+        /**
+          * The answers the host gives the form beside its fields (`context`), for the lists that follow them.
+          * @default []
+         */
+        "contextFields"?: FormAnswer[];
         "data"?: Record<string, unknown>;
         "locale"?: string;
         /**
@@ -1629,6 +1652,11 @@ declare namespace LocalJSX {
         "variables"?: { name: string; label?: string }[];
     }
     interface FkPropertyPanel {
+        /**
+          * The answers a list can follow, as the author knows them: the fields and what the host adds.
+          * @default []
+         */
+        "answers"?: FormAnswer1[];
         "brick": BrickSpec;
         /**
           * The direction of the language edited, `rtl` for Arabic or Hebrew.

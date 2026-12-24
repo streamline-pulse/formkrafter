@@ -16,6 +16,7 @@ export function useFormEngine(options: FormEngineOptions): UseFormEngineResult {
 
   useEffect(() => engine.setSpec(options.spec), [engine, options.spec])
   useEffect(() => engine.setLocale(options.locale), [engine, options.locale])
+  useEffect(() => engine.setContext(options.context), [engine, options.context])
   useEffect(() => {
     if (options.data !== undefined) engine.setData(options.data)
   }, [engine, options.data])

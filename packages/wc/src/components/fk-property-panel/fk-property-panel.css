@@ -176,3 +176,18 @@
 .fk-props__input--untranslated::placeholder {
   font-style: italic;
 }
+
+.fk-props__help {
+  font-size: 0.72rem;
+  color: var(--fk-color-muted);
+}
+
+.fk-props__advanced > summary {
+  font-size: 0.72rem;
+  color: var(--fk-color-muted);
+  cursor: pointer;
+}
+
+.fk-props__advanced[open] > summary {
+  margin-bottom: 6px;
+}
