@@ -87,6 +87,7 @@ export const FkBrickRender: StencilVueComponent<JSX.FkBrickRender> = /*@__PURE__
   'brickSpec',
   'rootSpec',
   'data',
+  'readData',
   'dataMap',
   'path',
   'editable',
@@ -133,6 +134,7 @@ export const FkCodeEditor: StencilVueComponent<JSX.FkCodeEditor> = /*@__PURE__*/
 export const FkDataGrid: StencilVueComponent<JSX.FkDataGrid> = /*@__PURE__*/ defineContainer<JSX.FkDataGrid>('fk-data-grid', defineFkDataGrid, [
   'spec',
   'value',
+  'currentValue',
   'disabled',
   'readOnly',
   'locale',
@@ -152,6 +154,7 @@ export const FkDataGrid: StencilVueComponent<JSX.FkDataGrid> = /*@__PURE__*/ def
 
 export const FkDocumentReader: StencilVueComponent<JSX.FkDocumentReader> = /*@__PURE__*/ defineContainer<JSX.FkDocumentReader>('fk-document-reader', defineFkDocumentReader, [
   'value',
+  'currentValue',
   'accept',
   'capture',
   'readUrl',
@@ -182,6 +185,7 @@ export const FkEmptyForm: StencilVueComponent<JSX.FkEmptyForm> = /*@__PURE__*/ d
 
 export const FkFileInput: StencilVueComponent<JSX.FkFileInput> = /*@__PURE__*/ defineContainer<JSX.FkFileInput>('fk-file-input', defineFkFileInput, [
   'value',
+  'currentValue',
   'disabled',
   'accept',
   'uploadUrl',
@@ -311,6 +315,7 @@ export const FkRulesEditor: StencilVueComponent<JSX.FkRulesEditor> = /*@__PURE__
 export const FkSelectInput: StencilVueComponent<JSX.FkSelectInput> = /*@__PURE__*/ defineContainer<JSX.FkSelectInput>('fk-select-input', defineFkSelectInput, [
   'configs',
   'value',
+  'currentValue',
   'disabled',
   'multiple',
   'invalid',

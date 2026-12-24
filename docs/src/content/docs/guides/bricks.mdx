@@ -244,6 +244,18 @@ no Stencil dependency of its own. `renderBuilder` is optional — provide it whe
 the brick should look different while being edited.
 </Aside>
 
+<Aside type="tip" title="A value made of several parts">
+`props.data` is the value the brick was drawn with. When a new value is built
+from the previous one (a key of an object, an item of a list), start from
+`props.currentData?.()`: a second change can come before the next render, and
+would undo the first if it started from `props.data`.
+
+```ts
+onInput: (event) =>
+  props.onDataChange?.({ ...props.currentData?.(), city: event.target.value })
+```
+</Aside>
+
 <Aside type="caution">
 The registry is a **page-wide singleton** (shared through `globalThis`, like
 [services](../services/)). Register a brick once at startup; registering the

@@ -11,6 +11,8 @@ import { fkT, fkTOr } from '../../i18n/i18n';
 })
 export class FkFileInput {
   @Prop() value?: UploadedFile | UploadedFile[];
+  /** Reads the value the form holds now, ahead of `value` until the next render. */
+  @Prop() currentValue?: () => unknown;
   @Prop() disabled = false;
   @Prop() accept?: string;
   @Prop() uploadUrl?: string;
@@ -31,8 +33,19 @@ export class FkFileInput {
   }
 
   private get files(): UploadedFile[] {
-    if (Array.isArray(this.value)) return this.value;
-    return this.value ? [this.value] : [];
+    return this.listOf(this.value);
+  }
+
+  private listOf(value?: UploadedFile | UploadedFile[]): UploadedFile[] {
+    if (Array.isArray(value)) return value;
+    return value ? [value] : [];
+  }
+
+  // The list may have changed while a file was sent, or since the last render.
+  private heldFiles(): UploadedFile[] | undefined {
+    return this.currentValue
+      ? this.listOf(this.currentValue() as UploadedFile | UploadedFile[] | undefined)
+      : undefined;
   }
 
   private emitFiles(files: UploadedFile[]) {
@@ -66,11 +79,11 @@ export class FkFileInput {
     const kept = this.multiple ? [...this.files] : [];
     try {
       for (const [index, file] of chosen.entries()) {
-        kept.push(
-          await services.fileUploadService.upload(file, { url: this.uploadUrl })
-        );
+        const uploaded = await services.fileUploadService.upload(file, { url: this.uploadUrl });
+        kept.push(uploaded);
         this.pending = this.pending.filter((item) => item.key !== `${stamp}:${index}`);
-        this.emitFiles([...kept]);
+        const held = this.multiple ? this.heldFiles() : undefined;
+        this.emitFiles(held ? [...held, uploaded] : [...kept]);
       }
     } catch (error) {
       this.uploadError =
@@ -91,7 +104,7 @@ export class FkFileInput {
       this.uploadError = error instanceof Error ? error.message : String(error);
     } finally {
       this.removingUrl = undefined;
-      this.emitFiles(this.files.filter((item) => item !== file));
+      this.emitFiles((this.heldFiles() ?? this.files).filter((item) => item !== file));
     }
   };
 

@@ -113,4 +113,27 @@ describe('multi-file brick', () => {
     expect(docs).toHaveLength(1);
     expect(docs[0].name).toBe('b.pdf');
   });
+
+  test('a file removed while another is sent stays removed', async () => {
+    const core = await import('@streamline-pulse/formkrafter-core');
+    const service = core.services.fileUploadService;
+    let arrive!: (file: ReturnType<typeof uploaded>) => void;
+    const sent = new Promise<ReturnType<typeof uploaded>>((resolve) => (arrive = resolve));
+    core.services.fileUploadService = { upload: () => sent } as never;
+    try {
+      const native = renderEl.querySelector('input[type="file"]') as HTMLInputElement;
+      Object.defineProperty(native, 'files', { value: [{ name: 'c.pdf', size: 1 }], configurable: true });
+      native.dispatchEvent(new Event('change', { bubbles: true }));
+      await tick();
+      (renderEl.querySelector('.fk-file__remove') as HTMLButtonElement).click();
+      await tick();
+      expect(lastEmitted?.docs == null).toBe(true);
+
+      arrive(uploaded('c.pdf'));
+      await tick();
+      expect((lastEmitted?.docs as Array<{ name: string }>).map((doc) => doc.name)).toEqual(['c.pdf']);
+    } finally {
+      core.services.fileUploadService = service;
+    }
+  });
 });

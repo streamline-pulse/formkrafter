@@ -26,6 +26,8 @@ export class FkSelectInput {
 
   @Prop() configs?: Record<string, unknown>;
   @Prop() value?: string | string[];
+  /** Reads the value the form holds now, ahead of `value` until the next render. */
+  @Prop() currentValue?: () => unknown;
   @Prop() disabled = false;
   @Prop() multiple = false;
   @Prop() invalid = false;
@@ -364,9 +366,15 @@ export class FkSelectInput {
     return options.find((option) => option.value === value)?.label ?? value;
   }
 
+  // A second choice can come before a render: it adds to what the form holds.
+  private heldValues(): string[] {
+    const value = this.currentValue ? this.currentValue() : this.value;
+    return Array.isArray(value) ? (value as string[]) : [];
+  }
+
   private pick(option: SelectOption) {
     if (this.multiple) {
-      const selected = this.selectedValues();
+      const selected = this.heldValues();
       const next = selected.includes(option.value)
         ? selected.filter((value) => value !== option.value)
         : [...selected, option.value];
@@ -380,7 +388,7 @@ export class FkSelectInput {
   }
 
   private unpick(value: string) {
-    const next = this.selectedValues().filter((entry) => entry !== value);
+    const next = this.heldValues().filter((entry) => entry !== value);
     this.selectValueChange.emit(next.length ? next : undefined);
   }
 

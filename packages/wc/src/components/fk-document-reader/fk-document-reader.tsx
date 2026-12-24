@@ -27,6 +27,8 @@ const TEXT_PREVIEW = 600;
 })
 export class FkDocumentReader {
   @Prop() value?: DocumentValue;
+  /** Reads the value the form holds now, ahead of `value` until the next render. */
+  @Prop() currentValue?: () => unknown;
   @Prop() accept = 'image/*,.pdf';
   /** Offers the device camera (mobile browsers) in addition to the file picker. */
   @Prop() capture = false;
@@ -91,9 +93,10 @@ export class FkDocumentReader {
   };
 
   private updateField(key: string, raw: string) {
-    if (!this.value) return;
-    const fields = { ...(this.value.fields ?? {}), [key]: raw === '' ? null : raw };
-    this.documentChange.emit({ ...this.value, fields });
+    const held = (this.currentValue ? this.currentValue() : this.value) as DocumentValue | undefined;
+    if (!held) return;
+    const fields = { ...(held.fields ?? {}), [key]: raw === '' ? null : raw };
+    this.documentChange.emit({ ...held, fields });
   }
 
   private fieldLabel(key: string): string {
