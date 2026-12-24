@@ -19,6 +19,16 @@ export { getBrickData, wrapBrickData } from "./utils/brick-data.js";
 
 // Select option parsing, shared by every renderer
 export { SelectOption, normalizeOptions } from "./utils/options.js";
+// Lists that follow other answers, shared by every renderer
+export {
+    ChoiceKeeper,
+    ChoiceKeeperForm,
+    OptionsFilter,
+    OptionsRefParts,
+    parseOptionsRef,
+    resolveOptionsRef,
+    writeOptionsRef
+} from "./utils/choices.js";
 export { BRICK_CATALOG, AI_EXCLUDED_BRICKS, CatalogBrick, CatalogConfig, CatalogDataType, catalogBrick } from "./ai/brick-catalog.js";
 export { fromStrictSpec } from "./ai/from-strict-spec.js";
 

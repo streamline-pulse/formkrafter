@@ -1,9 +1,11 @@
 import {
+  ChoiceKeeper,
   defaultFormData,
   expandSpec,
   getAffectedProperties,
   hasNestedForms,
   iterateBricks,
+  iterateSchemaBricks,
   validateFormData,
 } from '@streamline-pulse/formkrafter-core'
 import type {
@@ -37,6 +39,7 @@ export interface FormEngineCallbacks {
 export interface FormEngineOptions extends FormEngineCallbacks {
   spec: BrickSpec
   data?: Record<string, unknown>
+  context?: Record<string, unknown>
   locale?: string
 }
 
@@ -45,6 +48,7 @@ export class FormEngine {
 
   private spec: BrickSpec
   private locale?: string
+  private context?: Record<string, unknown>
   private data: Record<string, unknown>
   private touched: Record<string, boolean> = {}
   private expandedSpec?: BrickSpec
@@ -79,6 +83,7 @@ export class FormEngine {
   constructor(options: FormEngineOptions) {
     this.spec = options.spec
     this.locale = options.locale
+    this.context = options.context
     this.data = this.seeded(options.data)
     this.callbacks = {
       onDataChange: options.onDataChange,
@@ -112,15 +117,56 @@ export class FormEngine {
     this.notify()
   }
 
+  /**
+   * What the host adds to the answers. The country chosen beside the form changes the lists of the
+   * form as an answer does; the one that comes with saved answers, set in the same turn, changes nothing.
+   */
+  setContext(context?: Record<string, unknown>): void {
+    if (context === this.context) return
+    const before = this.scope()
+    const loads = this.loads
+    this.context = context
+    queueMicrotask(() => {
+      if (this.loads === loads) this.choices.changed(before, this.scope())
+    })
+  }
+
+  private loads = 0
+
+  // The rows of a grid keep their own choices: see the data-grid brick.
+  private choices = new ChoiceKeeper({
+    bricks: () => iterateSchemaBricks(this.effectiveSpec()),
+    scope: () => this.scope(),
+    write: (patch) => this.write(patch),
+  })
+
+  private scope(): Record<string, unknown> {
+    return this.context ? { ...this.data, ...this.context } : this.data
+  }
+
+  /** Waits for the choices whose list changed to be compared with it. */
+  settleChoices(): Promise<void> {
+    return this.choices.settle()
+  }
+
   setData(data?: Record<string, unknown>): void {
+    const before = this.data
+    this.loads++
     this.data = this.seeded(data)
+    this.choices.loaded(before, this.data)
     this.validationCache = undefined
     this.notify()
   }
 
   setValues(partial: Record<string, unknown>): void {
-    this.data = this.applyValueEffects({ ...this.data, ...partial })
     for (const key of Object.keys(partial)) this.touched[key] = true
+    this.write(partial)
+  }
+
+  private write(partial: Record<string, unknown>): void {
+    const before = this.scope()
+    this.data = this.applyValueEffects({ ...this.data, ...partial })
+    this.choices.changed(before, this.scope())
     this.validationCache = undefined
 
     const { valid, errors } = this.runValidation()

@@ -1,6 +1,6 @@
 import { Component, Element, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { evalBrickCode, services } from '@streamline-pulse/formkrafter-core';
+import { evalBrickCode, resolveOptionsRef, services } from '@streamline-pulse/formkrafter-core';
 import { normalizeOptions } from '../../utils/options';
 import {
   appendSearchParam,
@@ -115,9 +115,12 @@ export class FkSelectInput {
 
     this.open = true;
     this.query = '';
+    // A list that could not be read is asked for again when somebody wants it.
+    if (this.remoteError) void this.resolveRemote(true);
+    if (this.catalogError) void this.resolveCatalog(true);
 
-    const { options } = this.resolve();
     const selected = this.selectedValues();
+    const options = this.offered(this.resolve().options);
     const selectedIndex = options.findIndex((option) =>
       selected.includes(option.value)
     );
@@ -169,7 +172,7 @@ export class FkSelectInput {
 
     // Without a search box the trigger keeps the focus and drives the list.
     if (this.open) {
-      const { options } = this.resolve();
+      const options = this.offered(this.resolve().options);
       if (!this.isSearchable(options)) {
         this.onListKeyDown(event, options);
         return;
@@ -268,11 +271,13 @@ export class FkSelectInput {
     try {
       this.remoteError = undefined;
       const path = this.configs?.optionsPath as string | undefined;
-      this.remoteOptions = await services.dataSourceService.fetchOptions(
+      const options = await services.dataSourceService.fetchOptions(
         url,
         headers || path ? { ...(headers ? { headers } : {}), ...(path ? { path } : {}) } : undefined
       );
+      if (signature === this.lastRemoteSignature) this.remoteOptions = options;
     } catch (error) {
+      if (signature !== this.lastRemoteSignature) return;
       this.remoteOptions = [];
       this.remoteError = error instanceof Error ? error.message : String(error);
     }
@@ -281,10 +286,11 @@ export class FkSelectInput {
   private async resolveCatalog(force = false) {
     if (this.source() !== 'catalog') return;
 
-    // A ref may follow other answers: `towns?region={{data.region}}`.
+    // A ref may follow other answers: `towns?region={region}`.
     const raw = (this.configs?.optionsRef as string) || '';
-    const ref = raw ? interpolateTemplate(raw, this.dataMap) : '';
+    const ref = raw ? resolveOptionsRef(raw, this.dataMap) : '';
     if (!ref) {
+      this.lastCatalogRef = undefined;
       this.catalogOptions = [];
       return;
     }
@@ -294,8 +300,11 @@ export class FkSelectInput {
 
     try {
       this.catalogError = undefined;
-      this.catalogOptions = await services.optionSourceService.fetchOptions(ref);
+      const options = await services.optionSourceService.fetchOptions(ref);
+      // The answers moved on meanwhile: the list of the present ones is on its way.
+      if (ref === this.lastCatalogRef) this.catalogOptions = options;
     } catch (error) {
+      if (ref !== this.lastCatalogRef) return;
       this.catalogOptions = [];
       this.catalogError =
         error instanceof Error ? error.message : String(error);
@@ -362,6 +371,12 @@ export class FkSelectInput {
     return typeof this.value === 'string' && this.value !== '' ? [this.value] : [];
   }
 
+  /** The choices to pick from: one no longer offered stays only where it was chosen before. */
+  private offered(options: SelectOption[]): SelectOption[] {
+    const selected = this.selectedValues();
+    return options.filter((option) => !option.retired || selected.includes(option.value));
+  }
+
   private labelOf(value: string, options: SelectOption[]): string {
     return options.find((option) => option.value === value)?.label ?? value;
   }
@@ -406,8 +421,9 @@ export class FkSelectInput {
   render() {
     const { options, error } = this.resolve();
     const selected = this.selectedValues();
-    const searchable = this.isSearchable(options);
-    const filtered = searchable ? this.filteredOptions(options) : options;
+    const offered = this.offered(options);
+    const searchable = this.isSearchable(offered);
+    const filtered = searchable ? this.filteredOptions(offered) : offered;
     const activeId =
       this.open && filtered.length
         ? `${this.instanceId}-opt-${Math.min(this.activeIndex, filtered.length - 1)}`

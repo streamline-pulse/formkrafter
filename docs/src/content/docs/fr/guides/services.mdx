@@ -122,6 +122,27 @@ underscore se comportent pareil et restent supportées — voir
 [la référence des composants](../../reference/components/#contexte-dexécution).
 </Aside>
 
+## Catalogues d'options
+
+`fetchOptions(ref)` renvoie les choix d'un catalogue. Une option avec
+`retired: true` n'est plus proposée, mais garde son libellé dans les réponses
+qui l'ont déjà. Rejetez la promesse quand la liste ne peut pas être lue : une
+liste vide veut dire qu'il n'y a rien à choisir, et efface le choix fait avant.
+
+`listCatalogs()` donne au constructeur les listes à choisir, avec les filtres
+que chacune accepte. Un filtre qui porte le nom d'un autre catalogue (`country`)
+en propose les valeurs.
+
+```ts
+services.optionSourceService = {
+  fetchOptions: async (ref) => (await api.get(`/options/${ref}`)).rows,
+  listCatalogs: async () => [
+    { ref: 'country', label: 'Pays' },
+    { ref: 'region', label: 'Régions', filters: ['country'] },
+  ],
+}
+```
+
 ## Un singleton à l'échelle de la page, par conception
 
 `services` vit sur `globalThis` sous
