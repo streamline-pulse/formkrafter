@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
 import { fkT, services } from '@streamline-pulse/formkrafter-core'
 import type { FileLike, UploadedFile } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick, registerNativeBrick } from './registry.js'
+import { createNativeBrick, heldValue, registerNativeBrick } from './registry.js'
 import type { NativeBrick, NativeBrickProps } from './registry.js'
 import { useFkTheme } from './theme.js'
 import { Field } from './bricks/field.js'
@@ -15,17 +15,18 @@ const asFileLike = (asset: DocumentPicker.DocumentPickerAsset): FileLike => ({
   arrayBuffer: () => fetch(asset.uri).then((response) => response.arrayBuffer()),
 })
 
+const filesOf = (value: unknown): UploadedFile[] => {
+  if (Array.isArray(value)) return value as UploadedFile[]
+  return value ? [value as UploadedFile] : []
+}
+
 function FileControl(props: NativeBrickProps) {
   const theme = useFkTheme()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string>()
 
   const multiple = props.configs.multiple === true
-  const files: UploadedFile[] = Array.isArray(props.data)
-    ? (props.data as UploadedFile[])
-    : props.data
-      ? [props.data as UploadedFile]
-      : []
+  const files = filesOf(props.data)
 
   const emit = (next: UploadedFile[]) => {
     props.onDataChange(multiple ? next : (next[0] ?? undefined))
@@ -58,7 +59,7 @@ function FileControl(props: NativeBrickProps) {
           }),
         )
       }
-      emit(multiple ? [...files, ...uploaded] : uploaded)
+      emit(multiple ? [...filesOf(heldValue(props)), ...uploaded] : uploaded)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -94,7 +95,7 @@ function FileControl(props: NativeBrickProps) {
               accessibilityRole="button"
               accessibilityLabel={fkT('file.remove')}
               disabled={props.disabled}
-              onPress={() => emit(files.filter((entry) => entry !== file))}
+              onPress={() => emit(filesOf(heldValue(props)).filter((entry) => entry !== file))}
             >
               <Text style={{ color: theme.colorMuted }}>✕</Text>
             </Pressable>

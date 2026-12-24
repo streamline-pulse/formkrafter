@@ -2,7 +2,7 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { useState } from 'react'
 import { fkT, parseDocumentFields, services } from '@streamline-pulse/formkrafter-core'
 import type { DocumentReading } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldValue } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -19,8 +19,9 @@ function DocumentControl(props: NativeBrickProps) {
   const label = (key: string) => wanted.find((field) => field.key === key)?.label ?? key
   const fields = value?.fields ?? {}
   const update = (key: string, text: string) => {
-    if (!value) return
-    props.onDataChange({ ...value, fields: { ...fields, [key]: text || null } })
+    const held = heldValue(props) as DocumentValue | undefined
+    if (!held) return
+    props.onDataChange({ ...held, fields: { ...held.fields, [key]: text || null } })
   }
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)

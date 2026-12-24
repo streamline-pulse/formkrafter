@@ -6,6 +6,12 @@ export interface NativeBrickProps {
   spec: BrickSpec
   configs: Record<string, unknown>
   data: unknown
+  /**
+   * The value of the brick now. `data` is the value it was rendered with: a second change can come
+   * before the next render, or an answer long after it. A brick that builds its new value from the
+   * previous one starts from this one, or it undoes the changes made since.
+   */
+  currentData?: () => unknown
   dataMap: Record<string, unknown>
   validations?: Validation[]
   error?: string
@@ -26,6 +32,16 @@ export interface NativeBrick {
   type: string
   id: string
   render: (props: NativeBrickProps) => ReactNode
+}
+
+/** What a brick that builds its new value from the previous one starts from (see `currentData`). */
+export const heldValue = (props: NativeBrickProps): unknown =>
+  props.currentData ? props.currentData() : props.data
+
+/** The same, for a brick whose value is a list. */
+export const heldList = <T = string>(props: NativeBrickProps): T[] => {
+  const value = heldValue(props)
+  return Array.isArray(value) ? (value as T[]) : []
 }
 
 export const createNativeBrick = (brick: NativeBrick): NativeBrick => brick

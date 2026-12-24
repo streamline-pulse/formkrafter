@@ -55,6 +55,27 @@
             name: 'Period',
             configs: { key: 'period', label: 'Period' },
           },
+          {
+            type: 'input',
+            dataType: 'object',
+            id: 'money',
+            name: 'Price',
+            configs: { key: 'price', label: 'Price', currencies: 'XOF, EUR, USD', currency: 'XOF' },
+          },
+          {
+            type: 'input',
+            dataType: 'object',
+            id: 'measure',
+            name: 'Size',
+            configs: { key: 'size', label: 'Size', family: 'length', units: 'm, km, cm', unit: 'm' },
+          },
+          {
+            type: 'input',
+            dataType: 'array',
+            id: 'geo-layer',
+            name: 'Zones',
+            configs: { key: 'zones', label: 'Zones', layerUrl: '/zones.geojson', multiple: true, tileUrl: '' },
+          },
         ],
       }
 

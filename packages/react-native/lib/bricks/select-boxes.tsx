@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { normalizeOptions } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -26,13 +26,10 @@ function SelectBoxesControl(props: NativeBrickProps) {
               accessibilityRole="checkbox"
               accessibilityState={{ checked, disabled: props.disabled }}
               disabled={props.disabled}
-              onPress={() =>
-                props.onDataChange(
-                  checked
-                    ? selected.filter((value) => value !== option.value)
-                    : [...selected, option.value],
-                )
-              }
+              onPress={() => {
+                const others = heldList(props).filter((value) => value !== option.value)
+                props.onDataChange(checked ? others : [...others, option.value])
+              }}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',

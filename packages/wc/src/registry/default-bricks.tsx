@@ -22,6 +22,7 @@ import {
 import type { SlotRules } from '@streamline-pulse/formkrafter-core';
 import type { BrickSpec, RecapItem } from '@streamline-pulse/formkrafter-core';
 import type { WcBrickProps } from './create-brick';
+import type { UnitAmount } from '../components/fk-unit-input/fk-unit-input';
 
 // An object or list value in a text field (a setting saved as JSON) shows
 // as readable JSON instead of "[object Object]".
@@ -92,6 +93,14 @@ const invalidAttr = (
 ): { 'aria-invalid'?: string; 'aria-required'?: string } => ({
   ...(props.error ? { 'aria-invalid': 'true' } : {}),
   ...(isRequired(props) ? { 'aria-required': 'true' } : {}),
+});
+
+// The same, for a component that locks and marks its own controls.
+const lockState = (props: WcBrickProps) => ({
+  disabled: props.editable === true || (!props.readOnly && props.disabled === true),
+  readOnly: !props.editable && props.readOnly === true,
+  invalid: !!props.error,
+  required: isRequired(props),
 });
 
 const isFlagged = (props: WcBrickProps): boolean =>
@@ -720,6 +729,11 @@ export const geoAddressBrick = createBrick({
 
 type ZoneValue = { code: string; name: string };
 
+const zonesOf = (raw: unknown, multiple: boolean): ZoneValue[] => {
+  if (multiple) return Array.isArray(raw) ? (raw as ZoneValue[]) : [];
+  return raw && typeof raw === 'object' && 'code' in raw ? [raw as ZoneValue] : [];
+};
+
 // A zone (or several with `multiple`) picked on a GeoJSON reference layer:
 // stored by its code and name, not by its geometry.
 export const geoLayerBrick = createBrick({
@@ -741,14 +755,7 @@ export const geoLayerBrick = createBrick({
   },
   render: (props) => {
     const multiple = props.configs?.multiple === true;
-    const raw = props.data;
-    const zones: ZoneValue[] = multiple
-      ? Array.isArray(raw)
-        ? (raw as ZoneValue[])
-        : []
-      : raw && typeof raw === 'object' && 'code' in (raw as object)
-        ? [raw as ZoneValue]
-        : [];
+    const zones = zonesOf(props.data, multiple);
     return fieldBlock(
       props,
       'Zone',
@@ -758,6 +765,7 @@ export const geoLayerBrick = createBrick({
         layerCodeProperty={typeof props.configs?.codeProperty === 'string' && props.configs.codeProperty ? props.configs.codeProperty : 'code'}
         layerNameProperty={typeof props.configs?.nameProperty === 'string' && props.configs.nameProperty ? props.configs.nameProperty : 'name'}
         selected={zones.map((zone) => zone.code)}
+        currentSelected={() => zonesOf(heldValue(props), multiple).map((zone) => zone.code)}
         multiple={multiple}
         center={parseCenter(props.configs?.center)}
         zoom={geoNumber(props.configs?.zoom, 6)}
@@ -935,6 +943,11 @@ const currenciesOf = (props: WcBrickProps): string[] => {
   return cleaned.length ? cleaned : ['XOF'];
 };
 
+const moneyAsAmount = (value: unknown): UnitAmount | undefined => {
+  const money = (value ?? undefined) as MoneyValue | undefined;
+  return money && { amount: money.amount, unit: money.currency };
+};
+
 // Amount with currency: { amount, currency }, the currency among those offered.
 export const moneyBrick = createBrick({
   type: 'input',
@@ -944,50 +957,26 @@ export const moneyBrick = createBrick({
   category: 'Finance',
   defaultConfigs: { label: 'Amount', currencies: 'XOF, EUR, USD', currency: 'XOF', placeholder: '' },
   render: (props) => {
-    const value = (props.data ?? undefined) as MoneyValue | undefined;
-    const held = () => (heldValue(props) ?? undefined) as MoneyValue | undefined;
-    const currencies = currenciesOf(props);
+    const currencies = [...new Set(currenciesOf(props))];
     const fallback = typeof props.configs?.currency === 'string' && props.configs.currency ? props.configs.currency.toUpperCase() : currencies[0];
-    const currency = value?.currency ?? fallback;
-    const emit = (amountRaw: string, nextCurrency: string) => {
-      if (amountRaw.trim() === '') return props.onDataChange?.(undefined);
-      const amount = Number(amountRaw);
-      if (Number.isNaN(amount)) return;
-      props.onDataChange?.({ amount, currency: nextCurrency });
-    };
     return fieldBlock(
       props,
       'Amount',
-      <div class="fk-money">
-        <input
-          {...invalidAttr(props)}
-          class="fk-field__input fk-money__amount"
-          type="number"
-          step="any"
-          inputmode="decimal"
-          aria-label={fkT('money.amount')}
-          value={value?.amount ?? ''}
-          placeholder={props.configs?.placeholder as string}
-          {...lock(props, true)}
-          onInput={(event) => emit((event.target as HTMLInputElement).value, held()?.currency ?? fallback)}
-        />
-        <select
-          class="fk-field__input fk-money__currency"
-          aria-label={fkT('money.currency')}
-          {...lock(props, false)}
-          onChange={(event) => {
-            const next = (event.target as HTMLSelectElement).value;
-            const current = held();
-            if (current) props.onDataChange?.({ ...current, currency: next });
-          }}
-        >
-          {[...new Set([currency, ...currencies])].map((code) => (
-            <option value={code} selected={code === currency}>
-              {code}
-            </option>
-          ))}
-        </select>
-      </div>
+      <fk-unit-input
+        value={moneyAsAmount(props.data)}
+        currentValue={() => moneyAsAmount(heldValue(props))}
+        units={currencies.map((code) => ({ id: code, label: code }))}
+        defaultUnit={fallback}
+        amountLabel={fkT('money.amount')}
+        unitLabel={fkT('money.currency')}
+        placeholder={props.configs?.placeholder as string}
+        {...lockState(props)}
+        onUnitAmountChange={(event: CustomEvent<UnitAmount | undefined>) => {
+          event.stopPropagation();
+          const next = event.detail;
+          props.onDataChange?.(next && { amount: next.amount, currency: next.unit });
+        }}
+      />
     );
   },
 });
@@ -1110,51 +1099,30 @@ export const measureBrick = createBrick({
   render: (props) => {
     const family = measureFamilyOf(props.configs?.family);
     const units = measureUnits(family, props.configs?.units);
-    const value = props.data as MeasureStored | undefined;
     const fallback = typeof props.configs?.unit === 'string' && units.some((u) => u.id === props.configs?.unit) ? (props.configs.unit as string) : units[0].id;
-    const held = () => heldValue(props) as MeasureStored | undefined;
-    const unitOf = (stored?: MeasureStored) =>
-      stored?.unit && units.some((u) => u.id === stored.unit) ? stored.unit : fallback;
-    const unit = unitOf(value);
-    const emit = (raw: string, nextUnit: string) => {
-      if (raw.trim() === '') return props.onDataChange?.(undefined);
-      const number = Number(raw);
-      if (Number.isNaN(number)) return;
-      props.onDataChange?.(measureValue(family, number, nextUnit));
+    const asAmount = (value: unknown): UnitAmount | undefined => {
+      const measure = (value ?? undefined) as MeasureStored | undefined;
+      return measure && { amount: measure.value, unit: units.some((u) => u.id === measure.unit) ? measure.unit : fallback };
     };
     return fieldBlock(
       props,
       'Measure',
-      <div class="fk-money fk-measure">
-        <input
-          {...invalidAttr(props)}
-          class="fk-field__input fk-money__amount fk-measure__value"
-          type="number"
-          step="any"
-          inputmode="decimal"
-          aria-label={fkT('measure.value')}
-          value={value?.value ?? ''}
-          placeholder={props.configs?.placeholder as string}
-          {...lock(props, true)}
-          onInput={(event) => emit((event.target as HTMLInputElement).value, unitOf(held()))}
-        />
-        <select
-          class="fk-field__input fk-money__currency fk-measure__unit"
-          aria-label={fkT('measure.unit')}
-          {...lock(props, false)}
-          onChange={(event) => {
-            const next = (event.target as HTMLSelectElement).value;
-            const current = held();
-            if (current) props.onDataChange?.(measureValue(family, current.value, next));
-          }}
-        >
-          {units.map((item) => (
-            <option value={item.id} selected={item.id === unit}>
-              {item.symbol}
-            </option>
-          ))}
-        </select>
-      </div>
+      <fk-unit-input
+        kind="measure"
+        value={asAmount(props.data)}
+        currentValue={() => asAmount(heldValue(props))}
+        units={units.map((item) => ({ id: item.id, label: item.symbol }))}
+        defaultUnit={fallback}
+        amountLabel={fkT('measure.value')}
+        unitLabel={fkT('measure.unit')}
+        placeholder={props.configs?.placeholder as string}
+        {...lockState(props)}
+        onUnitAmountChange={(event: CustomEvent<UnitAmount | undefined>) => {
+          event.stopPropagation();
+          const next = event.detail;
+          props.onDataChange?.(next && measureValue(family, next.amount, next.unit));
+        }}
+      />
     );
   },
 });

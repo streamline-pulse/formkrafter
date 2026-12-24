@@ -153,7 +153,8 @@ d'injection que le web — et la signature stocke un data URL
 ## Bricks personnalisées et UI kits
 
 Le registre est le point d'extension. Une brick reçoit `data`, `error`,
-`disabled`, les `configs` résolues et `onDataChange`, et rend ce qu'elle
+`disabled`, les `configs` résolues, `onDataChange` et `currentData()` (la valeur
+que tient le formulaire, dont partir quand une valeur a plusieurs parties), et rend ce qu'elle
 veut — gluestack, NativeBase, Tamagui ou vos propres composants :
 
 ```tsx

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { fkT, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core'
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { renderBrick } from '../renderer/render-brick.js'
 import { useFkTheme } from '../theme.js'
@@ -13,10 +13,25 @@ type Row = Record<string, unknown>
 function DataGridControl(props: NativeBrickProps) {
   const theme = useFkTheme()
   const [touched, setTouched] = useState<Record<number, Record<string, boolean>>>({})
+  const rowIds = useRef<{ list: number[]; next: number }>({ list: [], next: 0 })
   const rowSpecCache = useRef<{ source: BrickSpec; rowSpec: BrickSpec }>(undefined)
 
   const rows: Row[] = Array.isArray(props.data) ? (props.data as Row[]) : []
   const children = props.spec.children ?? []
+
+  // A row keeps its id wherever it goes: what is typed in it before the next render, or a file or
+  // a reading that comes back later, reaches that row, or nothing once it is removed.
+  const idsFor = (count: number): number[] => {
+    const ids = rowIds.current
+    while (ids.list.length < count) ids.list.push(ids.next++)
+    ids.list.length = count
+    return ids.list
+  }
+  const heldRows = () => {
+    const held = heldList<Row>(props)
+    return { held, ids: idsFor(held.length) }
+  }
+  const ids = [...idsFor(rows.length)]
 
   const rowSpec = (): BrickSpec => {
     if (rowSpecCache.current?.source !== props.spec) {
@@ -34,7 +49,7 @@ function DataGridControl(props: NativeBrickProps) {
     return rowSpecCache.current.rowSpec
   }
 
-  const rowErrors = (row: Row, index: number): Record<string, string> => {
+  const rowErrors = (row: Row, id: number): Record<string, string> => {
     const present = Object.fromEntries(
       Object.entries(row).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined,
@@ -42,32 +57,51 @@ function DataGridControl(props: NativeBrickProps) {
     )
     const all = validateBrickSpecDataDetailed(rowSpec(), present, props.locale).errors
     if (props.engine.getSnapshot().validationEpoch > 0) return all
-    const rowTouched = touched[index] ?? {}
+    const rowTouched = touched[id] ?? {}
     return Object.fromEntries(
       Object.entries(all).filter(([key]) => rowTouched[key]),
     )
   }
 
-  const patchRow = (index: number, patch: Row) => {
+  const patchRow = (id: number, patch: Row) => {
+    const { held, ids: at } = heldRows()
+    const index = at.indexOf(id)
+    if (index < 0) return
     setTouched((current) => ({
       ...current,
-      [index]: {
-        ...(current[index] ?? {}),
+      [id]: {
+        ...(current[id] ?? {}),
         ...Object.fromEntries(Object.keys(patch).map((key) => [key, true])),
       },
     }))
     props.onDataChange(
-      rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+      held.map((row, i) => (i === index ? { ...row, ...patch } : row)),
     )
   }
 
-  const moveRow = (index: number, delta: number) => {
+  const moveRow = (id: number, delta: number) => {
+    const { held, ids: at } = heldRows()
+    const index = at.indexOf(id)
     const target = index + delta
-    if (target < 0 || target >= rows.length) return
-    const next = [...rows]
+    if (index < 0 || target < 0 || target >= held.length) return
+    const next = [...held]
     const [moved] = next.splice(index, 1)
     next.splice(target, 0, moved)
+    at.splice(target, 0, ...at.splice(index, 1))
     props.onDataChange(next)
+  }
+
+  const removeRow = (id: number) => {
+    const { held, ids: at } = heldRows()
+    const index = at.indexOf(id)
+    if (index < 0) return
+    at.splice(index, 1)
+    props.onDataChange(held.filter((_, i) => i !== index))
+  }
+
+  const readRow = (id: number) => () => {
+    const { held, ids: at } = heldRows()
+    return held[at.indexOf(id)]
   }
 
   const tool = (label: string, accessibility: string, onPress: () => void, disabled = false) => (
@@ -93,10 +127,11 @@ function DataGridControl(props: NativeBrickProps) {
         ) : null}
 
         {rows.map((row, index) => {
-          const errors = rowErrors(row, index)
+          const id = ids[index]
+          const errors = rowErrors(row, id)
           return (
             <View
-              key={index}
+              key={id}
               style={{
                 borderWidth: 1,
                 borderColor: theme.colorBorder,
@@ -116,11 +151,9 @@ function DataGridControl(props: NativeBrickProps) {
                   #{index + 1}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: theme.spacing / 2 }}>
-                  {tool('↑', fkT('grid.moveUp'), () => moveRow(index, -1), index === 0)}
-                  {tool('↓', fkT('grid.moveDown'), () => moveRow(index, 1), index === rows.length - 1)}
-                  {tool('✕', fkT('grid.removeRow'), () =>
-                    props.onDataChange(rows.filter((_, i) => i !== index)),
-                  )}
+                  {tool('↑', fkT('grid.moveUp'), () => moveRow(id, -1), index === 0)}
+                  {tool('↓', fkT('grid.moveDown'), () => moveRow(id, 1), index === rows.length - 1)}
+                  {tool('✕', fkT('grid.removeRow'), () => removeRow(id))}
                 </View>
               </View>
 
@@ -129,11 +162,12 @@ function DataGridControl(props: NativeBrickProps) {
                   {renderBrick({
                     spec: child,
                     scope: { ...props.dataMap, ...row },
+                    readScope: readRow(id),
                     errors,
                     locale: props.locale,
                     engine: props.engine,
                     disabled: props.disabled,
-                    onValue: (patch) => patchRow(index, patch),
+                    onValue: (patch) => patchRow(id, patch),
                     missingColor: theme.colorDanger,
                   })}
                 </View>
@@ -145,7 +179,7 @@ function DataGridControl(props: NativeBrickProps) {
         <Pressable
           accessibilityRole="button"
           disabled={props.disabled}
-          onPress={() => props.onDataChange([...rows, {}])}
+          onPress={() => props.onDataChange([...heldList<Row>(props), {}])}
           style={{
             alignSelf: 'flex-start',
             paddingHorizontal: theme.spacing * 1.5,

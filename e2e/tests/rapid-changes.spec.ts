@@ -66,6 +66,23 @@ test.describe('changes that follow each other before a render', () => {
     })
   }
 
+  test('two zones picked on a map in the same task are both kept', async ({ page }) => {
+    const zones = page.locator('.fk-geo__zone')
+    await expect(zones).toHaveCount(3)
+    await zones.evaluateAll((paths) => {
+      for (const path of [paths[0], paths[2]]) {
+        const box = path.getBoundingClientRect()
+        const at = { bubbles: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }
+        for (const type of ['mousedown', 'mouseup', 'click']) path.dispatchEvent(new MouseEvent(type, at))
+      }
+    })
+    await expect(page.locator('.fk-geo__chip')).toHaveCount(2)
+    expect((await data(page)).zones).toEqual([
+      { code: 'north', name: 'North' },
+      { code: 'south', name: 'South' },
+    ])
+  })
+
   test('a row added then filled without a pause keeps every cell', async ({ page }) => {
     for (let row = 0; row < 12; row++) {
       await page.locator('.fk-grid__add').click()
@@ -78,4 +95,43 @@ test.describe('changes that follow each other before a render', () => {
       Array.from({ length: 12 }, (_, row) => ({ step: `step ${row}`, actor: `actor ${row}` })),
     )
   })
+})
+
+// The unit on screen is the one stored, whichever of the number and the unit comes first.
+test.describe('a number and its unit', () => {
+  const fields = [
+    { key: 'price', number: '.fk-money__amount:not(.fk-measure__value)', unit: '.fk-money__currency:not(.fk-measure__unit)', units: ['XOF', 'EUR', 'USD'], amount: 'amount', name: 'currency' },
+    { key: 'size', number: '.fk-measure__value', unit: '.fk-measure__unit', units: ['m', 'km', 'cm'], amount: 'value', name: 'unit' },
+  ]
+
+  for (const field of fields) {
+    test(`${field.key}: chosen before, after, then changed twice`, async ({ page }) => {
+      await page.goto(`${FIXTURES}/rapid-changes.html`)
+      const number = page.locator(field.number)
+      const unit = page.locator(field.unit)
+      const [usual, other, third] = field.units
+      const agree = async (amount: number, name: string) => {
+        await expect(unit).toHaveValue(name)
+        await expect(number).toHaveValue(String(amount))
+        await expect
+          .poll(async () => (await data(page))[field.key])
+          .toMatchObject({ [field.amount]: amount, [field.name]: name })
+      }
+
+      await unit.selectOption(other)
+      await number.pressSequentially('12')
+      await agree(12, other)
+
+      await unit.selectOption(third)
+      await agree(12, third)
+      await unit.selectOption(usual)
+      await agree(12, usual)
+
+      await unit.selectOption(other)
+      await number.fill('')
+      await expect(unit).toHaveValue(other)
+      await number.pressSequentially('7')
+      await agree(7, other)
+    })
+  }
 })

@@ -30,6 +30,7 @@ import { defineCustomElement as defineFkSlotPicker } from '@streamline-pulse/for
 import { defineCustomElement as defineFkStepper } from '@streamline-pulse/formkrafter-wc/dist/components/fk-stepper.js';
 import { defineCustomElement as defineFkTabs } from '@streamline-pulse/formkrafter-wc/dist/components/fk-tabs.js';
 import { defineCustomElement as defineFkTranslationReview } from '@streamline-pulse/formkrafter-wc/dist/components/fk-translation-review.js';
+import { defineCustomElement as defineFkUnitInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-unit-input.js';
 import { defineCustomElement as defineFkVariablePicker } from '@streamline-pulse/formkrafter-wc/dist/components/fk-variable-picker.js';
 
 
@@ -261,6 +262,7 @@ export const FkGeoMap: StencilVueComponent<JSX.FkGeoMap> = /*@__PURE__*/ defineC
   'layerCodeProperty',
   'layerNameProperty',
   'selected',
+  'currentSelected',
   'multiple',
   'geoChange',
   'layerChange'
@@ -390,6 +392,25 @@ export const FkTranslationReview: StencilVueComponent<JSX.FkTranslationReview> =
 ], [
   'translationApply',
   'translationCancel'
+]);
+
+
+export const FkUnitInput: StencilVueComponent<JSX.FkUnitInput> = /*@__PURE__*/ defineContainer<JSX.FkUnitInput>('fk-unit-input', defineFkUnitInput, [
+  'kind',
+  'value',
+  'currentValue',
+  'units',
+  'defaultUnit',
+  'amountLabel',
+  'unitLabel',
+  'placeholder',
+  'disabled',
+  'readOnly',
+  'invalid',
+  'required',
+  'unitAmountChange'
+], [
+  'unitAmountChange'
 ]);
 
 

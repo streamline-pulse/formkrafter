@@ -70,8 +70,7 @@ export class FkDataGrid {
   handleRowReviewChange(event: CustomEvent<BrickReviewChangeDetail>) {
     if (event.target === this.host) return;
     event.stopPropagation();
-    const row = (event.target as HTMLElement).closest('[data-grid-row]');
-    const index = this.placeOf(Number(row?.getAttribute('data-grid-row') ?? -1));
+    const index = this.ids.indexOf(this.idFrom(event));
     if (index < 0) return;
     this.brickReviewChange.emit({
       key: `${this.gridKey()}[${index}].${event.detail.key}`,
@@ -83,11 +82,17 @@ export class FkDataGrid {
 
   private rowSpecCache?: { source: BrickSpec; rowSpec: BrickSpec };
 
-  // Where each row on screen stands now, -1 once removed: until the next render,
-  // the events of a row still carry the place it was drawn at.
-  private places: number[] = [];
+  // A row keeps its id wherever it goes: what is typed in it before the next
+  // render, or a file it sends, reaches that row, or nothing once it is removed.
+  private ids: number[] = [];
+  private nextId = 0;
+  /** The ids of the rows on screen, in the order they were drawn. */
+  private drawn: number[] = [];
 
-  private readRow: Array<() => Record<string, unknown> | undefined> = [];
+  private rowReaders = new Map<number, () => Record<string, unknown> | undefined>();
+
+  // A row that moves takes the focus of its button along.
+  private refocus?: HTMLButtonElement;
 
   // Every change starts from the rows the form holds, not from those on screen:
   // two changes can come before a render, and the second would undo the first.
@@ -96,12 +101,23 @@ export class FkDataGrid {
     return Array.isArray(value) ? (value as Array<Record<string, unknown>>) : [];
   }
 
-  private placeOf(drawnAt: number): number {
-    return this.places[drawnAt] ?? -1;
+  private matchIds(count: number) {
+    while (this.ids.length < count) this.ids.push(this.nextId++);
+    this.ids.length = count;
   }
 
-  private rowReader(drawnAt: number): () => Record<string, unknown> | undefined {
-    return (this.readRow[drawnAt] ??= () => this.rows()[this.placeOf(drawnAt)]);
+  private idFrom(event: globalThis.Event): number {
+    const row = (event.target as HTMLElement).closest('[data-grid-row]');
+    return this.drawn[Number(row?.getAttribute('data-grid-row') ?? -1)] ?? -1;
+  }
+
+  private rowReader(id: number): () => Record<string, unknown> | undefined {
+    let reader = this.rowReaders.get(id);
+    if (!reader) {
+      reader = () => this.rows()[this.ids.indexOf(id)];
+      this.rowReaders.set(id, reader);
+    }
+    return reader;
   }
 
   private rowSpec(): BrickSpec {
@@ -132,9 +148,8 @@ export class FkDataGrid {
       .errors;
   }
 
-  private visibleRowErrors(index: number): Record<string, string> {
-    const row = this.rows()[index] ?? {};
-    const touched = this.touched[index] ?? {};
+  private visibleRowErrors(id: number, row: Record<string, unknown>): Record<string, string> {
+    const touched = this.touched[id] ?? {};
     const errors: Record<string, string> = {};
 
     for (const [key, message] of Object.entries(this.rowErrors(row))) {
@@ -148,14 +163,13 @@ export class FkDataGrid {
   handleRowChange(event: CustomEvent<Record<string, unknown>>) {
     event.stopPropagation();
 
-    const origin = event.target as HTMLElement;
-    const rowEl = origin.closest('[data-grid-row]');
-    const index = this.placeOf(Number(rowEl?.getAttribute('data-grid-row') ?? -1));
+    const id = this.idFrom(event);
+    const index = this.ids.indexOf(id);
     if (index < 0) return;
 
-    const rowTouched = { ...(this.touched[index] ?? {}) };
+    const rowTouched = { ...(this.touched[id] ?? {}) };
     for (const key of Object.keys(event.detail)) rowTouched[key] = true;
-    this.touched = { ...this.touched, [index]: rowTouched };
+    this.touched = { ...this.touched, [id]: rowTouched };
 
     const rows = this.rows().map((row, i) =>
       i === index ? { ...row, ...event.detail } : row
@@ -166,6 +180,7 @@ export class FkDataGrid {
   @Method()
   async validateRows(): Promise<ValidationResult> {
     const rows = this.rows();
+    this.matchIds(rows.length);
     const gridKey = this.spec.configs?.key ?? 'grid';
     const allTouched: Record<number, Record<string, boolean>> = {};
     const errors: Record<string, string> = {};
@@ -175,7 +190,7 @@ export class FkDataGrid {
       for (const child of this.spec.children ?? []) {
         if (child.configs?.key) rowTouched[child.configs.key] = true;
       }
-      allTouched[index] = rowTouched;
+      allTouched[this.ids[index]] = rowTouched;
 
       for (const [key, message] of Object.entries(this.rowErrors(row))) {
         errors[`${gridKey}[${index}].${key}`] = message;
@@ -192,44 +207,42 @@ export class FkDataGrid {
     this.gridValueChange.emit([...this.rows(), {}]);
   };
 
-  private moveRow(drawnAt: number, delta: number) {
+  private moveRow(id: number, delta: number, button: HTMLButtonElement) {
     const rows = [...this.rows()];
-    const index = this.placeOf(drawnAt);
+    this.matchIds(rows.length);
+    const index = this.ids.indexOf(id);
     const target = index + delta;
     if (index < 0 || target < 0 || target >= rows.length) return;
 
-    const [moved] = rows.splice(index, 1);
-    rows.splice(target, 0, moved);
-
-    const touched = { ...this.touched };
-    const movedTouched = touched[index];
-    touched[index] = touched[target];
-    touched[target] = movedTouched;
-    this.touched = touched;
-    this.places = this.places.map((place) =>
-      place === index ? target : place === target ? index : place
-    );
+    rows.splice(target, 0, ...rows.splice(index, 1));
+    this.ids.splice(target, 0, ...this.ids.splice(index, 1));
+    const root = this.host.getRootNode() as Document | ShadowRoot;
+    if (root.activeElement === button) this.refocus = button;
 
     this.gridValueChange.emit(rows);
   }
 
-  private removeRow(drawnAt: number) {
-    const index = this.placeOf(drawnAt);
+  private removeRow(id: number) {
+    const rows = this.rows();
+    this.matchIds(rows.length);
+    const index = this.ids.indexOf(id);
     if (index < 0) return;
-    const rows = this.rows().filter((_, i) => i !== index);
+    this.ids.splice(index, 1);
+    this.rowReaders.delete(id);
 
-    const touched: Record<number, Record<string, boolean>> = {};
-    for (const [key, value] of Object.entries(this.touched)) {
-      const i = Number(key);
-      if (i < index) touched[i] = value;
-      else if (i > index) touched[i - 1] = value;
-    }
-    this.touched = touched;
-    this.places = this.places.map((place) =>
-      place === index ? -1 : place > index ? place - 1 : place
-    );
+    const kept = rows.filter((_, i) => i !== index);
+    this.gridValueChange.emit(kept.length ? kept : undefined);
+  }
 
-    this.gridValueChange.emit(rows.length ? rows : undefined);
+  // Moving a row in the page takes the focus away from its button, and the
+  // first and last rows have only one way to go.
+  componentDidRender() {
+    const button = this.refocus;
+    this.refocus = undefined;
+    if (!button?.isConnected) return;
+    const both = Array.from(button.parentElement?.querySelectorAll('.fk-grid__move') ?? []) as HTMLButtonElement[];
+    const next = button.disabled ? both.find((item) => !item.disabled) : button;
+    next?.focus();
   }
 
   private contextMap(): Record<string, unknown> {
@@ -239,7 +252,8 @@ export class FkDataGrid {
   render() {
     const children = this.spec.children ?? [];
     const rows = this.rows();
-    this.places = rows.map((_, index) => index);
+    this.matchIds(rows.length);
+    this.drawn = [...this.ids];
 
     return (
       <div class="fk-grid">
@@ -247,16 +261,16 @@ export class FkDataGrid {
           <p class="fk-grid__empty">{fkT('grid.empty')}</p>
         ) : null}
 
-        {rows.map((row, index) => (
-          <div class="fk-grid__row" data-grid-row={index} key={index}>
+        {rows.map((row, index) => ({ row, index, id: this.drawn[index] })).map(({ row, index, id }) => (
+          <div class="fk-grid__row" data-grid-row={index} key={id}>
             <div class="fk-grid__cells">
               {children.map((child, childIndex) => (
                 <fk-brick-render
                   brickSpec={child}
                   data={row}
-                  readData={this.rowReader(index)}
+                  readData={this.rowReader(id)}
                   dataMap={{ ...this.contextMap(), ...row }}
-                  errors={this.visibleRowErrors(index)}
+                  errors={this.visibleRowErrors(id, row)}
                   annotations={this.rowScoped(this.annotations, index)}
                   notes={this.rowScoped(this.notes, index)}
                   reviewable={this.reviewable}
@@ -278,7 +292,7 @@ export class FkDataGrid {
                 disabled={this.disabled || this.rowsLocked() || index === 0}
                 onClick={(event) => {
                   event.preventDefault();
-                  this.moveRow(index, -1);
+                  this.moveRow(id, -1, event.currentTarget as HTMLButtonElement);
                 }}
               >
                 ↑
@@ -291,7 +305,7 @@ export class FkDataGrid {
                 disabled={this.disabled || this.rowsLocked() || index === rows.length - 1}
                 onClick={(event) => {
                   event.preventDefault();
-                  this.moveRow(index, 1);
+                  this.moveRow(id, 1, event.currentTarget as HTMLButtonElement);
                 }}
               >
                 ↓
@@ -304,7 +318,7 @@ export class FkDataGrid {
                 disabled={this.disabled || this.rowsLocked()}
                 onClick={(event) => {
                   event.preventDefault();
-                  this.removeRow(index);
+                  this.removeRow(id);
                 }}
               >
                 ✕

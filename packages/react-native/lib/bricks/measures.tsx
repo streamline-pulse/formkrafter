@@ -1,10 +1,11 @@
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { fkT, measureFamilyOf, measureUnits, measureValue } from '@streamline-pulse/formkrafter-core'
 import type { MeasureValue } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldValue } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
+import { useUnit } from './unit.js'
 
 const required = (props: NativeBrickProps) => props.validations?.some((v) => v.validator === 'required')
 
@@ -15,12 +16,25 @@ function MeasureControl(props: NativeBrickProps) {
   const units = measureUnits(family, props.configs.units)
   const value = props.data as MeasureValue | undefined
   const fallback = typeof props.configs.unit === 'string' && units.some((u) => u.id === props.configs.unit) ? String(props.configs.unit) : units[0].id
-  const unit = value?.unit && units.some((u) => u.id === value.unit) ? value.unit : fallback
-  const emit = (raw: string, nextUnit: string) => {
-    if (raw.trim() === '') return props.onDataChange(undefined)
+  const unitOf = (data: unknown) => {
+    const measure = data as MeasureValue | undefined
+    if (!measure) return undefined
+    return units.some((u) => u.id === measure.unit) ? measure.unit : fallback
+  }
+  const unit = useUnit(props, unitOf, fallback)
+  const type = (raw: string) => {
+    if (raw.trim() === '') {
+      unit.keep()
+      return props.onDataChange(undefined)
+    }
     const number = Number(raw.replace(',', '.'))
     if (Number.isNaN(number)) return
-    props.onDataChange(measureValue(family, number, nextUnit))
+    props.onDataChange(measureValue(family, number, unit.current()))
+  }
+  const choose = (next: string) => {
+    const held = heldValue(props) as MeasureValue | undefined
+    unit.choose(next)
+    if (held) props.onDataChange(measureValue(family, held.value, next))
   }
   return (
     <Field label={props.configs.label} error={props.error} required={required(props)}>
@@ -31,7 +45,7 @@ function MeasureControl(props: NativeBrickProps) {
           keyboardType="decimal-pad"
           placeholder={props.configs.placeholder ? String(props.configs.placeholder) : fkT('measure.value')}
           placeholderTextColor={theme.colorMuted}
-          onChangeText={(text) => emit(text, unit)}
+          onChangeText={type}
           style={{
             flex: 1,
             borderWidth: 1,
@@ -47,17 +61,17 @@ function MeasureControl(props: NativeBrickProps) {
             <Pressable
               key={item.id}
               disabled={props.disabled}
-              onPress={() => (value ? props.onDataChange(measureValue(family, value.value, item.id)) : undefined)}
+              onPress={() => choose(item.id)}
               style={{
                 borderWidth: 1,
-                borderColor: item.id === unit ? theme.colorPrimary : theme.colorBorder,
-                backgroundColor: item.id === unit ? theme.colorPrimary : 'transparent',
+                borderColor: item.id === unit.unit ? theme.colorPrimary : theme.colorBorder,
+                backgroundColor: item.id === unit.unit ? theme.colorPrimary : 'transparent',
                 borderRadius: theme.radius,
                 paddingHorizontal: theme.spacing * 0.75,
                 paddingVertical: theme.spacing * 0.5,
               }}
             >
-              <Text style={{ fontSize: 13, color: item.id === unit ? '#fff' : theme.colorText }}>{item.symbol}</Text>
+              <Text style={{ fontSize: 13, color: item.id === unit.unit ? '#fff' : theme.colorText }}>{item.symbol}</Text>
             </Pressable>
           ))}
         </View>

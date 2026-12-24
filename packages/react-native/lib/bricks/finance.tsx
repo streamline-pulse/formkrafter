@@ -1,9 +1,10 @@
 import { Text, TextInput, View } from 'react-native'
 import { fkT, formatIban } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldValue } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
+import { useUnit } from './unit.js'
 
 const inputStyle = (theme: ReturnType<typeof useFkTheme>, error?: string) => ({
   borderWidth: 1,
@@ -47,7 +48,7 @@ function MoneyControl(props: NativeBrickProps) {
   const raw = props.configs.currencies
   const currencies = (typeof raw === 'string' ? raw.split(',') : []).map((c) => c.trim().toUpperCase()).filter(Boolean)
   const fallback = typeof props.configs.currency === 'string' && props.configs.currency ? props.configs.currency.toUpperCase() : (currencies[0] ?? 'XOF')
-  const currency = value?.currency ?? fallback
+  const currency = useUnit(props, (data) => (data as MoneyValue | undefined)?.currency, fallback)
   return (
     <Field label={props.configs.label} error={props.error} required={required(props)}>
       <View style={{ flexDirection: 'row', gap: theme.spacing }}>
@@ -58,20 +59,25 @@ function MoneyControl(props: NativeBrickProps) {
           placeholder={fkT('money.amount')}
           placeholderTextColor={theme.colorMuted}
           onChangeText={(text) => {
-            if (text === '') return props.onDataChange(undefined)
+            if (text === '') {
+              currency.keep()
+              return props.onDataChange(undefined)
+            }
             const amount = Number(text)
-            if (!Number.isNaN(amount)) props.onDataChange({ amount, currency })
+            if (!Number.isNaN(amount)) props.onDataChange({ amount, currency: currency.current() })
           }}
           style={{ ...inputStyle(theme, props.error), flex: 1 }}
         />
         <TextInput
-          value={currency}
+          value={currency.unit}
           editable={!props.disabled}
           autoCapitalize="characters"
           placeholder={fkT('money.currency')}
           placeholderTextColor={theme.colorMuted}
           onChangeText={(text) => {
-            if (value) props.onDataChange({ ...value, currency: text.toUpperCase() })
+            const held = heldValue(props) as MoneyValue | undefined
+            currency.choose(text.toUpperCase())
+            if (held) props.onDataChange({ ...held, currency: text.toUpperCase() })
           }}
           style={{ ...inputStyle(theme, props.error), width: 80 }}
         />

@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from 'react-native'
 import { fkT } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldValue } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -28,7 +28,7 @@ function DateRangeControl(props: NativeBrickProps) {
   const theme = useFkTheme()
   const value = (props.data ?? {}) as Range
   const update = (patch: Range) => {
-    const next = { ...value, ...patch }
+    const next = { ...(heldValue(props) as Range | undefined), ...patch }
     props.onDataChange(!next.from && !next.to ? undefined : next)
   }
   const input = (key: 'from' | 'to', label: string) => (

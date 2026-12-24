@@ -186,6 +186,55 @@ describe('a grid', () => {
   });
 });
 
+describe('a row of a grid', () => {
+  test('gets the file sent from it, even when a row above is removed meanwhile', async () => {
+    const { services } = await import('@streamline-pulse/formkrafter-core');
+    const before = services.fileUploadService;
+    let arrive!: (file: unknown) => void;
+    services.fileUploadService = { upload: () => new Promise((resolve) => (arrive = resolve)) } as never;
+    try {
+      await mount([grid('people', [input('text', 'string', 'name'), input('file', 'object', 'paper')])], {
+        people: [{ name: 'Ada' }, { name: 'Grace' }, { name: 'Alan' }],
+      });
+      const native = all('input[type="file"]', row(1))[0];
+      Object.defineProperty(native, 'files', { value: [{ name: 'id.pdf', size: 1 }], configurable: true });
+      native.dispatchEvent(new Event('change', { bubbles: true }));
+      await tick();
+      (row(0).querySelector('.fk-grid__remove') as HTMLElement).click();
+      await tick();
+      arrive({ name: 'id.pdf', url: 'u' });
+      await tick();
+      expect(last?.people).toEqual([{ name: 'Grace', paper: { name: 'id.pdf', url: 'u' } }, { name: 'Alan' }]);
+    } finally {
+      services.fileUploadService = before;
+    }
+  });
+
+  test('keeps a unit chosen before its number when it moves', async () => {
+    await mount([grid('lines', [input('money', 'object', 'price', { currencies: 'XOF, EUR', currency: 'XOF' })])], {
+      lines: [{}, {}, {}],
+    });
+    choose(all('.fk-money__currency', row(1))[0], 'EUR');
+    (row(0).querySelector('.fk-grid__remove') as HTMLElement).click();
+    await tick();
+    expect(all('.fk-money__currency').map((unit) => unit.value)).toEqual(['EUR', 'XOF']);
+  });
+
+  test('keeps the focus on its button when it moves, on the other one at an end', async () => {
+    await mount([twoCells()], { people: [{ name: 'Ada' }, { name: 'Grace' }, { name: 'Alan' }] });
+    const up = row(2).querySelector('.fk-grid__move') as HTMLElement;
+    up.focus();
+    up.click();
+    await tick();
+    expect(cells(1)[0].value).toBe('Alan');
+    expect(document.activeElement === row(1).querySelectorAll('.fk-grid__move')[0]).toBe(true);
+    (document.activeElement as HTMLElement).click();
+    await tick();
+    expect(cells(0)[0].value).toBe('Alan');
+    expect(document.activeElement === row(0).querySelectorAll('.fk-grid__move')[1]).toBe(true);
+  });
+});
+
 describe('a field made of several inputs', () => {
   test('an address keeps every part filled at once', async () => {
     await mount([input('address', 'object', 'place')]);
@@ -255,5 +304,14 @@ describe('a field made of several inputs', () => {
     type(number, 'A2');
     type(name, 'Y');
     expect((last?.paper as { fields: object }).fields).toEqual({ number: 'A2', name: 'Y' });
+  });
+
+  test('two zones taken off a map layer are both gone', async () => {
+    const zone = (code: string) => ({ code, name: code });
+    await mount([input('geo-layer', 'array', 'zones', { multiple: true })], { zones: ['a', 'b', 'c'].map(zone) });
+    const chips = all('.fk-geo__chip-remove');
+    chips[0].click();
+    chips[1].click();
+    expect(last?.zones).toEqual([zone('c')]);
   });
 });

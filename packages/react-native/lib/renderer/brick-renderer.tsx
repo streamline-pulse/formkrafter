@@ -63,6 +63,7 @@ export function BrickRenderer(props: BrickRendererProps): ReactNode {
   return renderBrick({
     spec,
     scope: data,
+    readScope: () => engine.getSnapshot().data,
     context,
     disabled: readOnly || locked,
     errors,

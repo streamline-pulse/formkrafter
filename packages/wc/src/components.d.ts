@@ -12,6 +12,7 @@ import { DocumentValue } from "./components/fk-document-reader/fk-document-reade
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
 import { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
 import { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
+import { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input";
 import { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export { AddressFeature } from "./components/fk-address-search/fk-address-search";
 export { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
@@ -20,6 +21,7 @@ export { DocumentValue } from "./components/fk-document-reader/fk-document-reade
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
 export { PickedSlot } from "./components/fk-slot-picker/fk-slot-picker";
 export { TranslationApplyDetail } from "./components/fk-translation-review/fk-translation-review";
+export { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input";
 export { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export namespace Components {
     /**
@@ -322,6 +324,10 @@ export namespace Components {
          */
         "center"?: [number, number];
         /**
+          * Layer mode: reads the codes the form holds now, ahead of `selected` until the next render.
+         */
+        "currentSelected"?: () => string[];
+        /**
           * @default false
          */
         "disabled": boolean;
@@ -525,6 +531,51 @@ export namespace Components {
         "targetName"?: string;
     }
     /**
+     * A number and its unit: an amount and its currency, a measure and its unit.
+     * The value exists once the number is typed; a unit chosen before that, or left
+     * when the number is cleared, is kept here, so the unit on screen is always the
+     * one that will be stored.
+     */
+    interface FkUnitInput {
+        "amountLabel"?: string;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => UnitAmount | undefined;
+        /**
+          * The unit offered first, as long as none was chosen.
+         */
+        "defaultUnit": string;
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        /**
+          * `measure` adds the class names of a measure to those shared with an amount of money.
+          * @default 'money'
+         */
+        "kind": 'money' | 'measure';
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        "unitLabel"?: string;
+        /**
+          * @default []
+         */
+        "units": UnitOption[];
+        "value"?: UnitAmount;
+    }
+    /**
      * Suggests template variables inside the text control that precedes it.
      * Typing `{{` opens the list, the text after it filters, Enter or a click
      * inserts `{{name}}` in place of what was typed. The host form passes the
@@ -624,6 +675,10 @@ export interface FkTabsCustomEvent<T> extends CustomEvent<T> {
 export interface FkTranslationReviewCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkTranslationReviewElement;
+}
+export interface FkUnitInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkUnitInputElement;
 }
 export interface FkVariablePickerCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -1078,6 +1133,29 @@ declare global {
         prototype: HTMLFkTranslationReviewElement;
         new (): HTMLFkTranslationReviewElement;
     };
+    interface HTMLFkUnitInputElementEventMap {
+        "unitAmountChange": UnitAmount | undefined;
+    }
+    /**
+     * A number and its unit: an amount and its currency, a measure and its unit.
+     * The value exists once the number is typed; a unit chosen before that, or left
+     * when the number is cleared, is kept here, so the unit on screen is always the
+     * one that will be stored.
+     */
+    interface HTMLFkUnitInputElement extends Components.FkUnitInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkUnitInputElementEventMap>(type: K, listener: (this: HTMLFkUnitInputElement, ev: FkUnitInputCustomEvent<HTMLFkUnitInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkUnitInputElementEventMap>(type: K, listener: (this: HTMLFkUnitInputElement, ev: FkUnitInputCustomEvent<HTMLFkUnitInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkUnitInputElement: {
+        prototype: HTMLFkUnitInputElement;
+        new (): HTMLFkUnitInputElement;
+    };
     interface HTMLFkVariablePickerElementEventMap {
         "variablePick": string;
     }
@@ -1127,6 +1205,7 @@ declare global {
         "fk-stepper": HTMLFkStepperElement;
         "fk-tabs": HTMLFkTabsElement;
         "fk-translation-review": HTMLFkTranslationReviewElement;
+        "fk-unit-input": HTMLFkUnitInputElement;
         "fk-variable-picker": HTMLFkVariablePickerElement;
     }
 }
@@ -1467,6 +1546,10 @@ declare namespace LocalJSX {
          */
         "center"?: [number, number];
         /**
+          * Layer mode: reads the codes the form holds now, ahead of `selected` until the next render.
+         */
+        "currentSelected"?: () => string[];
+        /**
           * @default false
          */
         "disabled"?: boolean;
@@ -1688,6 +1771,52 @@ declare namespace LocalJSX {
         "targetName"?: string;
     }
     /**
+     * A number and its unit: an amount and its currency, a measure and its unit.
+     * The value exists once the number is typed; a unit chosen before that, or left
+     * when the number is cleared, is kept here, so the unit on screen is always the
+     * one that will be stored.
+     */
+    interface FkUnitInput {
+        "amountLabel"?: string;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => UnitAmount | undefined;
+        /**
+          * The unit offered first, as long as none was chosen.
+         */
+        "defaultUnit": string;
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        /**
+          * `measure` adds the class names of a measure to those shared with an amount of money.
+          * @default 'money'
+         */
+        "kind"?: 'money' | 'measure';
+        "onUnitAmountChange"?: (event: FkUnitInputCustomEvent<UnitAmount | undefined>) => void;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        "unitLabel"?: string;
+        /**
+          * @default []
+         */
+        "units"?: UnitOption[];
+        "value"?: UnitAmount;
+    }
+    /**
      * Suggests template variables inside the text control that precedes it.
      * Typing `{{` opens the list, the text after it filters, Enter or a click
      * inserts `{{name}}` in place of what was typed. The host form passes the
@@ -1838,6 +1967,17 @@ declare namespace LocalJSX {
         "targetDir": 'ltr' | 'rtl';
         "locale": string;
     }
+    interface FkUnitInputAttributes {
+        "kind": 'money' | 'measure';
+        "defaultUnit": string;
+        "amountLabel": string;
+        "unitLabel": string;
+        "placeholder": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
+    }
 
     interface IntrinsicElements {
         "fk-address-search": Omit<FkAddressSearch, keyof FkAddressSearchAttributes> & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes]?: FkAddressSearch[K] } & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes as `attr:${K}`]?: FkAddressSearchAttributes[K] } & { [K in keyof FkAddressSearch & keyof FkAddressSearchAttributes as `prop:${K}`]?: FkAddressSearch[K] };
@@ -1865,6 +2005,7 @@ declare namespace LocalJSX {
         "fk-stepper": Omit<FkStepper, keyof FkStepperAttributes> & { [K in keyof FkStepper & keyof FkStepperAttributes]?: FkStepper[K] } & { [K in keyof FkStepper & keyof FkStepperAttributes as `attr:${K}`]?: FkStepperAttributes[K] } & { [K in keyof FkStepper & keyof FkStepperAttributes as `prop:${K}`]?: FkStepper[K] };
         "fk-tabs": Omit<FkTabs, keyof FkTabsAttributes> & { [K in keyof FkTabs & keyof FkTabsAttributes]?: FkTabs[K] } & { [K in keyof FkTabs & keyof FkTabsAttributes as `attr:${K}`]?: FkTabsAttributes[K] } & { [K in keyof FkTabs & keyof FkTabsAttributes as `prop:${K}`]?: FkTabs[K] };
         "fk-translation-review": Omit<FkTranslationReview, keyof FkTranslationReviewAttributes> & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes]?: FkTranslationReview[K] } & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes as `attr:${K}`]?: FkTranslationReviewAttributes[K] } & { [K in keyof FkTranslationReview & keyof FkTranslationReviewAttributes as `prop:${K}`]?: FkTranslationReview[K] } & OneOf<"sourceLocale", FkTranslationReview["sourceLocale"], FkTranslationReviewAttributes["sourceLocale"]> & OneOf<"targetLocale", FkTranslationReview["targetLocale"], FkTranslationReviewAttributes["targetLocale"]>;
+        "fk-unit-input": Omit<FkUnitInput, keyof FkUnitInputAttributes> & { [K in keyof FkUnitInput & keyof FkUnitInputAttributes]?: FkUnitInput[K] } & { [K in keyof FkUnitInput & keyof FkUnitInputAttributes as `attr:${K}`]?: FkUnitInputAttributes[K] } & { [K in keyof FkUnitInput & keyof FkUnitInputAttributes as `prop:${K}`]?: FkUnitInput[K] } & OneOf<"defaultUnit", FkUnitInput["defaultUnit"], FkUnitInputAttributes["defaultUnit"]>;
         "fk-variable-picker": FkVariablePicker;
     }
 }
@@ -1934,6 +2075,13 @@ declare module "@stencil/core" {
              * written here: `translationApply` gives the kept texts to the builder.
              */
             "fk-translation-review": LocalJSX.IntrinsicElements["fk-translation-review"] & JSXBase.HTMLAttributes<HTMLFkTranslationReviewElement>;
+            /**
+             * A number and its unit: an amount and its currency, a measure and its unit.
+             * The value exists once the number is typed; a unit chosen before that, or left
+             * when the number is cleared, is kept here, so the unit on screen is always the
+             * one that will be stored.
+             */
+            "fk-unit-input": LocalJSX.IntrinsicElements["fk-unit-input"] & JSXBase.HTMLAttributes<HTMLFkUnitInputElement>;
             /**
              * Suggests template variables inside the text control that precedes it.
              * Typing `{{` opens the list, the text after it filters, Enter or a click
