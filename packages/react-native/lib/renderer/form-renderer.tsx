@@ -34,6 +34,11 @@ export interface FormRendererProps extends FormEngineCallbacks {
 export interface FormRendererHandle {
   validate: () => ValidationResult
   submit: () => ValidationResult
+  /**
+   * Compares with its list each choice made wrong by another answer, reading again a list that
+   * could not be read. To wait for before `submit` when a list may have been read offline.
+   */
+  settleChoices: () => Promise<void>
 }
 
 export const FormRenderer = forwardRef<FormRendererHandle, FormRendererProps>(
@@ -46,6 +51,7 @@ export const FormRenderer = forwardRef<FormRendererHandle, FormRendererProps>(
     useImperativeHandle(ref, () => ({
       validate: () => engine.validate(),
       submit: () => engine.submit(),
+      settleChoices: () => engine.settleChoices(),
     }), [engine])
 
     if (!spec) return null

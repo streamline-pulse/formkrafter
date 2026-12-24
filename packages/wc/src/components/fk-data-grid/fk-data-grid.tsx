@@ -1,6 +1,6 @@
 import { Component, Element, Event, Listen, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
+import { ChoiceKeeper, iterateSchemaBricks, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
   FieldAnnotations,
@@ -171,10 +171,37 @@ export class FkDataGrid {
     for (const key of Object.keys(event.detail)) rowTouched[key] = true;
     this.touched = { ...this.touched, [id]: rowTouched };
 
-    const rows = this.rows().map((row, i) =>
-      i === index ? { ...row, ...event.detail } : row
+    this.writeRow(id, event.detail);
+  }
+
+  private writeRow(id: number, patch: Record<string, unknown>) {
+    const index = this.ids.indexOf(id);
+    if (index < 0) return;
+    const before = this.rows()[index] ?? {};
+    const after = { ...before, ...patch };
+    this.gridValueChange.emit(
+      this.rows().map((row, i) => (i === index ? after : row))
     );
-    this.gridValueChange.emit(rows);
+    this.choices.changed(
+      { ...this.contextMap(), ...before },
+      { ...this.contextMap(), ...after },
+      String(id)
+    );
+  }
+
+  private choices = new ChoiceKeeper({
+    bricks: () => iterateSchemaBricks(this.rowSpec()),
+    scope: (id) => {
+      const row = this.rows()[this.ids.indexOf(Number(id))];
+      return row && { ...this.contextMap(), ...row };
+    },
+    write: (patch, id) => this.writeRow(Number(id), patch),
+  });
+
+  /** Waits for the choices of the rows whose list changed to be compared with it. */
+  @Method()
+  async settleChoices(): Promise<void> {
+    await this.choices.settle();
   }
 
   @Method()

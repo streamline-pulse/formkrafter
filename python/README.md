@@ -108,6 +108,7 @@ CI regenerates the fixtures and fails when they are stale, so a change in the co
 ```python
 from formkrafter.testing import assert_matches_core
 
+
 def test_served_forms_match_the_browser():
     assert_matches_core(SPEC, samples=[VALID, {}, {"items": []}], locales=["fr", "en"], node_project="../web")
 ```

@@ -153,6 +153,28 @@ Les options proviennent de cinq sources :
 `labelKey` et `valueKey` acceptent les chemins pointés : `name.common` lit donc
 une propriété imbriquée de chaque objet option.
 
+#### Les listes qui suivent une autre réponse
+
+Une liste de régions suit le pays : `optionsRef: "region?country={country}"`.
+`{country}` est la réponse au champ qui a cette clé, ou une valeur du `context`
+que l'hôte donne au formulaire. Dans le constructeur, choisissez la liste, puis
+le champ que suit chacun de ses filtres ; `contextFields` (`{ key, label }[]`)
+nomme ce que l'hôte ajoute.
+
+Quand le pays change, une région absente de la nouvelle liste est effacée, avec
+ce qui la suivait. C'est vrai aussi des listes `remote`, `dataMap` et `js`, et
+dans chaque ligne d'un data grid. Un choix est gardé :
+
+- à l'ouverture du formulaire, quoi que sa liste soit devenue ;
+- quand la liste ne peut pas être lue, hors connexion par exemple. Il est comparé
+  au changement suivant, et avant la validation du formulaire (avec React
+  Native, attendez `settleChoices()` du moteur de rendu avant `submit()`) ;
+- quand le serveur fait la recherche (`remote` avec `searchParam`) : la liste à
+  l'écran n'en est qu'une partie.
+
+C'est une aide pour la personne qui remplit le formulaire : le serveur doit
+encore vérifier la valeur qu'il reçoit.
+
 <Aside type="tip">
 Pour les listes longues — pays, professions — préférez `remote` ou `catalog` à
 `static`. Cela garde le spec léger et la liste éditable à un seul endroit. Le

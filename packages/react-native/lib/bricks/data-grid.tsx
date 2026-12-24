@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { fkT, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core'
+import { ChoiceKeeper, fkT, iterateSchemaBricks, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core'
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
@@ -74,10 +74,31 @@ function DataGridControl(props: NativeBrickProps) {
         ...Object.fromEntries(Object.keys(patch).map((key) => [key, true])),
       },
     }))
-    props.onDataChange(
-      held.map((row, i) => (i === index ? { ...row, ...patch } : row)),
-    )
+    const before = held[index]
+    const after = { ...before, ...patch }
+    props.onDataChange(held.map((row, i) => (i === index ? after : row)))
+    keeper.changed({ ...props.dataMap, ...before }, { ...props.dataMap, ...after }, String(id))
   }
+
+  // Lives as long as the grid, and works on what the latest render was given.
+  const form = {
+    bricks: () => iterateSchemaBricks(rowSpec()),
+    scope: (id: string) => {
+      const row = readRow(Number(id))()
+      return row && { ...props.dataMap, ...row }
+    },
+    write: (patch: Row, id: string) => patchRow(Number(id), patch),
+  }
+  const latest = useRef(form)
+  latest.current = form
+  const [keeper] = useState(
+    () =>
+      new ChoiceKeeper({
+        bricks: () => latest.current.bricks(),
+        scope: (id) => latest.current.scope(id),
+        write: (patch, id) => latest.current.write(patch, id),
+      }),
+  )
 
   const moveRow = (id: number, delta: number) => {
     const { held, ids: at } = heldRows()

@@ -173,7 +173,10 @@ pub struct RegistryFormat {
     pub id: &'static str,
     pub label: &'static str,
     test: Regex,
-    display: Option<(Regex, &'static str)>,
+    /// What stands between the parts of a value, read as one dash whatever was typed.
+    separators: Option<&'static LazyLock<Regex>>,
+    /// The ways a valid value is written, the first that applies.
+    display: Vec<(Regex, &'static str)>,
 }
 
 pub static PLATE_FORMATS: LazyLock<Vec<RegistryFormat>> = LazyLock::new(|| {
@@ -182,73 +185,93 @@ pub static PLATE_FORMATS: LazyLock<Vec<RegistryFormat>> = LazyLock::new(|| {
             id: "fr",
             label: "France · AA-123-AA",
             test: full(r"[A-HJ-NP-Z]{2}[0-9]{3}[A-HJ-NP-Z]{2}"),
-            display: Some((
+            separators: None,
+            display: vec![(
                 Regex::new(r"^([A-Z]{2})([0-9]{3})([A-Z]{2})$").unwrap(),
                 "$1-$2-$3",
-            )),
+            )],
         },
         RegistryFormat {
             id: "bj",
             label: "Bénin · AB 1234 RB",
             test: full(r"[A-Z]{1,2}[0-9]{4}[A-Z]{2}"),
-            display: Some((
+            separators: None,
+            display: vec![(
                 Regex::new(r"^([A-Z]{1,2})([0-9]{4})([A-Z]{2})$").unwrap(),
                 "$1 $2 $3",
-            )),
+            )],
         },
         RegistryFormat {
             id: "ci",
             label: "Côte d’Ivoire · 1234 AB 01",
             test: full(r"[0-9]{4}[A-Z]{2}[0-9]{2}"),
-            display: Some((
+            separators: None,
+            display: vec![(
                 Regex::new(r"^([0-9]{4})([A-Z]{2})([0-9]{2})$").unwrap(),
                 "$1 $2 $3",
-            )),
+            )],
         },
         RegistryFormat {
             id: "sn",
             label: "Sénégal · AA 123 AA",
             test: full(r"[A-Z]{2}[0-9]{3,4}[A-Z]{1,2}"),
-            display: Some((
+            separators: None,
+            display: vec![(
                 Regex::new(r"^([A-Z]{2})([0-9]{3,4})([A-Z]{1,2})$").unwrap(),
                 "$1 $2 $3",
-            )),
+            )],
         },
         RegistryFormat {
             id: "generic",
             label: "Libre (4 à 10 lettres ou chiffres)",
             test: full(r"[A-Z0-9]{4,10}"),
-            display: None,
+            separators: None,
+            display: vec![],
         },
     ]
 });
 
+/// Spaces, slashes, dots and every dash a keyboard or a copied document gives: between two parts,
+/// any will do, or none.
+static RCCM_SEPARATORS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[\t\n\x0b\x0c\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}./_\u{2010}-\u{2015}\u{2212}\-]+").unwrap()
+});
+
+/// The number of the 2019 nomenclature of OHADA, `TG-LFW-01-2014-G10-00020`: country, town, court,
+/// year, kind of registration (a person, a company, a cooperative, an entreprenant, a grouping; K
+/// was the cooperatives' letter before 2019), number.
+const RCCM: &str = "([A-Z]{2})-?([A-Z]{3})-?([0-9]{2})-?([0-9]{4})-?([ABCEGK][0-9]{2})-?([0-9]{5})";
+/// The older one, `RB/COT/01 B 1234`, still on the papers of companies registered before.
+const RCCM_BEFORE_2019: &str = "([A-Z]{2})-?([A-Z]{2,4})-?([0-9]{2,4})-?([A-Z])-?([0-9]{3,7})";
+
 pub static REGISTRY_FORMATS: LazyLock<Vec<RegistryFormat>> = LazyLock::new(|| {
     vec![
-        // RCCM OHADA: RB/COT/01 B 1234 (country/city/year, category letter, number)
         RegistryFormat {
             id: "ohada-rccm",
-            label: "OHADA · RCCM (RB/COT/01 B 1234)",
-            test: full(r"[A-Z]{2}/[A-Z]{2,4}/[0-9]{2,4}[A-Z][0-9]{3,7}"),
-            display: Some((
-                Regex::new(r"^([A-Z]{2}/[A-Z]{2,4}/[0-9]{2,4})([A-Z])([0-9]{3,7})$").unwrap(),
-                "$1 $2 $3",
-            )),
+            label: "OHADA · RCCM (TG-LFW-01-2014-B12-00020)",
+            test: full(&format!("{RCCM}|{RCCM_BEFORE_2019}")),
+            separators: Some(&RCCM_SEPARATORS),
+            display: vec![
+                (full(RCCM), "$1-$2-$3-$4-$5-$6"),
+                (full(RCCM_BEFORE_2019), "$1/$2/$3 $4 $5"),
+            ],
         },
         RegistryFormat {
             id: "fr-rcs",
             label: "France · RCS (SIREN + ville)",
             test: full(r"[0-9]{9}RCS[A-Z]{2,}"),
-            display: Some((
+            separators: None,
+            display: vec![(
                 Regex::new(r"^([0-9]{3})([0-9]{3})([0-9]{3})RCS(.+)$").unwrap(),
                 "$1 $2 $3 RCS $4",
-            )),
+            )],
         },
         RegistryFormat {
             id: "generic",
             label: "Libre (4 à 20 caractères)",
             test: full(r"[A-Z0-9/-]{4,20}"),
-            display: None,
+            separators: None,
+            display: vec![],
         },
     ]
 });
@@ -263,6 +286,17 @@ pub(crate) fn registry_format_ids() -> Vec<&'static str> {
 
 fn find<'a>(formats: &'a [RegistryFormat], id: &str) -> Option<&'a RegistryFormat> {
     formats.iter().find(|f| f.id == id)
+}
+
+/// A valid value, compacted, as people read it.
+fn shown(rule: &RegistryFormat, compacted: &str) -> Option<String> {
+    if !rule.test.is_match(compacted) {
+        return None;
+    }
+    rule.display
+        .iter()
+        .find(|(pattern, _)| pattern.is_match(compacted))
+        .map(|(pattern, template)| pattern.replace(compacted, *template).to_string())
 }
 
 /// The plate as stored: letters and digits only, upper case.
@@ -283,37 +317,39 @@ pub fn format_plate(format: &str, value: &str) -> String {
     let rule = find(&PLATE_FORMATS, format);
     let compacted = compact(value);
     if let Some(rule) = rule {
-        if let Some((pattern, template)) = &rule.display {
-            if rule.test.is_match(&compacted) {
-                return pattern.replace(&compacted, *template).to_string();
-            }
+        if let Some(shown) = shown(rule, &compacted) {
+            return shown;
         }
     }
     js_trim(value).to_uppercase()
 }
 
-/// Registry numbers keep their separators (`/`): only case and spaces are normalised.
-fn compact_registry(value: &str) -> String {
-    whitespace().replace_all(value, "").to_uppercase()
+/// Only case and spaces are normalised, unless the format says more.
+fn compact_registry(value: &str, rule: Option<&RegistryFormat>) -> String {
+    match rule.and_then(|r| r.separators) {
+        Some(separators) => separators
+            .replace_all(value, "-")
+            .trim_matches('-')
+            .to_uppercase(),
+        None => whitespace().replace_all(value, "").to_uppercase(),
+    }
 }
 
 pub fn check_company_registry(format: &str, value: &str) -> bool {
     let formats: &[RegistryFormat] = &REGISTRY_FORMATS;
     let rule = find(formats, format).or_else(|| find(formats, "generic"));
     match rule {
-        Some(rule) => rule.test.is_match(&compact_registry(value)),
+        Some(rule) => rule.test.is_match(&compact_registry(value, Some(rule))),
         None => false,
     }
 }
 
 pub fn format_company_registry(format: &str, value: &str) -> String {
     let rule = find(&REGISTRY_FORMATS, format);
-    let compacted = compact_registry(value);
+    let compacted = compact_registry(value, rule);
     if let Some(rule) = rule {
-        if let Some((pattern, template)) = &rule.display {
-            if rule.test.is_match(&compacted) {
-                return pattern.replace(&compacted, *template).to_string();
-            }
+        if let Some(shown) = shown(rule, &compacted) {
+            return shown;
         }
     }
     js_trim(value).to_uppercase()

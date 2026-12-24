@@ -19,6 +19,15 @@ describe("registres publics", () => {
     expect(checkCompanyRegistry("ohada-rccm", "RB/COT/01 B 1234")).toBe(true);
     expect(formatCompanyRegistry("ohada-rccm", "rb/cot/01b1234")).toBe("RB/COT/01 B 1234");
     expect(checkCompanyRegistry("ohada-rccm", "COT/01 B 1234")).toBe(false);
+    // the 2019 nomenclature, however it is typed
+    for (const typed of ["TG-LFW-01-2014-G10-00020", "tg lfw 01 2014 g10 00020", "TG–LFW–01–2014–G10–00020", "TGLFW012014G1000020"]) {
+      expect(checkCompanyRegistry("ohada-rccm", typed)).toBe(true);
+      expect(formatCompanyRegistry("ohada-rccm", typed)).toBe("TG-LFW-01-2014-G10-00020");
+    }
+    // without its court, a filing (M) and a number cut short
+    for (const wrong of ["TG-LFW-2014-G10-00020", "TG-LFW-01-2014-M10-00020", "TG-LFW-01-2014-G10-20"]) {
+      expect(checkCompanyRegistry("ohada-rccm", wrong)).toBe(false);
+    }
     expect(checkCompanyRegistry("fr-rcs", "123 456 789 RCS Paris")).toBe(true);
     expect(formatCompanyRegistry("fr-rcs", "123456789 rcs paris")).toBe("123 456 789 RCS PARIS");
     expect(checkCompanyRegistry("generic", "ABC")).toBe(false);

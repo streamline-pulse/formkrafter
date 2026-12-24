@@ -117,6 +117,26 @@ way and remain supported — see
 [the components reference](../../reference/components/#runtime-context).
 </Aside>
 
+## Option catalogs
+
+`fetchOptions(ref)` returns the choices of a catalog. An option with
+`retired: true` is no longer offered, but keeps its label in the answers that
+already have it. Reject when the list cannot be read: an empty list means there
+is nothing to choose, and removes the choice made before.
+
+`listCatalogs()` gives the builder the lists to choose from, with the filters
+each accepts. A filter named like another catalog (`country`) offers its values.
+
+```ts
+services.optionSourceService = {
+  fetchOptions: async (ref) => (await api.get(`/options/${ref}`)).rows,
+  listCatalogs: async () => [
+    { ref: 'country', label: 'Countries' },
+    { ref: 'region', label: 'Regions', filters: ['country'] },
+  ],
+}
+```
+
 ## A page-wide singleton, by design
 
 `services` lives on `globalThis` under

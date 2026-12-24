@@ -4117,12 +4117,64 @@
         "RB/COT/2019 B 12345"
       ],
       [
-        false,
-        "RB-COT-01-B-1234"
+        true,
+        "RB/COT/01 B 1234"
       ],
       [
         false,
         "TG/LOM/2020 A 1"
+      ],
+      [
+        true,
+        "TG-LFW-01-2014-G10-00020"
+      ],
+      [
+        true,
+        "TG-LFW-01-2014-B12-00020"
+      ],
+      [
+        true,
+        "TG-LFW-01-2014-C10-00003"
+      ],
+      [
+        true,
+        "TG-LFW-01-2014-A10-00001"
+      ],
+      [
+        true,
+        "CM-YDE-01-1960-K10-00001"
+      ],
+      [
+        false,
+        "TG-LFW-01-2014-G10-20"
+      ],
+      [
+        false,
+        "TG-LFW-01-2014-M10-00020"
+      ],
+      [
+        false,
+        "TG-LFW-2014-G10-00020"
+      ],
+      [
+        true,
+        "CI/ABJ/2013 B 1234"
+      ],
+      [
+        true,
+        "RB/COT/01 B 1234"
+      ],
+      [
+        true,
+        "RB/COT/01 B 1234"
+      ],
+      [
+        false,
+        "COT/01 B 1234"
+      ],
+      [
+        false,
+        ""
       ],
       [
         true,

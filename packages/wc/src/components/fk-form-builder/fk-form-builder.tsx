@@ -16,6 +16,7 @@ import {
   updateBrickStyles,
   updateBrickValidations,
   countMissingTranslations,
+  resolveLocalizedText,
   services,
   translateSpec,
 } from '@streamline-pulse/formkrafter-core';
@@ -30,6 +31,7 @@ import { newBrickSpec } from '../../registry/registry';
 import { registerDefaultBricks } from '../../registry/default-bricks';
 import { fkContentLocales, fkT, onFkI18nChange } from '../../i18n/i18n';
 import type { TranslationApplyDetail } from '../fk-translation-review/fk-translation-review';
+import type { FormAnswer } from '../fk-property-panel/fk-property-panel';
 import { fkIcon } from '../../utils/icons';
 import type {
   BrickConfigsChangeDetail,
@@ -55,6 +57,8 @@ export class FkFormBuilder {
   @Prop() spec?: BrickSpec;
   @Prop() data?: Record<string, unknown>;
   @Prop() context?: Record<string, unknown>;
+  /** The answers the host gives the form beside its fields (`context`), for the lists that follow them. */
+  @Prop() contextFields: FormAnswer[] = [];
   /**
    * The content languages, the first being the one the texts are written in. Empty: the
    * languages the host gave `setFkContentLocales`.
@@ -368,6 +372,17 @@ export class FkFormBuilder {
     return keys;
   }
 
+  /** What a dependent list can follow: what the host adds, then the fields, by their label. */
+  private answers(): FormAnswer[] {
+    const answers = [...this.contextFields];
+    for (const { brick } of iterateBricks(this.currentSpec)) {
+      const key = brick.configs?.key;
+      if (brick.type !== 'input' || !key) continue;
+      answers.push({ key, label: String(resolveLocalizedText(brick.configs?.label, this.locale) || key) });
+    }
+    return answers;
+  }
+
   private insertNew(mold: BrickMold, parentPath: string, index?: number): BrickSpec | undefined {
     const brickSpec = newBrickSpec(mold.type, mold.id);
     if (!brickSpec) return undefined;
@@ -614,6 +629,7 @@ export class FkFormBuilder {
               brick={selected.brick}
               path={selected.path}
               fields={this.inputFieldKeys()}
+              answers={this.answers()}
               locales={codes}
               locale={this.locale}
               editLocale={this.editLocale}

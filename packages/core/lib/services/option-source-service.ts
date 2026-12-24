@@ -1,6 +1,6 @@
 /** A catalog the host offers to select / multi-select fields (shown in the builder). */
 export interface OptionCatalogEntry {
-  /** What to put in `optionsRef` (filters may be appended: `towns?region={{data.region}}`). */
+  /** What to put in `optionsRef` (filters may be appended: `towns?region={region}`). */
   ref: string;
   label: string;
   description?: string;
@@ -9,6 +9,11 @@ export interface OptionCatalogEntry {
 }
 
 export interface OptionSourceService {
+  /**
+   * The choices of a catalog, as `{ value, label }`; `retired: true` on one that is no longer
+   * offered but may still be in saved answers. It rejects when the list cannot be read: an empty
+   * list says there is nothing to choose, and takes away the choice made before.
+   */
   fetchOptions(ref: string): Promise<unknown>;
   /** Optional: the catalogs available, so the builder can suggest refs. */
   listCatalogs?(): Promise<OptionCatalogEntry[]>;

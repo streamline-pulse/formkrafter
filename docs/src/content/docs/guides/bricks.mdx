@@ -150,6 +150,28 @@ Options come from five sources:
 `labelKey` and `valueKey` accept dotted paths, so `name.common` reads a nested
 property of each option object.
 
+#### Lists that follow another answer
+
+A list of regions follows the country: `optionsRef: "region?country={country}"`.
+`{country}` is the answer to the field of that key, or a value of the `context`
+the host gives the form. In the builder, choose the list, then the field each of
+its filters follows; `contextFields` (`{ key, label }[]`) names what the host
+adds.
+
+When the country changes, a region the new list does not have is removed, and so
+is what followed it. This also holds for `remote`, `dataMap` and `js` lists, and
+within each row of a data grid. A choice is kept:
+
+- when the form is opened, whatever its list has become;
+- when the list cannot be read, offline for instance. It is compared at the next
+  change, and before the form is validated (in React Native, await
+  `settleChoices()` of the renderer before `submit()`);
+- when the server does the search (`remote` with `searchParam`): the list on
+  screen is only a part of it.
+
+This is a help to the person who fills the form: the server still has to check
+the value it receives.
+
 <Aside type="tip">
 For long lists — countries, professions — prefer `remote` or `catalog` over
 `static`. It keeps the spec small and the list editable in one place. The
