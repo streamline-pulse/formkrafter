@@ -201,6 +201,7 @@ export const FkFormBuilder: StencilVueComponent<JSX.FkFormBuilder> = /*@__PURE__
   'spec',
   'data',
   'context',
+  'contextFields',
   'locales',
   'locale',
   'specChange'
@@ -289,6 +290,7 @@ export const FkPropertyPanel: StencilVueComponent<JSX.FkPropertyPanel> = /*@__PU
   'brick',
   'path',
   'fields',
+  'answers',
   'locales',
   'locale',
   'editLocale',

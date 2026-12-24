@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ohada-rccm` accepts the 2019 OHADA nomenclature (`TG-LFW-01-2014-G10-00020`) as well as the older one, whatever
+  spaces and dashes are typed.
+
 ## 0.3.0
 
 Follows `@streamline-pulse/formkrafter-core` 0.38.3.

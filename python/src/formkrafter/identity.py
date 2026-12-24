@@ -143,6 +143,8 @@ class RegistryFormat:
     label: str
     test: Callable[[str], bool] = field(repr=False)
     display: Callable[[str], str] | None = field(default=None, repr=False)
+    # How a value is made ready to be tested, when it is more than its spaces and its case.
+    compact: Callable[[str], str] | None = field(default=None, repr=False)
 
 
 def _regroup(pattern: str, template: str) -> Callable[[str], str]:
@@ -183,13 +185,35 @@ def _without_spaces(test: Callable[[str], bool]) -> Callable[[str], bool]:
     return lambda value: test(_WHITESPACE.sub("", value))
 
 
+# Spaces, slashes, dots and every dash a keyboard or a copied document gives: between two parts, any
+# will do, or none.
+_RCCM_SEPARATORS = re.compile(f"[{JS_WHITESPACE}./_\u2010-\u2015\u2212-]+")
+_RCCM = re.compile(r"([A-Z]{2})-?([A-Z]{3})-?([0-9]{2})-?([0-9]{4})-?([ABCEGK][0-9]{2})-?([0-9]{5})")
+_RCCM_BEFORE_2019 = re.compile(r"([A-Z]{2})-?([A-Z]{2,4})-?([0-9]{2,4})-?([A-Z])-?([0-9]{3,7})")
+
+
+def _compact_rccm(value: str) -> str:
+    return _RCCM_SEPARATORS.sub("-", value).strip("-").upper()
+
+
+def _format_rccm(value: str) -> str:
+    if match := _RCCM.fullmatch(value):
+        return "-".join(match.groups())
+    match = _RCCM_BEFORE_2019.fullmatch(value)
+    return "{}/{}/{} {} {}".format(*match.groups()) if match else value
+
+
 REGISTRY_FORMATS: list[RegistryFormat] = [
-    # RCCM OHADA: RB/COT/01 B 1234 (country/city/year, category letter, number)
+    # The number of the 2019 nomenclature of OHADA, TG-LFW-01-2014-G10-00020: country, town, court,
+    # year, kind of registration (a person, a company, a cooperative, an entreprenant, a grouping;
+    # K was the cooperatives' letter before 2019), number. The older one, RB/COT/01 B 1234, is still
+    # on the papers of companies registered before.
     RegistryFormat(
         "ohada-rccm",
-        "OHADA · RCCM (RB/COT/01 B 1234)",
-        _without_spaces(_full(r"[A-Z]{2}/[A-Z]{2,4}/[0-9]{2,4}[A-Z][0-9]{3,7}")),
-        _regroup(r"^([A-Z]{2}/[A-Z]{2,4}/[0-9]{2,4})([A-Z])([0-9]{3,7})$", r"\1 \2 \3"),
+        "OHADA · RCCM (TG-LFW-01-2014-B12-00020)",
+        lambda value: bool(_RCCM.fullmatch(value) or _RCCM_BEFORE_2019.fullmatch(value)),
+        _format_rccm,
+        _compact_rccm,
     ),
     RegistryFormat(
         "fr-rcs",
@@ -224,20 +248,22 @@ def format_plate(format: str, value: str) -> str:
     return js_trim(value).upper()
 
 
-def _compact_registry(value: str) -> str:
-    """Registry numbers keep their separators (`/`): only case and spaces are normalised."""
+def _compact_registry(value: str, rule: RegistryFormat | None) -> str:
+    """Only case and spaces are normalised, unless the format says more."""
+    if rule and rule.compact:
+        return rule.compact(value)
     return _WHITESPACE.sub("", value).upper()
 
 
 def check_company_registry(format: str, value: str) -> bool:
     rule = _find(REGISTRY_FORMATS, format) or _find(REGISTRY_FORMATS, "generic")
     assert rule is not None
-    return rule.test(_compact_registry(value))
+    return rule.test(_compact_registry(value, rule))
 
 
 def format_company_registry(format: str, value: str) -> str:
     rule = _find(REGISTRY_FORMATS, format)
-    compacted = _compact_registry(value)
+    compacted = _compact_registry(value, rule)
     if rule and rule.display and rule.test(compacted):
         return rule.display(compacted)
     return js_trim(value).upper()

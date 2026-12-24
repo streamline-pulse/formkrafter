@@ -10,9 +10,16 @@ interface Format {
   label: string;
   /** Tested against the compacted, upper-cased value. */
   test: (value: string) => boolean;
+  /** How a value is made ready to be tested, when it is more than its spaces and its case. */
+  compact?: (value: string) => string;
   /** Display form of a valid value (compacted input). */
   format?: (value: string) => string;
 }
+
+// Spaces, slashes, dots and every dash a keyboard or a copied document gives: between two parts, any will do, or none.
+const RCCM_SEPARATORS = /[\s./_\u2010-\u2015\u2212-]+/g;
+const RCCM = /^([A-Z]{2})-?([A-Z]{3})-?(\d{2})-?(\d{4})-?([ABCEGK]\d{2})-?(\d{5})$/;
+const RCCM_BEFORE_2019 = /^([A-Z]{2})-?([A-Z]{2,4})-?(\d{2,4})-?([A-Z])-?(\d{3,7})$/;
 
 const group = (value: string, pattern: RegExp, template: string) => value.replace(pattern, template);
 
@@ -46,11 +53,15 @@ export const PLATE_FORMATS: Format[] = [
 
 export const REGISTRY_FORMATS: Format[] = [
   {
-    // RCCM OHADA: RB/COT/01 B 1234 (country/city/year, category letter, number)
+    // The number of the 2019 nomenclature of OHADA, TG-LFW-01-2014-G10-00020: country, town, court,
+    // year, kind of registration (a person, a company, a cooperative, an entreprenant, a grouping;
+    // K was the cooperatives' letter before 2019), number. The older one, RB/COT/01 B 1234, is
+    // still on the papers of companies registered before.
     id: "ohada-rccm",
-    label: "OHADA · RCCM (RB/COT/01 B 1234)",
-    test: (v) => /^[A-Z]{2}\/[A-Z]{2,4}\/\d{2,4}[A-Z]\d{3,7}$/.test(v.replace(/[\s]/g, "")),
-    format: (v) => v.replace(/^([A-Z]{2}\/[A-Z]{2,4}\/\d{2,4})([A-Z])(\d{3,7})$/, "$1 $2 $3"),
+    label: "OHADA · RCCM (TG-LFW-01-2014-B12-00020)",
+    compact: (v) => v.replace(RCCM_SEPARATORS, "-").replace(/^-|-$/g, "").toUpperCase(),
+    test: (v) => RCCM.test(v) || RCCM_BEFORE_2019.test(v),
+    format: (v) => (RCCM.test(v) ? group(v, RCCM, "$1-$2-$3-$4-$5-$6") : group(v, RCCM_BEFORE_2019, "$1/$2/$3 $4 $5")),
   },
   {
     id: "fr-rcs",
@@ -77,16 +88,17 @@ export function formatPlate(format: string, value: string): string {
   return rule?.format && rule.test(compacted) ? rule.format(compacted) : value.trim().toUpperCase();
 }
 
-/** Registry numbers keep their separators (`/`), only case and spaces are normalised. */
-const compactRegistry = (value: string) => value.replace(/\s+/g, "").toUpperCase();
+/** Registry numbers keep their separators, only case and spaces are normalised, unless the format says more. */
+const compactRegistry = (value: string, rule?: Format) =>
+  rule?.compact ? rule.compact(value) : value.replace(/\s+/g, "").toUpperCase();
 
 export function checkCompanyRegistry(format: string, value: string): boolean {
   const rule = find(REGISTRY_FORMATS, format) ?? find(REGISTRY_FORMATS, "generic")!;
-  return rule.test(compactRegistry(value));
+  return rule.test(compactRegistry(value, rule));
 }
 
 export function formatCompanyRegistry(format: string, value: string): string {
   const rule = find(REGISTRY_FORMATS, format);
-  const compacted = compactRegistry(value);
+  const compacted = compactRegistry(value, rule);
   return rule?.format && rule.test(compacted) ? rule.format(compacted) : value.trim().toUpperCase();
 }

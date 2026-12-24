@@ -11,11 +11,13 @@ import {
 } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
 import {
+  ChoiceKeeper,
   defaultFormData,
   expandSpec,
   getAffectedProperties,
   hasNestedForms,
   iterateBricks,
+  iterateSchemaBricks,
   validateBrickSpecDataDetailed,
 } from '@streamline-pulse/formkrafter-core';
 import type {
@@ -79,16 +81,46 @@ export class FkFormRender {
 
   @Watch('data')
   syncData(next?: Record<string, unknown>) {
+    const before = this.currentData;
     this.currentData = this.seeded(next);
+    this.choices.loaded(before, this.currentData);
+    this.markLoaded();
+  }
+
+  // The country chosen beside the form changes the lists of the form as an answer does; the one
+  // that comes with saved answers, set in the same turn, changes nothing.
+  @Watch('context')
+  onContextChange(
+    _next?: Record<string, unknown>,
+    previous?: Record<string, unknown>
+  ) {
+    if (!this.shown || this.editable || this.loading) return;
+    const before = { ...this.currentData, ...previous };
+    const loads = this.loads;
+    queueMicrotask(() => {
+      if (this.loads === loads) this.choices.changed(before, this.dataMap());
+    });
+  }
+
+  private shown = false;
+  private loads = 0;
+  private loading = false;
+
+  private markLoaded() {
+    this.loads++;
+    this.loading = true;
+    queueMicrotask(() => (this.loading = false));
   }
 
   @Watch('spec')
   onSpecChange() {
     this.currentData = this.seeded(this.data);
+    this.markLoaded();
     void this.runExpansion();
   }
 
   componentDidLoad() {
+    this.shown = true;
     this.emitValidity();
   }
 
@@ -186,6 +218,13 @@ export class FkFormRender {
     );
   }
 
+  // The rows of a grid keep their own choices: see fk-data-grid.
+  private choices = new ChoiceKeeper({
+    bricks: () => iterateSchemaBricks(this.effectiveSpec()),
+    scope: () => this.dataMap(),
+    write: (patch) => this.write(patch),
+  });
+
   private dataMap(
     data: Record<string, unknown> = this.currentData
   ): Record<string, unknown> {
@@ -196,13 +235,19 @@ export class FkFormRender {
   handleBrickDataChange(event: CustomEvent<Record<string, unknown>>) {
     event.stopPropagation();
 
-    this.currentData = this.applyValueEffects({
-      ...this.currentData,
-      ...event.detail,
-    });
     const touched = { ...this.touched };
     for (const key of Object.keys(event.detail)) touched[key] = true;
     this.touched = touched;
+    this.write(event.detail);
+  }
+
+  private write(patch: Record<string, unknown>) {
+    const before = this.dataMap();
+    this.currentData = this.applyValueEffects({
+      ...this.currentData,
+      ...patch,
+    });
+    if (!this.editable) this.choices.changed(before, this.dataMap());
 
     const { valid, errors } = this.runValidation();
     this.formDataChange.emit({
@@ -233,6 +278,15 @@ export class FkFormRender {
 
   @Method()
   async validate(): Promise<ValidationResult> {
+    const grids = Array.from(
+      this.host.querySelectorAll('fk-data-grid')
+    ) as HTMLFkDataGridElement[];
+    // A list that could not be read when its parent changed is asked for once more.
+    await Promise.all([
+      this.choices.settle(),
+      ...grids.map((grid) => grid.settleChoices()),
+    ]);
+
     const touched: Record<string, boolean> = {};
     for (const { brick } of iterateBricks(this.effectiveSpec())) {
       const key = brick.configs?.key;
@@ -243,10 +297,6 @@ export class FkFormRender {
     const flat = this.runValidation();
     const errors = { ...flat.errors };
     let valid = flat.valid;
-
-    const grids = Array.from(
-      this.host.querySelectorAll('fk-data-grid')
-    ) as Array<HTMLElement & { validateRows: () => Promise<ValidationResult> }>;
 
     for (const grid of grids) {
       const rowResult = await grid.validateRows();

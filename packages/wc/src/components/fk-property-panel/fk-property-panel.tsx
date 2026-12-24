@@ -1,9 +1,18 @@
 import { Component, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter, VNode } from '@stencil/core';
-import { isLocalizedObject, services } from '@streamline-pulse/formkrafter-core';
-import type { OptionCatalogEntry } from '@streamline-pulse/formkrafter-core';
+import {
+  isLocalizedObject,
+  normalizeOptions,
+  parseOptionsRef,
+  services,
+  writeOptionsRef,
+} from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
+  OptionCatalogEntry,
+  OptionsFilter,
+  OptionsRefParts,
+  SelectOption,
   Validation,
   Validator,
 } from '@streamline-pulse/formkrafter-core';
@@ -13,6 +22,12 @@ import type {
   BrickValidationsChangeDetail,
 } from '../../utils/events';
 import { fkT, fkTOr } from '../../i18n/i18n';
+
+/** An answer the form can use: one of its fields, or one the host gives it. */
+export interface FormAnswer {
+  key: string;
+  label: string;
+}
 
 type PanelTab = 'config' | 'validation' | 'styles' | 'rules';
 
@@ -25,6 +40,8 @@ export class FkPropertyPanel {
   @Prop() brick!: BrickSpec;
   @Prop() path?: string;
   @Prop() fields: string[] = [];
+  /** The answers a list can follow, as the author knows them: the fields and what the host adds. */
+  @Prop() answers: FormAnswer[] = [];
   @Prop() locales: string[] = [];
   // The chrome language: the strings come from the shared translation
   // store, and this prop changing is what re-renders them on a switch.
@@ -41,8 +58,12 @@ export class FkPropertyPanel {
 
   @State() activeTab: PanelTab = 'config';
   @State() newStyleKey = '';
-  /** Catalogs offered by the host (services.optionSourceService.listCatalogs), suggested for optionsRef. */
+  /** Catalogs offered by the host (services.optionSourceService.listCatalogs), which the lists are chosen from. */
   @State() catalogs: OptionCatalogEntry[] = [];
+  /** What the lists named by a filter hold, read once each. */
+  @State() filterValues: Record<string, SelectOption[]> = {};
+  /** The filter whose value is about to be typed. */
+  @State() typedFilter?: string;
   private catalogsRequested = false;
 
   private loadCatalogs() {
@@ -322,25 +343,7 @@ export class FkPropertyPanel {
 
     if (source === 'catalog') {
       if (!this.catalogsRequested) this.loadCatalogs();
-      nodes.push(
-        <label class="fk-props__field">
-          <span class="fk-props__label">{fkT('panel.optionsRef')}</span>
-          <input
-            class="fk-props__input"
-            type="text"
-            list="fk-option-catalogs"
-            value={(configs.optionsRef as string) ?? ''}
-            onChange={(event) => this.emitConfigs({ optionsRef: (event.target as HTMLInputElement).value })}
-          />
-          <datalist id="fk-option-catalogs">
-            {this.catalogs.map((catalog) => (
-              <option value={catalog.ref}>
-                {catalog.filters?.length ? `${catalog.label} (${catalog.filters.map((filter) => `?${filter}=`).join(', ')})` : catalog.label}
-              </option>
-            ))}
-          </datalist>
-        </label>
-      );
+      nodes.push(...this.catalogFields((configs.optionsRef as string) ?? ''));
     }
 
     if (source === 'remote' || source === 'js' || source === 'catalog') {
@@ -355,6 +358,187 @@ export class FkPropertyPanel {
     }
 
     return nodes;
+  }
+
+  /** The list, then what each of its filters follows; the written address stays within reach. */
+  private catalogFields(ref: string): VNode[] {
+    const written = (
+      <input
+        class="fk-props__input"
+        type="text"
+        value={ref}
+        onChange={(event) =>
+          this.emitConfigs({ optionsRef: (event.target as HTMLInputElement).value.trim() })
+        }
+      />
+    );
+    // A host that lists no catalog leaves its author the address alone.
+    if (!this.catalogs.length) {
+      return [
+        <label class="fk-props__field">
+          <span class="fk-props__label">{fkT('panel.optionsRef')}</span>
+          {written}
+        </label>,
+      ];
+    }
+
+    const parts = parseOptionsRef(ref);
+    const catalog = this.catalogs.find((entry) => entry.ref === parts.catalog);
+    const filters = [...new Set([...(catalog?.filters ?? []), ...Object.keys(parts.filters)])];
+    return [
+      <label class="fk-props__field">
+        <span class="fk-props__label">{fkT('panel.catalog')}</span>
+        <select
+          class="fk-props__input"
+          data-catalog=""
+          onChange={(event) =>
+            this.chooseCatalog((event.target as HTMLSelectElement).value, parts)
+          }
+        >
+          <option value="" selected={!ref}>
+            {fkT('panel.catalog.choose')}
+          </option>
+          {ref && !catalog ? (
+            <option value={parts.catalog} selected={true}>
+              {parts.catalog}
+            </option>
+          ) : null}
+          {this.catalogs.map((entry) => (
+            <option value={entry.ref} selected={entry === catalog}>
+              {entry.label}
+            </option>
+          ))}
+        </select>
+        {catalog?.description ? (
+          <span class="fk-props__help">{catalog.description}</span>
+        ) : null}
+      </label>,
+      ...filters.map((name) => this.filterField(name, parts)),
+      <details class="fk-props__advanced">
+        <summary>{fkT('panel.catalog.address')}</summary>
+        <label class="fk-props__field">
+          <span class="fk-props__label">{fkT('panel.optionsRef')}</span>
+          {written}
+        </label>
+      </details>,
+    ];
+  }
+
+  /** Another list starts from its own filters: those it shares with the former one stay. */
+  private chooseCatalog(ref: string, former: OptionsRefParts) {
+    const accepted = this.catalogs.find((entry) => entry.ref === ref)?.filters ?? [];
+    const filters = Object.fromEntries(
+      Object.entries(former.filters).filter(([name]) => accepted.includes(name))
+    );
+    this.emitConfigs({ optionsRef: ref && writeOptionsRef({ catalog: ref, filters }) });
+  }
+
+  private setFilter(parts: OptionsRefParts, name: string, filter?: OptionsFilter) {
+    const filters = { ...parts.filters };
+    if (filter) filters[name] = filter;
+    else delete filters[name];
+    this.emitConfigs({ optionsRef: writeOptionsRef({ ...parts, filters }) });
+  }
+
+  /** One filter of the list: everything, the answer to a field of the form, or one value. */
+  private filterField(name: string, parts: OptionsRefParts): VNode {
+    const filter = parts.filters[name];
+    const field = filter && 'field' in filter ? filter.field : undefined;
+    const value = filter && 'value' in filter ? filter.value : undefined;
+    const label = this.catalogs.find((entry) => entry.ref === name)?.label ?? name;
+    const answers = this.answers.filter((answer) => answer.key !== this.brick.configs?.key);
+    if (field && !answers.some((answer) => answer.key === field)) {
+      answers.push({ key: field, label: field });
+    }
+    // The values of a filter are those of the list of the same name, when there is one.
+    const values = this.valuesOf(name);
+    const typed = !values.length;
+    const known = value === undefined || values.some((option) => option.value === value);
+
+    return (
+      <div class="fk-props__field" data-filter={name}>
+        <label class="fk-props__field">
+          <span class="fk-props__label">
+            {fkT('panel.filter').replace('{name}', label)}
+          </span>
+          <select
+            class="fk-props__input"
+            onChange={(event) => {
+              const chosen = (event.target as HTMLSelectElement).value;
+              const at = chosen.indexOf(':');
+              const kind = chosen.slice(0, at);
+              const rest = chosen.slice(at + 1);
+              if (kind === 'typed') this.typedFilter = `${this.path}/${name}`;
+              else this.typedFilter = undefined;
+              this.setFilter(
+                parts,
+                name,
+                kind === 'field' ? { field: rest } : kind === 'value' ? { value: rest } : undefined
+              );
+            }}
+          >
+            <option value="" selected={!filter}>
+              {fkT('panel.filter.all')}
+            </option>
+            {answers.length ? (
+              <optgroup label={fkT('panel.filter.answer')}>
+                {answers.map((answer) => (
+                  <option value={`field:${answer.key}`} selected={answer.key === field}>
+                    {answer.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {typed ? (
+              <option
+                value="typed:"
+                selected={value !== undefined || (!filter && this.typedFilter === `${this.path}/${name}`)}
+              >
+                {fkT('panel.filter.typed')}
+              </option>
+            ) : (
+              <optgroup label={fkT('panel.filter.value')}>
+                {known ? null : (
+                  <option value={`value:${value}`} selected={true}>
+                    {value}
+                  </option>
+                )}
+                {values.map((option) => (
+                  <option value={`value:${option.value}`} selected={option.value === value}>
+                    {option.label}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
+        {typed && (value !== undefined || (!filter && this.typedFilter === `${this.path}/${name}`)) ? (
+          <input
+            class="fk-props__input"
+            type="text"
+            aria-label={fkT('panel.filter.typed')}
+            value={value ?? ''}
+            onChange={(event) =>
+              this.setFilter(parts, name, { value: (event.target as HTMLInputElement).value.trim() })
+            }
+          />
+        ) : null}
+      </div>
+    );
+  }
+
+  private valuesOf(catalog: string): SelectOption[] {
+    if (!this.catalogs.some((entry) => entry.ref === catalog)) return [];
+    if (!(catalog in this.filterValues)) {
+      this.filterValues[catalog] = [];
+      Promise.resolve(services.optionSourceService?.fetchOptions(catalog))
+        .then((rows) => {
+          const options = normalizeOptions(rows).filter((option) => !option.retired);
+          this.filterValues = { ...this.filterValues, [catalog]: options };
+        })
+        .catch(() => undefined);
+    }
+    return this.filterValues[catalog];
   }
 
   private renderConfigTab() {
