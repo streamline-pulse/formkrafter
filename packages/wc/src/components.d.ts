@@ -98,6 +98,10 @@ export namespace Components {
          */
         "path": string;
         /**
+          * Reads the data its owner (the form, or a grid row) holds now, ahead of `data` until the next render.
+         */
+        "readData"?: () => Record<string, unknown> | undefined;
+        /**
           * @default false
          */
         "readOnly": boolean;
@@ -128,6 +132,10 @@ export namespace Components {
           * Review maps keyed `grid[index].field`, scoped to each row.
          */
         "annotations"?: FieldAnnotations;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         /**
           * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
          */
@@ -172,6 +180,10 @@ export namespace Components {
          */
         "context"?: Record<string, unknown>;
         /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
+        /**
           * @default false
          */
         "disabled": boolean;
@@ -206,6 +218,10 @@ export namespace Components {
     }
     interface FkFileInput {
         "accept"?: string;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         /**
           * @default false
          */
@@ -411,6 +427,10 @@ export namespace Components {
     interface FkSelectInput {
         "accessibleLabel"?: string;
         "configs"?: Record<string, unknown>;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         "dataMap"?: Record<string, unknown>;
         /**
           * @default false
@@ -1207,6 +1227,10 @@ declare namespace LocalJSX {
          */
         "path"?: string;
         /**
+          * Reads the data its owner (the form, or a grid row) holds now, ahead of `data` until the next render.
+         */
+        "readData"?: () => Record<string, unknown> | undefined;
+        /**
           * @default false
          */
         "readOnly"?: boolean;
@@ -1238,6 +1262,10 @@ declare namespace LocalJSX {
           * Review maps keyed `grid[index].field`, scoped to each row.
          */
         "annotations"?: FieldAnnotations;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         /**
           * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
          */
@@ -1283,6 +1311,10 @@ declare namespace LocalJSX {
          */
         "context"?: Record<string, unknown>;
         /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
+        /**
           * @default false
          */
         "disabled"?: boolean;
@@ -1319,6 +1351,10 @@ declare namespace LocalJSX {
     }
     interface FkFileInput {
         "accept"?: string;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         /**
           * @default false
          */
@@ -1546,6 +1582,10 @@ declare namespace LocalJSX {
     interface FkSelectInput {
         "accessibleLabel"?: string;
         "configs"?: Record<string, unknown>;
+        /**
+          * Reads the value the form holds now, ahead of `value` until the next render.
+         */
+        "currentValue"?: () => unknown;
         "dataMap"?: Record<string, unknown>;
         /**
           * @default false

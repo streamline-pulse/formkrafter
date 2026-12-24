@@ -20,6 +20,12 @@ export interface BrickProps<DataType, Configs extends BrickBaseConfigs, Styles>
     path?: string
   ) => void;
   data?: DataType;
+  /**
+   * The value of the brick now. `data` is the value it was rendered with, and a second change can
+   * come before the next render: a brick that builds its new value from the previous one (a key of
+   * an object, an item of a list) starts from this one, or it undoes the change just made.
+   */
+  currentData?: () => DataType | undefined;
   dataMap?: Record<string, unknown>;
   rootSpec?: BrickSpec;
   onDataChange?: (value?: DataType) => void;

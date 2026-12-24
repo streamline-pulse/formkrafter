@@ -47,6 +47,8 @@ export class FkBrickRender {
   @Prop() brickSpec!: BrickSpec;
   @Prop() rootSpec?: BrickSpec;
   @Prop() data?: Record<string, unknown>;
+  /** Reads the data its owner (the form, or a grid row) holds now, ahead of `data` until the next render. */
+  @Prop() readData?: () => Record<string, unknown> | undefined;
   @Prop() dataMap?: Record<string, unknown>;
   @Prop() path: string = '0';
   @Prop() editable: boolean = false;
@@ -69,6 +71,9 @@ export class FkBrickRender {
   @Event() brickRemove!: EventEmitter<BrickPathDetail>;
   @Event() brickDuplicate!: EventEmitter<BrickPathDetail>;
   @Event() brickReviewChange!: EventEmitter<BrickReviewChangeDetail>;
+
+  private currentData = (): unknown =>
+    getBrickData(this.brickSpec, this.readData ? this.readData() : this.data);
 
   render() {
     const spec = this.brickSpec;
@@ -93,6 +98,7 @@ export class FkBrickRender {
         brickSpec={childSpec}
         rootSpec={this.rootSpec ?? this.brickSpec}
         data={this.data}
+        readData={this.readData}
         dataMap={this.dataMap}
         errors={this.errors}
         annotations={this.annotations}
@@ -137,6 +143,7 @@ export class FkBrickRender {
       locale: this.locale,
       styles: spec.styles ?? {},
       data: getBrickData(spec, this.data),
+      currentData: this.currentData,
       dataMap: this.dataMap,
       rootSpec: this.rootSpec ?? this.brickSpec,
       error: spec.configs?.key ? this.errors[spec.configs.key] : undefined,

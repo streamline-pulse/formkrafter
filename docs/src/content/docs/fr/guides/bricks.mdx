@@ -250,6 +250,19 @@ fournissez-le quand la brick doit avoir une apparence différente en cours
 d'édition.
 </Aside>
 
+<Aside type="tip" title="Une valeur en plusieurs parties">
+`props.data` est la valeur avec laquelle la brick a été dessinée. Quand la
+nouvelle valeur se construit à partir de la précédente (une clé d'un objet, un
+élément d'une liste), partez de `props.currentData?.()` : un second changement
+peut arriver avant le rendu suivant, et effacerait le premier s'il partait de
+`props.data`.
+
+```ts
+onInput: (event) =>
+  props.onDataChange?.({ ...props.currentData?.(), city: event.target.value })
+```
+</Aside>
+
 <Aside type="caution">
 Le registre est un **singleton à l'échelle de la page** (partagé via
 `globalThis`, comme les [services](../services/)). Enregistrez une brick une

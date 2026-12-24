@@ -439,7 +439,8 @@ export const multiSelectBrick = createBrick({
       <fk-select-input
         configs={props.configs}
         accessibleLabel={labelOf(props, 'Multi select')}
-        value={Array.isArray(props.data) ? (props.data as string[]) : []}
+        value={asList(props.data)}
+        currentValue={props.currentData}
         multiple={true}
         {...lock(props, false)}
         invalid={!!props.error}
@@ -475,6 +476,13 @@ const staticOptions = (props: {
     typeof props.configs?.valueKey === 'string' ? props.configs.valueKey : 'value'
   );
 
+// What a brick that builds its new value from the previous one starts from: the
+// value the form holds now, not the one on screen (see `currentData`).
+const heldValue = (props: WcBrickProps): unknown =>
+  props.currentData ? props.currentData() : props.data;
+
+const asList = (value: unknown): string[] => (Array.isArray(value) ? (value as string[]) : []);
+
 export const selectBoxesBrick = createBrick({
   type: 'input',
   dataType: 'array',
@@ -483,7 +491,7 @@ export const selectBoxesBrick = createBrick({
   category: 'Inputs',
   defaultConfigs: { label: 'Select boxes', options: 'Option 1\nOption 2\nOption 3' },
   render: (props) => {
-    const selected = Array.isArray(props.data) ? (props.data as string[]) : [];
+    const selected = asList(props.data);
 
     return (
       <div class={fieldClass(props, 'fk-field--aligned')} style={asInlineStyle(props.styles)}>
@@ -497,9 +505,8 @@ export const selectBoxesBrick = createBrick({
                 {...lock(props, false)}
                 onChange={(event) => {
                   const checked = (event.target as HTMLInputElement).checked;
-                  const next = checked
-                    ? [...selected, option.value]
-                    : selected.filter((value) => value !== option.value);
+                  const others = asList(heldValue(props)).filter((value) => value !== option.value);
+                  const next = checked ? [...others, option.value] : others;
                   props.onDataChange?.(next.length ? next : undefined);
                 }}
               />
@@ -523,7 +530,7 @@ export const tagsBrick = createBrick({
   category: 'Inputs',
   defaultConfigs: { label: 'Tags' },
   render: (props) => {
-    const tags = Array.isArray(props.data) ? (props.data as string[]) : [];
+    const tags = asList(props.data);
 
     return field(
       props,
@@ -537,7 +544,7 @@ export const tagsBrick = createBrick({
               class="fk-tags__remove"
               {...lock(props, false)}
               onClick={() => {
-                const next = tags.filter((value) => value !== tag);
+                const next = asList(heldValue(props)).filter((value) => value !== tag);
                 props.onDataChange?.(next.length ? next : undefined);
               }}
             >
@@ -556,9 +563,10 @@ export const tagsBrick = createBrick({
 
             const input = event.target as HTMLInputElement;
             const value = input.value.trim();
-            if (!value || tags.includes(value)) return;
+            const held = asList(heldValue(props));
+            if (!value || held.includes(value)) return;
 
-            props.onDataChange?.([...tags, value]);
+            props.onDataChange?.([...held, value]);
             input.value = '';
           }}
         />
@@ -701,7 +709,7 @@ export const geoAddressBrick = createBrick({
             disabled={props.editable === true || props.disabled === true}
             onGeoChange={(event: CustomEvent<unknown>) => {
               event.stopPropagation();
-              props.onDataChange?.({ ...value, geometry: (event.detail ?? null) as AddressValue['geometry'] });
+              props.onDataChange?.({ ...(heldValue(props) as AddressValue | undefined), geometry: (event.detail ?? null) as AddressValue['geometry'] });
             }}
           ></fk-geo-map>
         ) : null}
@@ -937,6 +945,7 @@ export const moneyBrick = createBrick({
   defaultConfigs: { label: 'Amount', currencies: 'XOF, EUR, USD', currency: 'XOF', placeholder: '' },
   render: (props) => {
     const value = (props.data ?? undefined) as MoneyValue | undefined;
+    const held = () => (heldValue(props) ?? undefined) as MoneyValue | undefined;
     const currencies = currenciesOf(props);
     const fallback = typeof props.configs?.currency === 'string' && props.configs.currency ? props.configs.currency.toUpperCase() : currencies[0];
     const currency = value?.currency ?? fallback;
@@ -960,7 +969,7 @@ export const moneyBrick = createBrick({
           value={value?.amount ?? ''}
           placeholder={props.configs?.placeholder as string}
           {...lock(props, true)}
-          onInput={(event) => emit((event.target as HTMLInputElement).value, currency)}
+          onInput={(event) => emit((event.target as HTMLInputElement).value, held()?.currency ?? fallback)}
         />
         <select
           class="fk-field__input fk-money__currency"
@@ -968,7 +977,8 @@ export const moneyBrick = createBrick({
           {...lock(props, false)}
           onChange={(event) => {
             const next = (event.target as HTMLSelectElement).value;
-            if (value) props.onDataChange?.({ ...value, currency: next });
+            const current = held();
+            if (current) props.onDataChange?.({ ...current, currency: next });
           }}
         >
           {[...new Set([currency, ...currencies])].map((code) => (
@@ -1064,6 +1074,7 @@ export const documentBrick = createBrick({
       'Document',
       <fk-document-reader
         value={(props.data ?? undefined) as never}
+        currentValue={props.currentData}
         accept={typeof props.configs?.accept === 'string' && props.configs.accept ? props.configs.accept : 'image/*,.pdf'}
         capture={props.configs?.capture !== false}
         readUrl={typeof props.configs?.readUrl === 'string' && props.configs.readUrl ? props.configs.readUrl : undefined}
@@ -1101,7 +1112,10 @@ export const measureBrick = createBrick({
     const units = measureUnits(family, props.configs?.units);
     const value = props.data as MeasureStored | undefined;
     const fallback = typeof props.configs?.unit === 'string' && units.some((u) => u.id === props.configs?.unit) ? (props.configs.unit as string) : units[0].id;
-    const unit = value?.unit && units.some((u) => u.id === value.unit) ? value.unit : fallback;
+    const held = () => heldValue(props) as MeasureStored | undefined;
+    const unitOf = (stored?: MeasureStored) =>
+      stored?.unit && units.some((u) => u.id === stored.unit) ? stored.unit : fallback;
+    const unit = unitOf(value);
     const emit = (raw: string, nextUnit: string) => {
       if (raw.trim() === '') return props.onDataChange?.(undefined);
       const number = Number(raw);
@@ -1122,7 +1136,7 @@ export const measureBrick = createBrick({
           value={value?.value ?? ''}
           placeholder={props.configs?.placeholder as string}
           {...lock(props, true)}
-          onInput={(event) => emit((event.target as HTMLInputElement).value, unit)}
+          onInput={(event) => emit((event.target as HTMLInputElement).value, unitOf(held()))}
         />
         <select
           class="fk-field__input fk-money__currency fk-measure__unit"
@@ -1130,7 +1144,8 @@ export const measureBrick = createBrick({
           {...lock(props, false)}
           onChange={(event) => {
             const next = (event.target as HTMLSelectElement).value;
-            if (value) props.onDataChange?.(measureValue(family, value.value, next));
+            const current = held();
+            if (current) props.onDataChange?.(measureValue(family, current.value, next));
           }}
         >
           {units.map((item) => (
@@ -1218,7 +1233,7 @@ export const dateRangeBrick = createBrick({
   render: (props) => {
     const value = (props.data ?? {}) as DateRangeValue;
     const update = (patch: DateRangeValue) => {
-      const next = { ...value, ...patch };
+      const next = { ...(heldValue(props) as DateRangeValue | undefined), ...patch };
       if (!next.from && !next.to) return props.onDataChange?.(undefined);
       props.onDataChange?.(next);
     };
@@ -1343,7 +1358,10 @@ export const addressBrick = createBrick({
               {...lock(props, true)}
               onInput={(event) => {
                 const raw = (event.target as HTMLInputElement).value;
-                const next = { ...value, [part.key]: raw || undefined };
+                const next = {
+                  ...(heldValue(props) as Record<string, unknown> | undefined),
+                  [part.key]: raw || undefined,
+                };
                 const cleaned = Object.fromEntries(
                   Object.entries(next).filter(([, entry]) => entry !== undefined)
                 );
@@ -1372,6 +1390,7 @@ export const fileBrick = createBrick({
       'File',
       <fk-file-input
         value={props.data as never}
+        currentValue={props.currentData}
         accept={props.configs?.accept as string}
         uploadUrl={props.configs?.uploadUrl as string}
         multiple={props.configs?.multiple === true}
@@ -1408,6 +1427,7 @@ export const dataGridBrick = createBrick({
         <fk-data-grid
           spec={props.brickSpec}
           value={props.data}
+          currentValue={props.currentData}
           dataMap={props.dataMap}
           disabled={props.disabled === true || props.readOnly === true}
           readOnly={props.readOnly === true}

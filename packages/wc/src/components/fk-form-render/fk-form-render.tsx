@@ -333,6 +333,8 @@ export class FkFormRender {
     return false;
   }
 
+  private readData = () => this.currentData;
+
   private utils: Utils = {
     validateForm: () => ({
       isValid: this.runValidation().valid,
@@ -357,6 +359,7 @@ export class FkFormRender {
           brickSpec={this.effectiveSpec()}
           rootSpec={this.effectiveSpec()}
           data={this.currentData}
+          readData={this.readData}
           dataMap={this.dataMap()}
           errors={this.visibleErrors()}
           annotations={this.annotations}
