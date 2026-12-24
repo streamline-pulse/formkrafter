@@ -14,6 +14,8 @@ import { FieldReviewContext } from './review-context.js'
 export interface RenderBrickOptions {
   spec: BrickSpec
   scope: Record<string, unknown>
+  /** Reads the data its owner (the form, or a grid row) holds now, ahead of `scope` until the next render. */
+  readScope?: () => Record<string, unknown> | undefined
   context?: Record<string, unknown>
   errors: Record<string, string>
   locale?: string
@@ -51,6 +53,7 @@ export function renderBrick(options: RenderBrickOptions): ReactNode {
     configs: resolveLocalizedRecord(spec.configs, locale) ?? {},
     locale,
     data: getBrickData(spec, scope),
+    currentData: () => getBrickData(spec, options.readScope ? options.readScope() : scope),
     dataMap,
     validations: spec.validations,
     error: key ? errors[key] : undefined,

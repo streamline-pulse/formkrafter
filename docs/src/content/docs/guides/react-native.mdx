@@ -150,7 +150,8 @@ where the web's canvas produces PNG.
 ## Custom bricks and UI kits
 
 The registry is the extension point. A brick receives `data`, `error`,
-`disabled`, resolved `configs`, `onDataChange` and, during a review,
+`disabled`, resolved `configs`, `onDataChange`, `currentData()` (the value the
+form holds now, to start from when a value is made of several parts) and, during a review,
 `annotation`, `note` and `review`, and renders whatever it wants — gluestack, NativeBase, Tamagui or your own components:
 
 ```tsx

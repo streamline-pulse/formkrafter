@@ -1,6 +1,6 @@
 import { Text, TextInput, View } from 'react-native'
 import { fkT } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldValue } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -37,7 +37,7 @@ function AddressControl(props: NativeBrickProps) {
               editable={!props.disabled}
               accessibilityLabel={part.label()}
               onChangeText={(text) =>
-                props.onDataChange({ ...value, [part.key]: text })
+                props.onDataChange({ ...(heldValue(props) as object | undefined), [part.key]: text })
               }
               style={{
                 borderWidth: 1,

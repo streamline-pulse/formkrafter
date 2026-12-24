@@ -17,7 +17,7 @@ import {
   services,
 } from '@streamline-pulse/formkrafter-core'
 import type { SelectOption } from '@streamline-pulse/formkrafter-core'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -242,11 +242,8 @@ function SelectControl(props: Props) {
                           props.onDataChange(item.value)
                           return close()
                         }
-                        props.onDataChange(
-                          active
-                            ? values.filter((value) => value !== item.value)
-                            : [...values, item.value],
-                        )
+                        const others = heldList(props).filter((value) => value !== item.value)
+                        props.onDataChange(active ? others : [...others, item.value])
                       }}
                       style={{
                         flexDirection: 'row',

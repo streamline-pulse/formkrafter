@@ -72,6 +72,8 @@ export class FkGeoMap {
   @Prop() layerNameProperty = 'name';
   /** Layer mode: codes of the selected zones. */
   @Prop() selected: string[] = [];
+  /** Layer mode: reads the codes the form holds now, ahead of `selected` until the next render. */
+  @Prop() currentSelected?: () => string[];
   @Prop() multiple = false;
 
   @Event() geoChange!: EventEmitter<GeoGeometry | undefined>;
@@ -352,11 +354,12 @@ export class FkGeoMap {
   }
 
   private toggleZone(zone: GeoZone) {
-    const picked = this.selected.includes(zone.code);
+    const selected = this.currentSelected ? this.currentSelected() : this.selected;
+    const picked = selected.includes(zone.code);
     const codes = this.multiple
       ? picked
-        ? this.selected.filter((code) => code !== zone.code)
-        : [...this.selected, zone.code]
+        ? selected.filter((code) => code !== zone.code)
+        : [...selected, zone.code]
       : picked
         ? []
         : [zone.code];

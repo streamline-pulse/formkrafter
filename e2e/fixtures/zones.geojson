@@ -1,0 +1,8 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "properties": { "code": "north", "name": "North" }, "geometry": { "type": "Polygon", "coordinates": [[[1, 8], [2, 8], [2, 9], [1, 9], [1, 8]]] } },
+    { "type": "Feature", "properties": { "code": "centre", "name": "Centre" }, "geometry": { "type": "Polygon", "coordinates": [[[1, 7], [2, 7], [2, 8], [1, 8], [1, 7]]] } },
+    { "type": "Feature", "properties": { "code": "south", "name": "South" }, "geometry": { "type": "Polygon", "coordinates": [[[1, 6], [2, 6], [2, 7], [1, 7], [1, 6]]] } }
+  ]
+}

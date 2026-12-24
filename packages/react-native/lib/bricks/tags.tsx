@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
-import { createNativeBrick } from '../registry.js'
+import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
@@ -13,8 +13,9 @@ function TagsControl(props: NativeBrickProps) {
   const commit = () => {
     const value = draft.trim()
     setDraft('')
-    if (!value || tags.includes(value)) return
-    props.onDataChange([...tags, value])
+    const held = heldList(props)
+    if (!value || held.includes(value)) return
+    props.onDataChange([...held, value])
   }
 
   return (
@@ -53,7 +54,7 @@ function TagsControl(props: NativeBrickProps) {
               accessibilityRole="button"
               accessibilityLabel={`Remove ${tag}`}
               disabled={props.disabled}
-              onPress={() => props.onDataChange(tags.filter((value) => value !== tag))}
+              onPress={() => props.onDataChange(heldList(props).filter((value) => value !== tag))}
             >
               <Text style={{ fontSize: 12, color: theme.colorPrimary }}>✕</Text>
             </Pressable>
