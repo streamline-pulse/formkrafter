@@ -164,7 +164,8 @@ within each row of a data grid. A choice is kept:
 
 - when the form is opened, whatever its list has become;
 - when the list cannot be read, offline for instance. It is compared at the next
-  change, and before the form is validated;
+  change, and before the form is validated (in React Native, await
+  `settleChoices()` of the renderer before `submit()`);
 - when the server does the search (`remote` with `searchParam`): the list on
   screen is only a part of it.
 
