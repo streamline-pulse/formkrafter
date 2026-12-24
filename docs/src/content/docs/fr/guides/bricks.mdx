@@ -167,7 +167,8 @@ dans chaque ligne d'un data grid. Un choix est gardé :
 
 - à l'ouverture du formulaire, quoi que sa liste soit devenue ;
 - quand la liste ne peut pas être lue, hors connexion par exemple. Il est comparé
-  au changement suivant, et avant la validation du formulaire ;
+  au changement suivant, et avant la validation du formulaire (avec React
+  Native, attendez `settleChoices()` du moteur de rendu avant `submit()`) ;
 - quand le serveur fait la recherche (`remote` avec `searchParam`) : la liste à
   l'écran n'en est qu'une partie.
 
