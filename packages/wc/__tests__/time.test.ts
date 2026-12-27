@@ -74,18 +74,17 @@ describe('time bricks', () => {
   });
 
   test('a date range keeps both bounds and flags an inverted one', async () => {
-    const [from, to] = [...el.querySelectorAll('.fk-range input[type="date"]')] as HTMLInputElement[];
-    from.value = '2030-02-10';
-    from.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
-    to.value = '2030-02-01';
-    to.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
+    const [from, to] = [...el.querySelectorAll('.fk-range .fk-date__text')] as HTMLInputElement[];
+    const type = async (input: HTMLInputElement, text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await tick();
+    };
+    await type(from, '2030-02-10');
+    await type(to, '2030-02-01');
     expect(last?.periode).toEqual({ from: '2030-02-10', to: '2030-02-01' });
     expect(from.getAttribute('aria-invalid')).toBe('true');
-    to.value = '2030-02-20';
-    to.dispatchEvent(new Event('input', { bubbles: true }));
-    await tick();
+    await type(to, '2030-02-20');
     expect(last?.periode).toEqual({ from: '2030-02-10', to: '2030-02-20' });
     expect(from.getAttribute('aria-invalid')).not.toBe('true');
   });

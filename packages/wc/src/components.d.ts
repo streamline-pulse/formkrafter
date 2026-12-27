@@ -7,7 +7,7 @@
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressFeature } from "./components/fk-address-search/fk-address-search";
 import { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
-import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
+import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, Validation, ValidationResult } from "@streamline-pulse/formkrafter-core";
 import { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 import { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -18,7 +18,7 @@ import { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input
 import { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export { AddressFeature } from "./components/fk-address-search/fk-address-search";
 export { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
-export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
+export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, Validation, ValidationResult } from "@streamline-pulse/formkrafter-core";
 export { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 export { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -143,7 +143,7 @@ export namespace Components {
          */
         "currentValue"?: () => unknown;
         /**
-          * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
+          * Data map of the enclosing form: the rules and the checks of a row read its answers too.
          */
         "dataMap"?: Record<string, unknown>;
         /**
@@ -169,6 +169,44 @@ export namespace Components {
         "utils": Utils;
         "validateRows": () => Promise<ValidationResult>;
         "value"?: unknown;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface FkDateInput {
+        "accessibleLabel"?: string;
+        /**
+          * The answers its limits follow.
+         */
+        "dataMap"?: Record<string, unknown>;
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        /**
+          * @default 'date'
+         */
+        "kind": 'date' | 'datetime';
+        "locale"?: string;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        /**
+          * The checks of the field: its limits and its closed days.
+         */
+        "validations"?: Validation[];
+        "value"?: string;
     }
     /**
      * Picks a document (file or camera on mobile), sends it to the host's
@@ -630,6 +668,10 @@ export interface FkDataGridCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkDataGridElement;
 }
+export interface FkDateInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkDateInputElement;
+}
 export interface FkDocumentReaderCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkDocumentReaderElement;
@@ -834,6 +876,27 @@ declare global {
     var HTMLFkDataGridElement: {
         prototype: HTMLFkDataGridElement;
         new (): HTMLFkDataGridElement;
+    };
+    interface HTMLFkDateInputElementEventMap {
+        "dateValueChange": string | undefined;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface HTMLFkDateInputElement extends Components.FkDateInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkDateInputElementEventMap>(type: K, listener: (this: HTMLFkDateInputElement, ev: FkDateInputCustomEvent<HTMLFkDateInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkDateInputElementEventMap>(type: K, listener: (this: HTMLFkDateInputElement, ev: FkDateInputCustomEvent<HTMLFkDateInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkDateInputElement: {
+        prototype: HTMLFkDateInputElement;
+        new (): HTMLFkDateInputElement;
     };
     interface HTMLFkDocumentReaderElementEventMap {
         "documentChange": DocumentValue | undefined;
@@ -1206,6 +1269,7 @@ declare global {
         "fk-brick-render": HTMLFkBrickRenderElement;
         "fk-code-editor": HTMLFkCodeEditorElement;
         "fk-data-grid": HTMLFkDataGridElement;
+        "fk-date-input": HTMLFkDateInputElement;
         "fk-document-reader": HTMLFkDocumentReaderElement;
         "fk-drop-area": HTMLFkDropAreaElement;
         "fk-empty-form": HTMLFkEmptyFormElement;
@@ -1364,7 +1428,7 @@ declare namespace LocalJSX {
          */
         "currentValue"?: () => unknown;
         /**
-          * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
+          * Data map of the enclosing form: the rules and the checks of a row read its answers too.
          */
         "dataMap"?: Record<string, unknown>;
         /**
@@ -1387,6 +1451,45 @@ declare namespace LocalJSX {
         "spec": BrickSpec;
         "utils": Utils;
         "value"?: unknown;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface FkDateInput {
+        "accessibleLabel"?: string;
+        /**
+          * The answers its limits follow.
+         */
+        "dataMap"?: Record<string, unknown>;
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        /**
+          * @default 'date'
+         */
+        "kind"?: 'date' | 'datetime';
+        "locale"?: string;
+        "onDateValueChange"?: (event: FkDateInputCustomEvent<string | undefined>) => void;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        /**
+          * The checks of the field: its limits and its closed days.
+         */
+        "validations"?: Validation[];
+        "value"?: string;
     }
     /**
      * Picks a document (file or camera on mobile), sends it to the host's
@@ -1894,6 +1997,17 @@ declare namespace LocalJSX {
         "locale": string;
         "reviewable": boolean;
     }
+    interface FkDateInputAttributes {
+        "kind": 'date' | 'datetime';
+        "value": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
+        "locale": string;
+        "placeholder": string;
+        "accessibleLabel": string;
+    }
     interface FkDocumentReaderAttributes {
         "accept": string;
         "capture": boolean;
@@ -2016,6 +2130,7 @@ declare namespace LocalJSX {
         "fk-brick-render": Omit<FkBrickRender, keyof FkBrickRenderAttributes> & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes]?: FkBrickRender[K] } & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes as `attr:${K}`]?: FkBrickRenderAttributes[K] } & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes as `prop:${K}`]?: FkBrickRender[K] };
         "fk-code-editor": Omit<FkCodeEditor, keyof FkCodeEditorAttributes> & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes]?: FkCodeEditor[K] } & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes as `attr:${K}`]?: FkCodeEditorAttributes[K] } & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes as `prop:${K}`]?: FkCodeEditor[K] };
         "fk-data-grid": Omit<FkDataGrid, keyof FkDataGridAttributes> & { [K in keyof FkDataGrid & keyof FkDataGridAttributes]?: FkDataGrid[K] } & { [K in keyof FkDataGrid & keyof FkDataGridAttributes as `attr:${K}`]?: FkDataGridAttributes[K] } & { [K in keyof FkDataGrid & keyof FkDataGridAttributes as `prop:${K}`]?: FkDataGrid[K] };
+        "fk-date-input": Omit<FkDateInput, keyof FkDateInputAttributes> & { [K in keyof FkDateInput & keyof FkDateInputAttributes]?: FkDateInput[K] } & { [K in keyof FkDateInput & keyof FkDateInputAttributes as `attr:${K}`]?: FkDateInputAttributes[K] } & { [K in keyof FkDateInput & keyof FkDateInputAttributes as `prop:${K}`]?: FkDateInput[K] };
         "fk-document-reader": Omit<FkDocumentReader, keyof FkDocumentReaderAttributes> & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes]?: FkDocumentReader[K] } & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes as `attr:${K}`]?: FkDocumentReaderAttributes[K] } & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes as `prop:${K}`]?: FkDocumentReader[K] };
         "fk-drop-area": Omit<FkDropArea, keyof FkDropAreaAttributes> & { [K in keyof FkDropArea & keyof FkDropAreaAttributes]?: FkDropArea[K] } & { [K in keyof FkDropArea & keyof FkDropAreaAttributes as `attr:${K}`]?: FkDropAreaAttributes[K] } & { [K in keyof FkDropArea & keyof FkDropAreaAttributes as `prop:${K}`]?: FkDropArea[K] } & OneOf<"path", FkDropArea["path"], FkDropAreaAttributes["path"]>;
         "fk-empty-form": FkEmptyForm;
@@ -2055,6 +2170,11 @@ declare module "@stencil/core" {
             "fk-brick-render": LocalJSX.IntrinsicElements["fk-brick-render"] & JSXBase.HTMLAttributes<HTMLFkBrickRenderElement>;
             "fk-code-editor": LocalJSX.IntrinsicElements["fk-code-editor"] & JSXBase.HTMLAttributes<HTMLFkCodeEditorElement>;
             "fk-data-grid": LocalJSX.IntrinsicElements["fk-data-grid"] & JSXBase.HTMLAttributes<HTMLFkDataGridElement>;
+            /**
+             * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+             * checks of the field refuse and says why; it works with the keyboard and by touch.
+             */
+            "fk-date-input": LocalJSX.IntrinsicElements["fk-date-input"] & JSXBase.HTMLAttributes<HTMLFkDateInputElement>;
             /**
              * Picks a document (file or camera on mobile), sends it to the host's
              * document reader, then shows the text and the requested fields, which the

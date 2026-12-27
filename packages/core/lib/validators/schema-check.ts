@@ -2,6 +2,8 @@ import { fullFormats } from "ajv-formats/dist/formats.js";
 import { checkIdentity } from "../utils/identity.js";
 import { parseMrz } from "../utils/mrz.js";
 import { PLATE_FORMATS, REGISTRY_FORMATS, checkCompanyRegistry, checkPlate } from "../utils/registries.js";
+import { parseMoment } from "../utils/moments.js";
+import { checkFailure, checkProblem, type CheckContext, type SchemaCheck } from "./checks.js";
 import { linearRegExp, type LinearRegExp } from "./linear-regexp.js";
 
 /**
@@ -14,6 +16,7 @@ import { linearRegExp, type LinearRegExp } from "./linear-regexp.js";
 type PropertySchema = Record<string, unknown> & {
     type?: string | string[];
     nullable?: boolean;
+    checks?: SchemaCheck[];
     errorMessage?: Record<string, string | undefined>;
 };
 
@@ -31,6 +34,9 @@ const IDENTITY_FORMATS = ["fr-nir", "bj-npi", "fr-siren", "fr-siret", "bj-ifu", 
 const FORMATS: Record<string, (value: string) => boolean> = {
     email: (value) => email.test(value),
     uri,
+    date: (value) => parseMoment(value)?.kind === "date",
+    datetime: (value) => parseMoment(value)?.kind === "datetime",
+    time: (value) => parseMoment(value)?.kind === "time",
     ...Object.fromEntries(IDENTITY_FORMATS.map((f) => [`identity-${f}`, (value: string) => checkIdentity(f, value)])),
     ...Object.fromEntries(PLATE_FORMATS.map(({ id }) => [`plate-${id}`, (value: string) => checkPlate(id, value)])),
     ...Object.fromEntries(REGISTRY_FORMATS.map(({ id }) => [`registry-${id}`, (value: string) => checkCompanyRegistry(id, value)])),
@@ -71,10 +77,14 @@ function metaErrors(key: string, property: PropertySchema): string[] {
             errors.push(`${at} must be number`);
         }
     }
+    for (const [index, check] of (property.checks ?? []).entries()) {
+        const problem = checkProblem(check);
+        if (problem) errors.push(`data/properties/${pointer(key)}/checks/${index} (${check.validator}) ${problem}`);
+    }
     return errors;
 }
 
-export type CompiledSchema = (data: unknown) => Record<string, string>;
+export type CompiledSchema = (data: unknown, context?: CheckContext) => Record<string, string>;
 
 /** Reads the schema once; throws, with Ajv's message, on what Ajv refused to compile. */
 export function compileSchema(schema: FormSchema): CompiledSchema {
@@ -110,6 +120,10 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
             if (typeof property.minItems === "number" && value.length < property.minItems) out.add("minItems");
             if (typeof property.maxItems === "number" && value.length > property.maxItems) out.add("maxItems");
         }
+        if (property.rangeDates === true && isObject(value)) {
+            const ends = [value.from, value.to].filter(Boolean);
+            if (ends.some((end) => parseMoment(end)?.kind !== "date")) out.add("rangeDates");
+        }
         if (property.dateRange === true && isObject(value)) {
             const { from, to } = value as { from?: string; to?: string };
             if (from && to && !(from <= to)) out.add("dateRange");
@@ -124,14 +138,18 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
     const required = schema.required ?? [];
     const requiredMessages = schema.errorMessage?.required ?? {};
 
-    return (data) => {
+    // A period with one end is a period not given yet.
+    const isMissing = (key: string, value: unknown): boolean =>
+        value === undefined ||
+        (schema.properties[key]?.dateRange === true && isObject(value) && !(value.from && value.to));
+
+    return (data, context = {}) => {
         const errors: Record<string, string> = {};
         if (!isObject(data)) return errors;
         for (const [key, property] of entries) {
             const value = data[key];
             if (value === undefined) continue;
             const failed = failing(property, value);
-            if (failed.size === 0) continue;
             // ajv-errors reports in the order of `errorMessage`; an empty message says nothing.
             for (const [keyword, message] of Object.entries(property.errorMessage ?? {})) {
                 if (failed.has(keyword) && message) {
@@ -139,10 +157,17 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
                     break;
                 }
             }
+            for (const check of failed.size === 0 ? (property.checks ?? []) : []) {
+                const message = checkFailure(check, value, context);
+                if (message) {
+                    errors[key] = message;
+                    break;
+                }
+            }
         }
         for (const key of required) {
             const message = requiredMessages[key];
-            if (data[key] === undefined && !(key in errors) && message) errors[key] = message;
+            if (isMissing(key, data[key]) && !(key in errors) && message) errors[key] = message;
         }
         return errors;
     };

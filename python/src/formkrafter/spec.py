@@ -6,6 +6,7 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from formkrafter._js import to_number
+from formkrafter.checks import schema_check
 from formkrafter.messages import default_validation_message
 
 BrickSpec = Mapping[str, Any]
@@ -83,6 +84,23 @@ def default_form_data(spec: Any) -> dict[str, Any]:
 
 _MISSING = object()
 
+# The bricks whose value is a date or an hour, with the format it must have
+_MOMENT_BRICKS = {"date": "date", "datetime": "datetime", "time": "time"}
+
+
+def row_scope(collection: BrickSpec, outer: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+    """What the rules and the checks of a collection's row read: the row, then the answers around it.
+
+    A field of the row hides the outer answer of the same key, even while it is empty (`rowScope`).
+    """
+    own = {
+        configs_of(brick).get("key")
+        for child in collection.get("children") or []
+        for brick in iterate_schema_bricks(child)
+    }
+    return {**{key: value for key, value in outer.items() if key not in own}, **row}
+
+
 # validator -> JSON Schema keyword, for those that take a number
 _NUMERIC = {
     "minLength": "minLength",
@@ -130,6 +148,7 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
 
         prop: dict[str, Any] = {"type": data_type, "nullable": is_required is None}
         messages: dict[str, str] = {"type": default_validation_message("type", locale)}
+        checks: list[dict[str, Any]] = []
 
         for validation in validations:
             validator, value = validation.get("validator"), validation.get("value")
@@ -147,6 +166,8 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             elif validator == "url":
                 prop["format"] = "uri"
                 messages["format"] = message
+            elif check := schema_check(validation, message_of(validation.get("message")), locale):
+                checks.append(check)
 
         # Identity bricks: the rule comes from the brick, not from a validation to tick.
         brick_id = brick.get("id")
@@ -157,7 +178,13 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         if brick_id in ("national-id", "tax-id") and isinstance(id_format, str) and id_format:
             prop["format"] = f"identity-{id_format}"
             messages["format"] = default_validation_message("identity", locale)
+        moment = _MOMENT_BRICKS.get(str(brick_id))
+        if moment and data_type == "string":
+            prop["format"] = moment
+            messages["format"] = default_validation_message(moment, locale)
         if brick_id == "date-range":
+            prop["rangeDates"] = True
+            messages["rangeDates"] = default_validation_message("date", locale)
             prop["dateRange"] = True
             messages["dateRange"] = default_validation_message("dateRange", locale)
         if brick_id == "vehicle-plate":
@@ -171,6 +198,9 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         if brick_id == "mrz":
             prop["mrzValid"] = True
             messages["mrzValid"] = default_validation_message("mrz", locale)
+
+        if checks:
+            prop["checks"] = checks
 
         prop["errorMessage"] = messages
         properties[key] = prop

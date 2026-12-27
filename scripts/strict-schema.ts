@@ -16,7 +16,7 @@ type Schema = Record<string, unknown>;
 
 const TARGET = "packages/core/schema/form-spec.strict.schema.json";
 
-const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "email", "url"];
+const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "email", "url", "earliest", "latest", "closedWeekdays", "closedDates"];
 
 // JsonLogic, the part forms need. Every operator takes an array of arguments.
 const OPERATORS: Record<string, string> = {
@@ -103,9 +103,35 @@ export function buildStrictSchema(): Schema {
   defs.option = object({ label: { type: "string" }, value: { type: "string" } });
   defs.validation = object({
     validator: { type: "string", enum: VALIDATORS },
-    value: { type: ["number", "string", "null"], description: "A number for min/max and the lengths, a regular expression for pattern, null otherwise." },
+    value: {
+      anyOf: [
+        { type: "number", description: "For min, max, the lengths and the item counts." },
+        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM." },
+        { $ref: "#/$defs/momentBound" },
+        { type: "array", description: "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.", items: { type: "integer" } },
+        {
+          type: "array",
+          description: "For closedDates: a date (YYYY-MM-DD), a day of every year (MM-DD), or a period.",
+          items: { anyOf: [{ type: "string" }, object({ from: { type: "string" }, to: { type: "string" } })] },
+        },
+        { type: "null", description: "For required, email and url." },
+      ],
+    },
     message: { type: ["string", "null"], description: "Replaces the built-in message." },
   });
+  const gap = (unit: string): Schema => ({ type: ["integer", "null"], description: `${unit} added; negative to go back.` });
+  defs.momentBound = object(
+    {
+      base: { type: "string", enum: ["today", "now", "field"] },
+      field: { type: ["string", "null"], description: "With base field: the key of the date the limit follows." },
+      years: gap("Years"),
+      months: gap("Months"),
+      days: gap("Days"),
+      hours: gap("Hours"),
+      minutes: gap("Minutes"),
+    },
+    "For earliest and latest: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
+  );
   defs.logic = {
     anyOf: [
       object({ var: { type: "string", description: "The key of a field: its answer." } }),

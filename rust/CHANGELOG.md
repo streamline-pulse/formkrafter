@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Dates: `date`, `datetime`, `time` and `date-range` values must be real ones, and `earliest`, `latest`,
+  `closedWeekdays` and `closedDates` are checked. `validate_form_data_with` takes
+  `ValidateOptions`, whose `now` is what the limits that follow today read.
+- The rules and the checks of a collection's row read the answers around it, as the renderers do (`row_scope`).
+
 ## 0.1.2
 
 Follows `@streamline-pulse/formkrafter-core` 0.42.0.

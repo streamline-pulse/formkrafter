@@ -29,6 +29,7 @@ from formkrafter.spec import (
     iterate_bricks,
     iterate_schema_bricks,
     resolve_localized_text,
+    row_scope,
 )
 from formkrafter.validate import (
     ErrorDetail,
@@ -82,6 +83,7 @@ __all__ = [
     "parse_mrz",
     "register_validation_messages",
     "resolve_localized_text",
+    "row_scope",
     "validate_form_data",
     "validation_warnings",
 ]

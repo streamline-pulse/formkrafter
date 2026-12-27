@@ -1,6 +1,6 @@
 import { Component, Element, Event, Listen, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { ChoiceKeeper, iterateSchemaBricks, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
+import { ChoiceKeeper, iterateSchemaBricks, rowScope, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
   FieldAnnotations,
@@ -31,7 +31,7 @@ export class FkDataGrid {
   @Prop() notes?: FieldAnnotations;
   @Prop() reviewable = false;
   @Prop() editableKeys?: string[];
-  /** Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells. */
+  /** Data map of the enclosing form: the rules and the checks of a row read its answers too. */
   @Prop() dataMap?: Record<string, unknown>;
 
   @Event() gridValueChange!: EventEmitter<
@@ -144,7 +144,7 @@ export class FkDataGrid {
       )
     );
 
-    return validateBrickSpecDataDetailed(this.rowSpec(), present, this.locale)
+    return validateBrickSpecDataDetailed(this.rowSpec(), present, this.locale, this.scopeOf(present))
       .errors;
   }
 
@@ -183,8 +183,8 @@ export class FkDataGrid {
       this.rows().map((row, i) => (i === index ? after : row))
     );
     this.choices.changed(
-      { ...this.contextMap(), ...before },
-      { ...this.contextMap(), ...after },
+      this.scopeOf(before),
+      this.scopeOf(after),
       String(id)
     );
   }
@@ -193,7 +193,7 @@ export class FkDataGrid {
     bricks: () => iterateSchemaBricks(this.rowSpec()),
     scope: (id) => {
       const row = this.rows()[this.ids.indexOf(Number(id))];
-      return row && { ...this.contextMap(), ...row };
+      return row && this.scopeOf(row);
     },
     write: (patch, id) => this.writeRow(Number(id), patch),
   });
@@ -272,8 +272,8 @@ export class FkDataGrid {
     next?.focus();
   }
 
-  private contextMap(): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(this.dataMap ?? {}).filter(([key]) => key.startsWith('_')));
+  private scopeOf(row: Record<string, unknown>): Record<string, unknown> {
+    return rowScope(this.spec, this.dataMap, row);
   }
 
   render() {
@@ -296,7 +296,7 @@ export class FkDataGrid {
                   brickSpec={child}
                   data={row}
                   readData={this.rowReader(id)}
-                  dataMap={{ ...this.contextMap(), ...row }}
+                  dataMap={this.scopeOf(row)}
                   errors={this.visibleRowErrors(id, row)}
                   annotations={this.rowScoped(this.annotations, index)}
                   notes={this.rowScoped(this.notes, index)}

@@ -10,9 +10,11 @@ use std::fmt;
 use regex::Regex;
 use serde_json::{Map, Value};
 
+use crate::checks::{check_failure, check_problem, CheckContext};
 use crate::identity::{self, parse_mrz};
 use crate::js::{self, Js};
 use crate::lint::validation_warnings;
+use crate::moments::{self, Moment, MomentKind};
 use crate::rules::{self, JavaScriptMode, RuleError};
 use crate::spec::{self, as_spec, build_validation_schema, configs_of};
 
@@ -158,8 +160,17 @@ fn format_check(format: &str) -> Option<FormatCheck> {
         "uri" => Some(Box::new(|value: &str| {
             js::check_format("uri", value).unwrap_or(false)
         })),
+        "date" => Some(Box::new(|value: &str| is_moment(value, MomentKind::Date))),
+        "datetime" => Some(Box::new(|value: &str| {
+            is_moment(value, MomentKind::DateTime)
+        })),
+        "time" => Some(Box::new(|value: &str| is_moment(value, MomentKind::Time))),
         _ => None,
     }
+}
+
+fn is_moment(value: &str, kind: MomentKind) -> bool {
+    Moment::parse(value).is_some_and(|moment| moment.kind == kind)
 }
 
 fn is_number(value: &Js) -> bool {
@@ -251,6 +262,17 @@ fn failing_keywords(prop: &Map<String, Value>, value: &Js, compiled: &Compiled) 
             }
         }
     }
+    if prop.get("rangeDates") == Some(&Value::Bool(true)) {
+        if let Js::Obj(_) = value {
+            let malformed = |end: &Js| {
+                js::js_truthy(end)
+                    && moments::parse_js(end).is_none_or(|m| m.kind != MomentKind::Date)
+            };
+            if malformed(value.get("from")) || malformed(value.get("to")) {
+                failing.push("rangeDates".to_string());
+            }
+        }
+    }
     if prop.get("dateRange") == Some(&Value::Bool(true)) {
         if let Js::Obj(_) = value {
             let start = value.get("from");
@@ -332,6 +354,14 @@ fn compile_schema(schema: &Map<String, Value>) -> Result<Compiled, String> {
                 }
             }
         }
+        for (index, check) in checks_of(prop).enumerate() {
+            if let Some(problem) = check_problem(check) {
+                let validator = check.get("validator").and_then(Value::as_str).unwrap_or("");
+                return Err(format!(
+                    "schema is invalid: data/properties/{key}/checks/{index} ({validator}) {problem}"
+                ));
+            }
+        }
         if let Some(Value::String(pattern)) = prop.get("pattern") {
             if !patterns.contains_key(pattern) {
                 match js::compile_pattern(pattern) {
@@ -348,6 +378,26 @@ fn compile_schema(schema: &Map<String, Value>) -> Result<Compiled, String> {
     Ok(Compiled { patterns })
 }
 
+fn checks_of(prop: &Map<String, Value>) -> impl Iterator<Item = &Map<String, Value>> {
+    prop.get("checks")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object)
+}
+
+fn is_missing(prop: Option<&Value>, value: Option<&Js>) -> bool {
+    match value {
+        None => true,
+        // A period with one end is a period not given yet.
+        Some(period @ Js::Obj(_)) => {
+            prop.and_then(|p| p.get("dateRange")) == Some(&Value::Bool(true))
+                && !(js::js_truthy(period.get("from")) && js::js_truthy(period.get("to")))
+        }
+        Some(_) => false,
+    }
+}
+
 fn validator_of(keyword: &str) -> &str {
     match keyword {
         "type" => "type",
@@ -360,6 +410,7 @@ fn validator_of(keyword: &str) -> &str {
         "maxItems" => "maxItems",
         "dateRange" => "dateRange",
         "mrzValid" => "mrz",
+        "rangeDates" => "date",
         _ => keyword,
     }
 }
@@ -378,6 +429,13 @@ fn detail(keyword: &str, prop: &Map<String, Value>, message: &str) -> ErrorDetai
             "uri" => {
                 return ErrorDetail {
                     validator: "url".to_string(),
+                    message: message.to_string(),
+                    value: Value::Null,
+                }
+            }
+            "date" | "datetime" | "time" => {
+                return ErrorDetail {
+                    validator: name.to_string(),
                     message: message.to_string(),
                     value: Value::Null,
                 }
@@ -406,7 +464,7 @@ fn detail(keyword: &str, prop: &Map<String, Value>, message: &str) -> ErrorDetai
             value: prop.get("type").cloned().unwrap_or(Value::Null),
         };
     }
-    if keyword == "dateRange" || keyword == "mrzValid" {
+    if matches!(keyword, "dateRange" | "rangeDates" | "mrzValid") {
         return ErrorDetail {
             validator: validator_of(keyword).to_string(),
             message: message.to_string(),
@@ -575,7 +633,7 @@ fn validate_level(
     spec: &Map<String, Value>,
     data: &[(String, Js)],
     locale: Option<&str>,
-    scope: &Js,
+    context: &CheckContext,
 ) -> Result<Details, ValidateError> {
     let (schema, compiled) = match compiled_level(spec, locale)? {
         Some(level) => level,
@@ -613,6 +671,24 @@ fn validate_level(
                 }
             }
         }
+        if !failing.is_empty() {
+            continue;
+        }
+        for check in checks_of(prop) {
+            let failure = check_failure(check, value, context).filter(|text| !text.is_empty());
+            if let Some(message) = failure {
+                let validator = check.get("validator").and_then(Value::as_str).unwrap_or("");
+                details.push((
+                    key.clone(),
+                    ErrorDetail {
+                        validator: validator.to_string(),
+                        message,
+                        value: check.get("value").cloned().unwrap_or(Value::Null),
+                    },
+                ));
+                break;
+            }
+        }
     }
     let required: Vec<&str> = match schema.get("required") {
         Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).collect(),
@@ -627,7 +703,8 @@ fn validate_level(
         let message = required_messages
             .and_then(|m| m.get(key))
             .and_then(Value::as_str);
-        if !data.iter().any(|(k, _)| k == key)
+        let value = data.iter().find(|(k, _)| k == key).map(|(_, v)| v);
+        if is_missing(properties.get(key), value)
             && !details.iter().any(|(k, _)| k == key)
             && message.is_some_and(|m| !m.is_empty())
         {
@@ -642,7 +719,11 @@ fn validate_level(
         }
     }
     // a field the rules hide is not checked (its rows still are, as in the core)
-    let hidden = rules::hidden_keys(&Value::Object(spec.clone()), scope, JavaScriptMode::Skip)?;
+    let hidden = rules::hidden_keys(
+        &Value::Object(spec.clone()),
+        context.scope,
+        JavaScriptMode::Skip,
+    )?;
     details.retain(|(k, _)| !hidden.contains(k));
     Ok(details)
 }
@@ -654,16 +735,58 @@ fn validate_level(
 /// the rules read (merged over the data, as the core does). Returns `SpecNotSupported` when the
 /// spec needs JavaScript or a pattern the server cannot run, and `SchemaInvalid` when the schema
 /// of the spec or of a collection's row template does not compile.
+///
+/// "Today" is read in UTC; `validate_form_data_with` takes the organisation's clock.
 pub fn validate_form_data(
     spec: &Value,
     data: &Js,
     locale: Option<&str>,
     rule_scope: Option<&[(String, Js)]>,
 ) -> Result<ValidationResult, ValidateError> {
+    validate_form_data_with(
+        spec,
+        data,
+        &ValidateOptions {
+            locale,
+            rule_scope,
+            now: None,
+        },
+    )
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ValidateOptions<'a> {
+    pub locale: Option<&'a str>,
+    /// Answers the host gives beside the form, merged over the data.
+    pub rule_scope: Option<&'a [(String, Js)]>,
+    /// The date and time where the organisation is, read by the limits that follow today:
+    /// `Moment::parse("2026-12-31T17:00")`. Give the time zone the browser has (`setFkTimeZone`).
+    /// Without it, now in UTC.
+    pub now: Option<Moment>,
+}
+
+/// `validate_form_data`, with the clock the limits that follow today are read on.
+pub fn validate_form_data_with(
+    spec: &Value,
+    data: &Js,
+    options: &ValidateOptions,
+) -> Result<ValidationResult, ValidateError> {
     assert_supported(spec)?;
-    assert_schema_compiles(spec, locale)?;
+    assert_schema_compiles(spec, options.locale)?;
     match as_spec(spec) {
-        Some(spec) if !spec.is_empty() => validate(spec, data, locale, rule_scope),
+        Some(spec) if !spec.is_empty() => {
+            let present = strip_empty(data);
+            let mut scope = present.clone();
+            for (key, value) in options.rule_scope.unwrap_or_default() {
+                scope.retain(|(k, _)| k != key);
+                scope.push((key.clone(), value.clone()));
+            }
+            let context = CheckContext {
+                scope: &Js::Obj(scope),
+                now: options.now.unwrap_or_else(Moment::utc_now),
+            };
+            validate(spec, &present, options.locale, &context)
+        }
         _ => Ok(ValidationResult {
             valid: true,
             ..ValidationResult::default()
@@ -673,25 +796,11 @@ pub fn validate_form_data(
 
 fn validate(
     spec: &Map<String, Value>,
-    data: &Js,
+    present: &[(String, Js)],
     locale: Option<&str>,
-    rule_scope: Option<&[(String, Js)]>,
+    context: &CheckContext,
 ) -> Result<ValidationResult, ValidateError> {
-    let present = strip_empty(data);
-    let scope = match rule_scope {
-        Some(extra) => {
-            let mut merged = present.clone();
-            for (k, v) in extra {
-                match merged.iter_mut().find(|(key, _)| key == k) {
-                    Some((_, slot)) => *slot = v.clone(),
-                    None => merged.push((k.clone(), v.clone())),
-                }
-            }
-            Js::Obj(merged)
-        }
-        None => Js::Obj(present.clone()),
-    };
-    let mut details = validate_level(spec, &present, locale, &scope)?;
+    let mut details = validate_level(spec, present, locale, context)?;
 
     let mut bricks = Vec::new();
     spec::iterate_schema_bricks(spec, &mut bricks);
@@ -709,7 +818,12 @@ fn validate(
         };
         let row = row_spec(brick);
         for (index, row_data) in rows.iter().enumerate() {
-            for (field_key, field_detail) in validate(&row, row_data, locale, None)?.details {
+            let cells = strip_empty(row_data);
+            let row_context = CheckContext {
+                scope: &spec::row_scope(brick, context.scope, &cells),
+                now: context.now,
+            };
+            for (field_key, field_detail) in validate(&row, &cells, locale, &row_context)?.details {
                 let full_key = format!("{key}[{index}].{field_key}");
                 if !details.iter().any(|(k, _)| *k == full_key) {
                     details.push((full_key, field_detail));

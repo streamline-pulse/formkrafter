@@ -2634,5 +2634,1157 @@
         "origin": "TG"
       }
     ]
+  },
+  {
+    "name": "date-formats",
+    "locales": [
+      "en",
+      "fr",
+      null
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Dates",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "at",
+          "dataType": "string",
+          "configs": {
+            "key": "at"
+          }
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          }
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "day": "2026-02-28",
+        "at": "2026-02-28T08:00",
+        "hour": "08:00",
+        "stay": {
+          "from": "2026-01-01",
+          "to": "2026-01-02"
+        }
+      },
+      {
+        "day": "abc",
+        "at": "abc",
+        "hour": "abc",
+        "stay": {
+          "from": "abc",
+          "to": "abd"
+        }
+      },
+      {
+        "day": "2026-02-29",
+        "at": "2026-02-28T24:00",
+        "hour": "8:00",
+        "stay": {
+          "from": "2026-02-29"
+        }
+      },
+      {
+        "day": "2024-02-29",
+        "at": "2026-02-28T08:00:59",
+        "hour": "23:59:59",
+        "stay": {
+          "from": "2026-01-02",
+          "to": "2026-01-01"
+        }
+      },
+      {
+        "day": "31/12/2026",
+        "at": "2026-02-28",
+        "hour": "24:00",
+        "stay": {
+          "from": "",
+          "to": "2026-01-01"
+        }
+      },
+      {
+        "day": "2026-02-28T08:00",
+        "at": "2026-02-28T08:00Z",
+        "hour": "08:00:60",
+        "stay": {}
+      },
+      {
+        "day": "2026-02-28\n",
+        "at": "2026-02-28 08:00",
+        "hour": "T08:00",
+        "stay": {
+          "from": 20260101,
+          "to": true
+        }
+      },
+      {
+        "day": "0000-01-01",
+        "at": "2026-02-28T08:00:00.123",
+        "hour": "08:00:00.5"
+      },
+      {
+        "day": 20260228,
+        "at": null,
+        "hour": ""
+      },
+      {
+        "day": "٢٠٢٦-٠٢-٢٨"
+      }
+    ]
+  },
+  {
+    "name": "date-limits-today",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Today",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "birth",
+          "dataType": "string",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "years": -18
+              },
+              "message": {
+                "en": "You must be 18: born by {value}",
+                "fr": "Il faut avoir 18 ans : né au plus tard le {value}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date",
+          "name": "visit",
+          "dataType": "string",
+          "configs": {
+            "key": "visit"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "today",
+                "days": 1
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "months": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "call",
+          "dataType": "string",
+          "configs": {
+            "key": "call"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "now",
+                "hours": 2
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": 7
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": "08:00"
+            },
+            {
+              "validator": "latest",
+              "value": "17:30"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "today"
+              }
+            },
+            {
+              "validator": "latest",
+              "value": "2026-12-31"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "birth": "2008-03-31",
+        "visit": "2026-04-01",
+        "call": "2026-03-31T12:30",
+        "hour": "08:00",
+        "stay": {
+          "from": "2026-03-31",
+          "to": "2026-12-31"
+        }
+      },
+      {
+        "birth": "2008-04-01",
+        "visit": "2026-03-31",
+        "call": "2026-03-31T12:29",
+        "hour": "07:59",
+        "stay": {
+          "from": "2026-03-30",
+          "to": "2026-12-31"
+        }
+      },
+      {
+        "birth": "1990-01-01",
+        "visit": "2026-04-30",
+        "call": "2026-04-07T23:59:59",
+        "hour": "17:30",
+        "stay": {
+          "from": "2026-04-01",
+          "to": "2027-01-01"
+        }
+      },
+      {
+        "birth": "1990-01-01",
+        "visit": "2026-05-01",
+        "call": "2026-04-08T00:00",
+        "hour": "17:30:01",
+        "stay": {
+          "to": "2026-03-01"
+        }
+      },
+      {
+        "birth": "",
+        "visit": "nope",
+        "hour": 12
+      }
+    ]
+  },
+  {
+    "name": "date-limits-other-field",
+    "locales": [
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "scope": {
+      "opening": "2026-02-01"
+    },
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Fields",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "start",
+          "dataType": "string",
+          "configs": {
+            "key": "start"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "opening"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date",
+          "name": "end",
+          "dataType": "string",
+          "configs": {
+            "key": "end"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "start",
+                "days": 1
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field",
+                "field": "start",
+                "months": 1
+              },
+              "message": "Un mois au plus, jusqu’au {value}"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "from",
+          "dataType": "string",
+          "configs": {
+            "key": "from"
+          }
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "to",
+          "dataType": "string",
+          "configs": {
+            "key": "to"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "from",
+                "minutes": 30
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          }
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "arrival",
+          "dataType": "string",
+          "configs": {
+            "key": "arrival"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "stay.from"
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field",
+                "field": "stay.to"
+              }
+            },
+            {
+              "validator": "earliest",
+              "value": "08:00"
+            },
+            {
+              "validator": "latest",
+              "value": "18:00"
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "id": "data-grid",
+          "name": "Trips",
+          "dataType": "array",
+          "configs": {
+            "key": "trips"
+          },
+          "children": [
+            {
+              "type": "input",
+              "id": "date",
+              "name": "start",
+              "dataType": "string",
+              "configs": {
+                "key": "start"
+              }
+            },
+            {
+              "type": "input",
+              "id": "date",
+              "name": "back",
+              "dataType": "string",
+              "configs": {
+                "key": "back"
+              },
+              "validations": [
+                {
+                  "validator": "earliest",
+                  "value": {
+                    "base": "field",
+                    "field": "start"
+                  }
+                },
+                {
+                  "validator": "latest",
+                  "value": {
+                    "base": "field",
+                    "field": "end"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "start": "2026-02-01",
+        "end": "2026-02-02",
+        "from": "08:00",
+        "to": "08:30",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-02-03T18:00",
+        "trips": [
+          {
+            "start": "2026-02-01",
+            "back": "2026-02-02"
+          }
+        ]
+      },
+      {
+        "start": "2026-01-31",
+        "end": "2026-01-31",
+        "from": "08:00",
+        "to": "08:29",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-01-31T09:00",
+        "trips": [
+          {
+            "start": "2026-02-02",
+            "back": "2026-02-01"
+          },
+          {
+            "back": "2026-01-31"
+          },
+          {
+            "back": "2026-03-01"
+          }
+        ]
+      },
+      {
+        "start": "2026-02-28",
+        "end": "2026-03-29",
+        "from": "23:50",
+        "to": "23:59",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-02-02T07:59"
+      },
+      {
+        "end": "2026-01-01",
+        "to": "00:00",
+        "arrival": "2026-02-02T18:01"
+      },
+      {
+        "start": "bad",
+        "end": "2026-01-01",
+        "stay": "bad",
+        "arrival": "2026-02-04T08:00"
+      }
+    ]
+  },
+  {
+    "name": "closed-days",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Closed",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                6,
+                7
+              ]
+            },
+            {
+              "validator": "closedDates",
+              "value": [
+                "2026-05-01",
+                "12-25",
+                "02-29",
+                {
+                  "from": "2026-08-01",
+                  "to": "2026-08-15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "at",
+          "dataType": "string",
+          "configs": {
+            "key": "at"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                7
+              ],
+              "message": {
+                "fr": "Fermé le dimanche"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-08-01",
+                  "to": "2026-08-15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "text",
+          "name": "label",
+          "dataType": "string",
+          "configs": {
+            "key": "label"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "day": "2026-03-31",
+        "at": "2026-03-28T10:00",
+        "stay": {
+          "from": "2026-07-31",
+          "to": "2026-08-16"
+        },
+        "hour": "08:00",
+        "label": "x"
+      },
+      {
+        "day": "2026-03-28",
+        "at": "2026-03-29T10:00",
+        "stay": {
+          "from": "2026-08-01",
+          "to": "2026-08-16"
+        }
+      },
+      {
+        "day": "2026-05-01",
+        "stay": {
+          "from": "2026-07-31",
+          "to": "2026-08-15"
+        }
+      },
+      {
+        "day": "2028-12-25"
+      },
+      {
+        "day": "2024-02-29"
+      },
+      {
+        "day": "2026-08-15"
+      },
+      {
+        "day": "1969-12-29"
+      },
+      {
+        "day": "1600-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-0",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": "31/12/2026"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-1",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-2",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "tomorrow"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-3",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-4",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": 1.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-5",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-6",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-7",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": "7"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-8",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                "2026-13-01"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-9",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                "13-01"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-10",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-02-02",
+                  "to": "2026-02-01"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-11",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-02-02"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
   }
 ]

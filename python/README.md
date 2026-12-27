@@ -23,7 +23,7 @@ if not result.valid:
 | Function | Core equivalent |
 |---|---|
 | `build_validation_schema(spec, locale)` | `buildValidationSchema`: the same Ajv schema, key for key |
-| `validate_form_data(spec, data, locale, rule_scope)` | `validateFormData`: empty strings and nulls count as missing, collections are validated row by row, fields hidden by rules are not checked |
+| `validate_form_data(spec, data, locale, rule_scope)` | `validateFormData`: empty strings and nulls count as missing, collections are validated row by row, fields hidden by rules are not checked. `time_zone` says where "today" is read (the `setFkTimeZone` of the browser), `now` replaces the clock |
 | `lint_spec(spec)` | `lintSpec`: keyless inputs, validations without a dataType, duplicate keys, empty collections |
 | `register_validation_messages(locale, messages)` | `registerValidationMessages` |
 | `jsonlogic.apply(logic, data)` | `jsonLogic.apply` from `json-logic-js` 2.0.5, JavaScript coercions included |
@@ -43,11 +43,13 @@ Every function takes a plain dict or a `formkrafter.models.BrickSpec`.
 
 ### Supported
 
-- **Validations:** `required`, `min`/`max`, `minLength`/`maxLength`, `pattern`, `minItems`/`maxItems`, `email`, `url`.
+- **Validations:** `required`, `min`/`max`, `minLength`/`maxLength`, `pattern`, `minItems`/`maxItems`, `email`, `url`,
+  and for dates `earliest`/`latest` (fixed, or counted from today or another answer), `closedWeekdays`, `closedDates`.
 - **Bricks:** panels, inputs, selects (multiple included), collections (data grids, nested at any depth), outputs.
   On top of those:
   - `national-id` and `tax-id` check their `idFormat`, `iban` its key;
   - `vehicle-plate` and `company-registry` check their format;
+  - `date`, `datetime`, `time` and both ends of a `date-range` must exist (no 31 February);
   - `date-range` must not end before it starts;
   - `mrz` must hold a readable zone whose check digits match.
 - **Rules:** JsonLogic rules are evaluated on the submitted data (plus `rule_scope`): a field they hide is not

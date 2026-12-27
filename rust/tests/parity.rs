@@ -13,8 +13,12 @@ use formkrafter::identity::{
     format_plate, parse_mrz,
 };
 use formkrafter::js::Js;
+use formkrafter::moments::resolve_moment;
 use formkrafter::{build_validation_schema, CORE_VERSION};
-use formkrafter::{jsonlogic, lint_spec, validate_form_data, ValidateError};
+use formkrafter::{
+    jsonlogic, lint_spec, validate_form_data, validate_form_data_with, Moment, MomentKind,
+    ValidateError, ValidateOptions,
+};
 use serde_json::Value;
 
 fn parity_dir() -> PathBuf {
@@ -93,11 +97,31 @@ fn same_lint() {
     }
 }
 
+/// The case validated with the clock and the host answers it asks for.
+fn run(
+    name: &str,
+    sample: &Js,
+    locale: Option<&str>,
+) -> Result<formkrafter::ValidationResult, ValidateError> {
+    let case = case_data(name);
+    let scope: Option<Vec<(String, Js)>> = case["scope"].as_object().map(|scope| {
+        scope
+            .iter()
+            .map(|(key, value)| (key.clone(), Js::from_json(value)))
+            .collect()
+    });
+    let options = ValidateOptions {
+        locale,
+        rule_scope: scope.as_deref(),
+        now: case["now"].as_str().and_then(Moment::parse),
+    };
+    validate_form_data_with(&case["spec"], sample, &options)
+}
+
 #[test]
 fn same_verdict() {
     for case in expected()["cases"].as_array().expect("cases") {
         let name = case["name"].as_str().expect("name");
-        let spec = &case_data(name)["spec"];
         let data = case_data(name)["data"].as_array().expect("data");
         for locale in case["locales"].as_array().expect("locales") {
             let locale_name = locale["locale"].as_str();
@@ -105,7 +129,7 @@ fn same_verdict() {
             for (sample, verdict) in data.iter().zip(results) {
                 let sample_js = Js::from_json(sample);
                 if let Some(error) = verdict.get("error").and_then(Value::as_str) {
-                    let outcome = validate_form_data(spec, &sample_js, locale_name, None);
+                    let outcome = run(name, &sample_js, locale_name);
                     assert!(
                         outcome.is_err(),
                         "[{name}] locale {locale_name:?}: expected an error like {error}"
@@ -113,7 +137,7 @@ fn same_verdict() {
                     continue;
                 }
                 if browser_enforced_nothing(verdict) {
-                    let outcome = validate_form_data(spec, &sample_js, locale_name, None);
+                    let outcome = run(name, &sample_js, locale_name);
                     assert!(
                         matches!(
                             outcome,
@@ -123,7 +147,7 @@ fn same_verdict() {
                     );
                     continue;
                 }
-                let result = validate_form_data(spec, &sample_js, locale_name, None)
+                let result = run(name, &sample_js, locale_name)
                     .expect("validation runs")
                     .to_dict();
                 assert_eq!(
@@ -232,6 +256,33 @@ fn same_identifier_checks() {
         })
         .collect();
     assert_eq!(Value::Array(registries), expected_utils["registries"]);
+}
+
+#[test]
+fn same_limits() {
+    let expected = expected()["utils"]["limits"]
+        .as_array()
+        .expect("expected limits");
+    for (case, expected) in utils()["limits"]
+        .as_array()
+        .expect("limits")
+        .iter()
+        .zip(expected)
+    {
+        let now = Moment::parse(case[2].as_str().expect("now")).expect("a local date and time");
+        let result = match resolve_moment(&case[0], &Js::from_json(&case[1]), now) {
+            Some(moment) => {
+                let kind = match moment.kind {
+                    MomentKind::Date => "date",
+                    MomentKind::DateTime => "datetime",
+                    MomentKind::Time => "time",
+                };
+                serde_json::json!([kind, moment.to_iso()])
+            }
+            None => Value::Null,
+        };
+        assert_eq!(&result, expected, "limit {case}");
+    }
 }
 
 #[test]

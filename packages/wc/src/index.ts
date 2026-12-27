@@ -71,5 +71,7 @@ export {
   enFkTranslations,
 } from './i18n/i18n';
 export type { FkTranslations, FkLocale } from './i18n/i18n';
+// Where "today" is read by the limits of a date (`Africa/Lome`), when not where the browser is.
+export { setFkTimeZone, fkTimeZone } from '@streamline-pulse/formkrafter-core';
 // The default validation messages of a language, as the server words them (any host language).
 export { registerValidationMessages } from '@streamline-pulse/formkrafter-core';

@@ -27,6 +27,14 @@ const rulesOf = (node: Node): Rule[] =>
       effects: [{ property: { target: RULE_TARGETS[name], type: "boolean" }, boolean: true }],
     }));
 
+const toValidation = (node: Node): Validation => {
+  const validation = present(node);
+  return {
+    ...validation,
+    ...(isNode(validation.value) ? { value: present(validation.value) } : {}),
+  } as unknown as Validation;
+};
+
 const toBrick = (node: unknown, path: string): BrickSpec => {
   if (!isNode(node)) throw new Error(`fromStrictSpec: ${path} is not a brick`);
   const id = String(node.id);
@@ -37,7 +45,7 @@ const toBrick = (node: unknown, path: string): BrickSpec => {
   if ("options" in configs && (id === "select" || id === "multi-select")) configs.optionsSource = "static";
 
   const validations = Array.isArray(node.validations)
-    ? node.validations.filter(isNode).map((validation) => present(validation) as unknown as Validation)
+    ? node.validations.filter(isNode).map(toValidation)
     : [];
   const rules = rulesOf(node);
   const layout = isNode(node.layout) ? present(node.layout) : {};

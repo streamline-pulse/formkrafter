@@ -126,6 +126,9 @@ export class FormEngine {
     const before = this.scope()
     const loads = this.loads
     this.context = context
+    // The limits and the rules read it too.
+    this.validationCache = undefined
+    this.notify()
     queueMicrotask(() => {
       if (this.loads === loads) this.choices.changed(before, this.scope())
     })
@@ -257,7 +260,7 @@ export class FormEngine {
       const key = brick.configs?.key
       if (!key || !brick.rules?.length) continue
 
-      const affected = getAffectedProperties(brick.rules, result)
+      const affected = getAffectedProperties(brick.rules, { ...result, ...this.context })
       if (affected.value !== undefined && result[key] !== affected.value) {
         result = { ...result, [key]: affected.value }
       }
@@ -273,6 +276,7 @@ export class FormEngine {
       this.effectiveSpec(),
       this.data,
       this.locale,
+      this.context,
     )
     return this.validationCache
   }

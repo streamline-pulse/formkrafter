@@ -24,6 +24,9 @@ ajv-formats:
 | `email` / `url` | string | — |
 | `min` / `max` | number | number |
 | `minItems` / `maxItems` | array | number |
+| `earliest` / `latest` | dates and times | a fixed limit, or one counted from today or another answer — see [dates](#dates-and-times) |
+| `closedWeekdays` | dates | days from `1` (Monday) to `7` (Sunday) |
+| `closedDates` | dates | dates, days of every year, periods |
 | `custom` | any | — (uses `customValidator`) |
 
 ```json title="A required, well-formed email"
@@ -43,9 +46,71 @@ and make the schema fail to compile.
 `message` is optional and may be localized — see
 [messages and locales](#messages-and-locales) below.
 
+## Dates and times
+
+`date`, `datetime`, `time` and both ends of a `date-range` must be real ones:
+31 February is refused without any setting. Four checks then say which ones make
+sense. The calendar greys out what they refuse and shows their message, and the
+server applies them again.
+
+```json title="A stay: not before today, at least one night, closed on Sundays and at Christmas"
+[
+  {
+    "type": "input", "dataType": "string", "id": "date", "name": "Arrival",
+    "configs": { "key": "arrival", "label": "Arrival" },
+    "validations": [
+      { "validator": "earliest", "value": { "base": "today" } },
+      { "validator": "closedWeekdays", "value": [7] },
+      { "validator": "closedDates", "value": ["12-25", "2027-05-06", { "from": "2027-08-01", "to": "2027-08-15" }] }
+    ]
+  },
+  {
+    "type": "input", "dataType": "string", "id": "date", "name": "Departure",
+    "configs": { "key": "departure", "label": "Departure" },
+    "validations": [
+      { "validator": "earliest", "value": { "base": "field", "field": "arrival", "days": 1 } }
+    ]
+  }
+]
+```
+
+The `value` of `earliest` and `latest`, both included, is either:
+
+- a fixed limit: `"2027-01-31"`, `"2027-01-31T17:00"`, or `"08:00"`, which on a
+  `datetime` limits the hour of any day;
+- a limit counted from a `base`: `today`, `now`, or `field` with the key of
+  another answer in `field` (`stay.to` for one end of a period, and any variable
+  the host gives in `context`). `years`, `months`, `days`, `hours` and `minutes`
+  move it, backwards when negative: born 18 years ago or more is
+  `{ "validator": "latest", "value": { "base": "today", "years": -18 } }`.
+
+A limit that follows an empty answer is skipped. Inside a data grid, a field of
+the same row is read first, then the fields of the form. The same check can be
+used twice on one field: after the arrival *and* not before today.
+
+### What "today" is
+
+A form checked in the browser at 23:30 may reach the server the next day, or a
+server in another time zone. Say once where the day is read:
+
+```ts
+import { setFkTimeZone } from '@streamline-pulse/formkrafter-wc'
+
+setFkTimeZone('Africa/Lome')
+```
+
+Without it, the browser uses its own time zone. On the server, give the same one:
+
+```ts
+validateFormData(spec, payload, 'fr', undefined, { timeZone: 'Africa/Lome' })
+```
+
+`{ now: '2026-12-21T10:00' }` replaces the clock, to check a form as of the day it
+was signed, or in a test.
+
 ## Custom validators
 
-When the eleven built-ins are not enough, `custom` runs a snippet in the
+When the built-ins are not enough, `custom` runs a snippet in the
 [rules sandbox](../rules/):
 
 ```js
@@ -88,7 +153,10 @@ registerValidationMessages('de', {
 })
 ```
 
-The `{value}` placeholder is interpolated with the validator's parameter.
+The `{value}` placeholder is interpolated with the validator's parameter. For
+`earliest` and `latest` it is the date the limit falls on, written as the
+`dateFormat` message says: `YYYY-MM-DD` in English, `DD/MM/YYYY` in French. A date
+is typed in that order too, so register `dateFormat` with your language.
 
 ## The same verdict on the server
 

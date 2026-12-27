@@ -13,8 +13,10 @@
               "effective_date": {
                 "type": "string",
                 "nullable": false,
+                "format": "date",
                 "errorMessage": {
-                  "type": "Valeur invalide"
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
                 }
               },
               "origin": {
@@ -166,8 +168,10 @@
               "effective_date": {
                 "type": "string",
                 "nullable": false,
+                "format": "date",
                 "errorMessage": {
-                  "type": "Invalid value"
+                  "type": "Invalid value",
+                  "format": "Invalid date"
                 }
               },
               "origin": {
@@ -319,8 +323,10 @@
               "effective_date": {
                 "type": "string",
                 "nullable": false,
+                "format": "date",
                 "errorMessage": {
-                  "type": "Invalid value"
+                  "type": "Invalid value",
+                  "format": "Invalid date"
                 }
               },
               "origin": {
@@ -472,8 +478,10 @@
               "effective_date": {
                 "type": "string",
                 "nullable": false,
+                "format": "date",
                 "errorMessage": {
-                  "type": "Invalid value"
+                  "type": "Invalid value",
+                  "format": "Invalid date"
                 }
               },
               "origin": {
@@ -1001,9 +1009,11 @@
               "period": {
                 "type": "object",
                 "nullable": true,
+                "rangeDates": true,
                 "dateRange": true,
                 "errorMessage": {
                   "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
                   "dateRange": "La fin ne peut pas précéder le début"
                 }
               },
@@ -1136,9 +1146,11 @@
               "period": {
                 "type": "object",
                 "nullable": true,
+                "rangeDates": true,
                 "dateRange": true,
                 "errorMessage": {
                   "type": "Invalid value",
+                  "rangeDates": "Invalid date",
                   "dateRange": "The end before the start is not allowed"
                 }
               },
@@ -3040,8 +3052,10 @@
               "date": {
                 "type": "string",
                 "nullable": true,
+                "format": "date",
                 "errorMessage": {
-                  "type": "Invalid value"
+                  "type": "Invalid value",
+                  "format": "Invalid date"
                 }
               },
               "origin": {
@@ -3079,6 +3093,1993 @@
               "errors": {
                 "agreed": "This field is required"
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "date-formats",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "at": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date and time"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid time"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": false,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              }
+            },
+            "required": [
+              "day",
+              "stay"
+            ],
+            "errorMessage": {
+              "required": {
+                "day": "This field is required",
+                "stay": "This field is required"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "The end before the start is not allowed"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid value",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "stay": "This field is required"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "at": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date et heure invalides"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Heure invalide"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": false,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
+                  "dateRange": "La fin ne peut pas précéder le début"
+                }
+              }
+            },
+            "required": [
+              "day",
+              "stay"
+            ],
+            "errorMessage": {
+              "required": {
+                "day": "Ce champ est obligatoire",
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "at": "Date et heure invalides",
+                "hour": "Heure invalide",
+                "stay": "Date invalide"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "at": "Date et heure invalides",
+                "hour": "Heure invalide",
+                "stay": "Date invalide"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "La fin ne peut pas précéder le début"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "at": "Date et heure invalides",
+                "hour": "Heure invalide",
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "at": "Date et heure invalides",
+                "hour": "Heure invalide",
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "at": "Date et heure invalides",
+                "hour": "Heure invalide",
+                "stay": "Date invalide"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Valeur invalide",
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Date invalide",
+                "stay": "Ce champ est obligatoire"
+              }
+            }
+          ]
+        },
+        {
+          "locale": null,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "at": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date and time"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid time"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": false,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              }
+            },
+            "required": [
+              "day",
+              "stay"
+            ],
+            "errorMessage": {
+              "required": {
+                "day": "This field is required",
+                "stay": "This field is required"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "The end before the start is not allowed"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "at": "Invalid date and time",
+                "hour": "Invalid time",
+                "stay": "Invalid date"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid value",
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Invalid date",
+                "stay": "This field is required"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "date-limits-today",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "birth": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "years": -18
+                    },
+                    "message": "You must be 18: born by {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "visit": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "today",
+                      "days": 1
+                    },
+                    "message": "Earliest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "months": 1
+                    },
+                    "message": "Latest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "call": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "now",
+                      "hours": 2
+                    },
+                    "message": "Earliest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "days": 7
+                    },
+                    "message": "Latest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date and time"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": "08:00",
+                    "message": "Earliest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": "17:30",
+                    "message": "Latest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid time"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "today"
+                    },
+                    "message": "Earliest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": "2026-12-31",
+                    "message": "Latest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              }
+            },
+            "required": [
+              "birth"
+            ],
+            "errorMessage": {
+              "required": {
+                "birth": "This field is required"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "You must be 18: born by 2008-03-31",
+                "visit": "Earliest allowed: 2026-04-01",
+                "call": "Earliest allowed: 2026-03-31 12:30",
+                "hour": "Earliest allowed: 08:00",
+                "stay": "Earliest allowed: 2026-03-31"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "Latest allowed: 2026-12-31"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "visit": "Latest allowed: 2026-04-30",
+                "call": "Latest allowed: 2026-04-07",
+                "hour": "Latest allowed: 17:30",
+                "stay": "Earliest allowed: 2026-03-31"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "visit": "Invalid date",
+                "hour": "Invalid value",
+                "birth": "This field is required"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "birth": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "years": -18
+                    },
+                    "message": "Il faut avoir 18 ans : né au plus tard le {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "visit": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "today",
+                      "days": 1
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "months": 1
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "call": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "now",
+                      "hours": 2
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "days": 7
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date et heure invalides"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": "08:00",
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": "17:30",
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Heure invalide"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "today"
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": "2026-12-31",
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
+                  "dateRange": "La fin ne peut pas précéder le début"
+                }
+              }
+            },
+            "required": [
+              "birth"
+            ],
+            "errorMessage": {
+              "required": {
+                "birth": "Ce champ est obligatoire"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Il faut avoir 18 ans : né au plus tard le 31/03/2008",
+                "visit": "Au plus tôt : 01/04/2026",
+                "call": "Au plus tôt : 31/03/2026 12:30",
+                "hour": "Au plus tôt : 08:00",
+                "stay": "Au plus tôt : 31/03/2026"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "Au plus tard : 31/12/2026"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "visit": "Au plus tard : 30/04/2026",
+                "call": "Au plus tard : 07/04/2026",
+                "hour": "Au plus tard : 17:30",
+                "stay": "Au plus tôt : 31/03/2026"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "visit": "Date invalide",
+                "hour": "Valeur invalide",
+                "birth": "Ce champ est obligatoire"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "date-limits-other-field",
+      "lint": [
+        {
+          "code": "duplicate-key",
+          "path": "0.6.0",
+          "key": "start",
+          "message": "key \"start\" is used by two bricks (0.0 and 0.6.0) — their values collide in the form data"
+        }
+      ],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "field",
+                      "field": "opening"
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "end": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "field",
+                      "field": "start",
+                      "days": 1
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "field",
+                      "field": "start",
+                      "months": 1
+                    },
+                    "message": "Un mois au plus, jusqu’au {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "from": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Heure invalide"
+                }
+              },
+              "to": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "field",
+                      "field": "from",
+                      "minutes": 30
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Heure invalide"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
+                  "dateRange": "La fin ne peut pas précéder le début"
+                }
+              },
+              "arrival": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": {
+                      "base": "field",
+                      "field": "stay.from"
+                    },
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "field",
+                      "field": "stay.to"
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "earliest",
+                    "value": "08:00",
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": "18:00",
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date et heure invalides"
+                }
+              },
+              "trips": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "start": "Au plus tôt : 01/02/2026",
+                "end": "Au plus tôt : 01/02/2026",
+                "to": "Au plus tôt : 08:30",
+                "arrival": "Au plus tôt : 01/02/2026",
+                "trips[0].back": "Au plus tôt : 02/02/2026",
+                "trips[2].back": "Au plus tard : 31/01/2026"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "end": "Un mois au plus, jusqu’au 28/03/2026",
+                "to": "Au plus tôt : 24:20",
+                "arrival": "Au plus tôt : 08:00"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "arrival": "Au plus tard : 18:00"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "start": "Date invalide",
+                "stay": "Valeur invalide"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "closed-days",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      6,
+                      7
+                    ],
+                    "message": "This day of the week is not available"
+                  },
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      "2026-05-01",
+                      "12-25",
+                      "02-29",
+                      {
+                        "from": "2026-08-01",
+                        "to": "2026-08-15"
+                      }
+                    ],
+                    "message": "This date is not available"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "at": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      7
+                    ],
+                    "message": "Fermé le dimanche"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date and time"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      {
+                        "from": "2026-08-01",
+                        "to": "2026-08-15"
+                      }
+                    ],
+                    "message": "This date is not available"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7
+                    ],
+                    "message": "This day of the week is not available"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid time"
+                }
+              },
+              "label": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [],
+                    "message": "This day of the week is not available"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This day of the week is not available",
+                "at": "Fermé le dimanche",
+                "stay": "This date is not available"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This date is not available",
+                "stay": "This date is not available"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This date is not available"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This date is not available"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This day of the week is not available"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "This day of the week is not available"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      6,
+                      7
+                    ],
+                    "message": "Ce jour de la semaine n’est pas disponible"
+                  },
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      "2026-05-01",
+                      "12-25",
+                      "02-29",
+                      {
+                        "from": "2026-08-01",
+                        "to": "2026-08-15"
+                      }
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "at": {
+                "type": "string",
+                "nullable": true,
+                "format": "datetime",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      7
+                    ],
+                    "message": "Fermé le dimanche"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date et heure invalides"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      {
+                        "from": "2026-08-01",
+                        "to": "2026-08-15"
+                      }
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
+                  "dateRange": "La fin ne peut pas précéder le début"
+                }
+              },
+              "hour": {
+                "type": "string",
+                "nullable": true,
+                "format": "time",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7
+                    ],
+                    "message": "Ce jour de la semaine n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Heure invalide"
+                }
+              },
+              "label": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [],
+                    "message": "Ce jour de la semaine n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Ce jour de la semaine n’est pas disponible",
+                "at": "Fermé le dimanche",
+                "stay": "Cette date n’est pas disponible"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Cette date n’est pas disponible",
+                "stay": "Cette date n’est pas disponible"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Cette date n’est pas disponible"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Cette date n’est pas disponible"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Ce jour de la semaine n’est pas disponible"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "day": "Ce jour de la semaine n’est pas disponible"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-0",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": "31/12/2026",
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (earliest) must be a date or a time that exists"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (earliest) must be a date or a time that exists"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-1",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "earliest",
+                    "value": 12,
+                    "message": "Au plus tôt : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (earliest) must be a date, a time or a limit with a base"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (earliest) must be a date, a time or a limit with a base"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-2",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "tomorrow"
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) base must be today, now or field"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) base must be today, now or field"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-3",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "field"
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) field must be the key of a field"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) field must be the key of a field"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-4",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "days": 1.5
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) days must be a whole number"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) days must be a whole number"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-5",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "days": "1"
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) days must be a whole number"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (latest) days must be a whole number"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-6",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": [
+                      0
+                    ],
+                    "message": "Ce jour de la semaine n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedWeekdays) must list days from 1 (Monday) to 7 (Sunday)"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedWeekdays) must list days from 1 (Monday) to 7 (Sunday)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-7",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedWeekdays",
+                    "value": "7",
+                    "message": "Ce jour de la semaine n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedWeekdays) must be a list"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedWeekdays) must be a list"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-8",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      "2026-13-01"
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must be a date, or MM-DD for every year"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must be a date, or MM-DD for every year"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-9",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      "13-01"
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must be a date, or MM-DD for every year"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must be a date, or MM-DD for every year"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-10",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      {
+                        "from": "2026-02-02",
+                        "to": "2026-02-01"
+                      }
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must end after it starts"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must end after it starts"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-date-check-11",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "closedDates",
+                    "value": [
+                      {
+                        "from": "2026-02-02"
+                      }
+                    ],
+                    "message": "Cette date n’est pas disponible"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must have a date in from and to"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/day/checks/0 (closedDates) must have a date in from and to"
+              ]
             }
           ]
         }
@@ -4199,6 +6200,110 @@
       [
         true,
         "RB/COT"
+      ]
+    ],
+    "limits": [
+      [
+        "date",
+        "2026-12-31"
+      ],
+      [
+        "datetime",
+        "2026-12-31T08:05"
+      ],
+      [
+        "time",
+        "08:05"
+      ],
+      null,
+      [
+        "date",
+        "2026-03-31"
+      ],
+      [
+        "datetime",
+        "2026-03-31T10:30"
+      ],
+      [
+        "date",
+        "2026-02-28"
+      ],
+      [
+        "date",
+        "2026-04-30"
+      ],
+      [
+        "date",
+        "2027-02-28"
+      ],
+      [
+        "date",
+        "2024-02-29"
+      ],
+      [
+        "date",
+        "2025-03-01"
+      ],
+      [
+        "date",
+        "2028-02-29"
+      ],
+      [
+        "date",
+        "2026-02-28"
+      ],
+      [
+        "date",
+        "2300-01-14"
+      ],
+      [
+        "datetime",
+        "2026-04-01T06:00"
+      ],
+      [
+        "datetime",
+        "2026-03-30T23:59"
+      ],
+      [
+        "datetime",
+        "2026-05-01T00:30"
+      ],
+      [
+        "date",
+        "2026-01-31"
+      ],
+      [
+        "date",
+        "2026-02-28"
+      ],
+      [
+        "time",
+        "24:30"
+      ],
+      [
+        "time",
+        "23:00"
+      ],
+      [
+        "date",
+        "2027-01-01"
+      ],
+      [
+        "date",
+        "2025-01-01"
+      ],
+      null,
+      null,
+      null,
+      null,
+      null,
+      [
+        "date",
+        "0001-03-31"
+      ],
+      [
+        "date",
+        "2026-03-31"
       ]
     ],
     "mrz": [

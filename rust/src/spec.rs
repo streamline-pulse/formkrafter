@@ -2,7 +2,8 @@
 
 use serde_json::{Map, Value};
 
-use crate::js;
+use crate::checks::schema_check;
+use crate::js::{self, Js};
 use crate::messages::default_validation_message;
 
 /// The spec as a JSON object; `None` when it is not one.
@@ -111,6 +112,32 @@ pub fn default_form_data(spec: &Map<String, Value>) -> Map<String, Value> {
     defaults
 }
 
+/// What the rules and the checks of a collection's row read: the row, then the answers around it.
+///
+/// A field of the row hides the outer answer of the same key, even while it is empty (`rowScope`).
+pub fn row_scope(collection: &Map<String, Value>, outer: &Js, row: &[(String, Js)]) -> Js {
+    let mut bricks = Vec::new();
+    if let Some(Value::Array(children)) = collection.get("children") {
+        for child in children.iter().filter_map(Value::as_object) {
+            iterate_schema_bricks(child, &mut bricks);
+        }
+    }
+    let own: Vec<&str> = bricks
+        .iter()
+        .filter_map(|brick| configs_of(brick).get("key").and_then(Value::as_str))
+        .collect();
+    let mut scope: Vec<(String, Js)> = match outer {
+        Js::Obj(entries) => entries
+            .iter()
+            .filter(|(key, _)| !own.contains(&key.as_str()) && !row.iter().any(|(k, _)| k == key))
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    };
+    scope.extend(row.iter().cloned());
+    Js::Obj(scope)
+}
+
 fn message_of(raw: Option<&Value>, locale: Option<&str>) -> Option<String> {
     match raw {
         Some(raw) => match resolve_localized_text(raw, locale) {
@@ -180,6 +207,7 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             "type".to_string(),
             Value::String(default_validation_message("type", locale, None)),
         );
+        let mut checks: Vec<Value> = Vec::new();
 
         for validation in &validations {
             let validator = validation.get("validator").and_then(Value::as_str);
@@ -219,6 +247,12 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             } else if validator == "url" {
                 prop.insert("format".to_string(), Value::String("uri".to_string()));
                 messages.insert("format".to_string(), Value::String(message));
+            } else if let Some(check) = schema_check(
+                validation,
+                message_of(validation.get("message"), locale),
+                locale,
+            ) {
+                checks.push(check);
             }
         }
 
@@ -249,7 +283,21 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                     }
                 }
             }
+            Some(moment @ ("date" | "datetime" | "time"))
+                if prop.get("type").and_then(Value::as_str) == Some("string") =>
+            {
+                prop.insert("format".to_string(), Value::String(moment.to_string()));
+                messages.insert(
+                    "format".to_string(),
+                    Value::String(default_validation_message(moment, locale, None)),
+                );
+            }
             Some("date-range") => {
+                prop.insert("rangeDates".to_string(), Value::Bool(true));
+                messages.insert(
+                    "rangeDates".to_string(),
+                    Value::String(default_validation_message("date", locale, None)),
+                );
                 prop.insert("dateRange".to_string(), Value::Bool(true));
                 messages.insert(
                     "dateRange".to_string(),
@@ -296,6 +344,9 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             _ => {}
         }
 
+        if !checks.is_empty() {
+            prop.insert("checks".to_string(), Value::Array(checks));
+        }
         prop.insert("errorMessage".to_string(), Value::Object(messages));
         properties.insert(key.clone(), Value::Object(prop));
 

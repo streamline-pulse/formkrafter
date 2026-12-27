@@ -621,7 +621,7 @@
           "enum": [
             "date"
           ],
-          "description": "A date, stored as YYYY-MM-DD."
+          "description": "A date, stored as YYYY-MM-DD. Say which dates make sense: a date of birth is not after today, the end of a stay not before its start."
         },
         "configs": {
           "type": "object",
@@ -708,7 +708,7 @@
           "enum": [
             "time"
           ],
-          "description": "A time of day, stored as HH:MM."
+          "description": "A time of day, stored as HH:MM. Limit it with earliest and latest when hours are closed."
         },
         "configs": {
           "type": "object",
@@ -795,7 +795,7 @@
           "enum": [
             "datetime"
           ],
-          "description": "A date and a time."
+          "description": "A date and a time, stored as YYYY-MM-DDTHH:MM. The same limits as a date apply."
         },
         "configs": {
           "type": "object",
@@ -1782,16 +1782,65 @@
             "minItems",
             "maxItems",
             "email",
-            "url"
+            "url",
+            "earliest",
+            "latest",
+            "closedWeekdays",
+            "closedDates"
           ]
         },
         "value": {
-          "type": [
-            "number",
-            "string",
-            "null"
-          ],
-          "description": "A number for min/max and the lengths, a regular expression for pattern, null otherwise."
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "For min, max, the lengths and the item counts."
+            },
+            {
+              "type": "string",
+              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM."
+            },
+            {
+              "$ref": "#/$defs/momentBound"
+            },
+            {
+              "type": "array",
+              "description": "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.",
+              "items": {
+                "type": "integer"
+              }
+            },
+            {
+              "type": "array",
+              "description": "For closedDates: a date (YYYY-MM-DD), a day of every year (MM-DD), or a period.",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            {
+              "type": "null",
+              "description": "For required, email and url."
+            }
+          ]
         },
         "message": {
           "type": [
@@ -1805,6 +1854,72 @@
         "validator",
         "value",
         "message"
+      ],
+      "additionalProperties": false
+    },
+    "momentBound": {
+      "type": "object",
+      "description": "For earliest and latest: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
+      "properties": {
+        "base": {
+          "type": "string",
+          "enum": [
+            "today",
+            "now",
+            "field"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "With base field: the key of the date the limit follows."
+        },
+        "years": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Years added; negative to go back."
+        },
+        "months": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Months added; negative to go back."
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Days added; negative to go back."
+        },
+        "hours": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Hours added; negative to go back."
+        },
+        "minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Minutes added; negative to go back."
+        }
+      },
+      "required": [
+        "base",
+        "field",
+        "years",
+        "months",
+        "days",
+        "hours",
+        "minutes"
       ],
       "additionalProperties": false
     },
