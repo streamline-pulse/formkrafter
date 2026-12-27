@@ -25,8 +25,9 @@ from formkrafter.identity import (
     parse_mrz,
 )
 from formkrafter.lint import validation_warnings
+from formkrafter.messages import default_validation_message
 from formkrafter.moments import Moment, local_now, parse_moment
-from formkrafter.rules import hidden_keys, javascript_hiding
+from formkrafter.rules import javascript_deciding, rule_effects
 from formkrafter.spec import (
     BrickSpec,
     as_spec,
@@ -210,11 +211,12 @@ def _compile(schema: Mapping[str, Any]) -> dict[str, Any]:
                 raise ValueError(
                     f"schema is invalid: data/properties/{key}/checks/{index} ({check['validator']}) {problem}"
                 )
-        if "pattern" in prop and prop["pattern"] not in patterns:
+        more = [check["value"] for check in prop.get("checks", []) if check["validator"] == "pattern"]
+        for pattern in [prop["pattern"], *more] if "pattern" in prop else []:
             try:
-                patterns[prop["pattern"]] = _linear_pattern(prop["pattern"])
+                patterns[pattern] = _linear_pattern(pattern)
             except Exception as error:  # re.error, or regex.error with the optional module
-                raise ValueError(f"Invalid regular expression: /{prop['pattern']}/: {error}") from error
+                raise ValueError(f"Invalid regular expression: /{pattern}/: {error}") from error
     return patterns
 
 
@@ -263,9 +265,9 @@ def _has_key(brick: BrickSpec) -> bool:
 def assert_supported(spec: Any) -> None:
     """Raise `SpecNotSupported` when validating the spec needs JavaScript, which the server does not run.
 
-    Refused: custom validators (`validator: "custom"`) and rules whose hiding of a data-carrying brick is
-    decided by JavaScript. JsonLogic rules are evaluated; JavaScript rules that do not hide fields cannot
-    change the verdict and are accepted.
+    Refused: custom validators (`validator: "custom"`) and rules that hide or require a data-carrying brick
+    through JavaScript. JsonLogic rules are evaluated; the other JavaScript rules cannot change the verdict and
+    are accepted.
     """
     spec = as_spec(spec)
     if not spec:
@@ -280,12 +282,13 @@ def assert_supported(spec: Any) -> None:
                 raise SpecNotSupported(
                     f"{path} ({brick.get('name')}): JavaScript custom validators do not run server-side"
                 )
-        rules = list(javascript_hiding(brick))
-        if rules and _has_key(brick):
-            raise SpecNotSupported(
-                f"{path} ({brick.get('name')}): rule {rules[0]!r} hides fields with JavaScript, "
-                "which does not run server-side"
-            )
+        for target, does in (("hidden", "hides"), ("required", "requires")):
+            rules = list(javascript_deciding(brick, target))
+            if rules and _has_key(brick):
+                raise SpecNotSupported(
+                    f"{path} ({brick.get('name')}): rule {rules[0]!r} {does} fields with JavaScript, "
+                    "which does not run server-side"
+                )
 
 
 def _compiled(spec: BrickSpec, locale: str | None) -> tuple[Mapping[str, Any] | None, dict[str, Any]]:
@@ -335,17 +338,29 @@ def _validate_level(
                 details[key] = _detail(keyword, prop, message)
                 break
         for check in [] if failing else prop.get("checks", []):
-            message = check_failure(check, data[key], context)
+            if check["validator"] == "pattern":
+                failed = isinstance(data[key], str) and not patterns[check["value"]].search(data[key])
+                message = check["message"] if failed else None
+            else:
+                message = check_failure(check, data[key], context)
             if message:
-                details[key] = ErrorDetail(check["validator"], message, check["value"])
+                value = None if check["validator"] == "calculated" else check["value"]
+                details[key] = ErrorDetail(check["validator"], message, value)
                 break
+    effects = rule_effects(spec, context.scope, javascript="skip")
     required_messages = schema.get("errorMessage", {}).get("required", {})
-    for key in schema["required"]:
-        message = required_messages.get(key)
+    always = [key for key in schema["required"] if effects.required.get(key) is not False]
+    by_rule = [
+        key
+        for key, required in effects.required.items()
+        if required and key not in schema["required"] and key in schema["properties"]
+    ]
+    for key in [*always, *by_rule]:
+        message = required_messages.get(key) if key in always else default_validation_message("required", locale)
         if key not in details and message and _is_missing(schema["properties"][key], data, key):
             details[key] = ErrorDetail("required", message)
     # a field the rules hide is not checked (its rows still are, as in the core)
-    for key in hidden_keys(spec, context.scope, javascript="skip"):
+    for key in effects.hidden:
         details.pop(key, None)
     return details
 

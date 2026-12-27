@@ -38,6 +38,7 @@
 
       const builder = document.getElementById('builder')
       builder.locale = locale
+      builder.locales = locale === 'fr' ? ['fr', 'en'] : ['en', 'fr']
       builder.spec = {
         type: 'panel',
         id: 'column',
@@ -53,6 +54,14 @@
           ]),
           input('text', 'reference', 'Reference', 'Référence'),
           input('number', 'nights', 'Nights', 'Nuits', [], 'number'),
+          input('number', 'price', 'Price of a night', 'Prix d’une nuit', [{ validator: 'min', value: 0 }], 'number'),
+          input('number', 'total', 'Total', 'Total', [
+            {
+              validator: 'check',
+              value: { or: [{ '!!': [{ missing: ['price'] }] }, { '>=': [{ var: '_value' }, { var: 'price' }] }] },
+              message: { en: 'Less than one night', fr: 'Moins d’une nuit' },
+            },
+          ], 'number', { calculate: { logic: { '*': [{ var: 'nights' }, { var: 'price' }] }, manual: true, decimals: 2 } }),
         ],
       }
       builder.addEventListener('specChange', (event) => {

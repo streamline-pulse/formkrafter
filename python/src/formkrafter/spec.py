@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
+from datetime import datetime
 from typing import Any
 
 from formkrafter._js import to_number
-from formkrafter.checks import schema_check
+from formkrafter.checks import calculated_check, schema_check
 from formkrafter.messages import default_validation_message
+from formkrafter.moments import Moment, MomentKind, align_limit, format_iso_moment, local_now, resolve_moment
 
 BrickSpec = Mapping[str, Any]
 
@@ -70,14 +72,39 @@ def resolve_localized_text(value: Any, locale: str | None = None) -> Any:
     return next(iter(value.values()))
 
 
-def default_form_data(spec: Any) -> dict[str, Any]:
-    """The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`)."""
+def _starting_moment(value: Any, kind: MomentKind, now: Moment) -> Any:
+    if not isinstance(value, Mapping) or "base" not in value:
+        return value
+    moment = resolve_moment(value, {}, now)
+    aligned = moment and align_limit(kind, moment)
+    return format_iso_moment(Moment(kind, aligned.at)) if aligned else _MISSING
+
+
+def _starting_value(brick: BrickSpec, value: Any, now: Moment) -> Any:
+    brick_id = brick.get("id")
+    if brick_id in _MOMENT_BRICKS:
+        return _starting_moment(value, _MOMENT_BRICKS[brick_id], now)
+    if brick_id != "date-range" or not isinstance(value, Mapping):
+        return value
+    ends = {end: _starting_moment(at, "date", now) for end, at in value.items()}
+    return {end: at for end, at in ends.items() if at is not _MISSING}
+
+
+def default_form_data(spec: Any, *, now: datetime | str | None = None, time_zone: str | None = None) -> dict[str, Any]:
+    """The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`).
+
+    A date can start at today, at now or some days away (`{"base": "today", "days": 1}`), read in `time_zone`.
+    """
+    instant = local_now(now, time_zone)
     defaults: dict[str, Any] = {}
     for brick in iterate_schema_bricks(spec):
         configs = configs_of(brick)
         key: Any = configs.get("key")
         value = configs.get("defaultValue", _MISSING)
-        if truthy(key) and value is not _MISSING and key not in defaults:
+        if not truthy(key) or value is _MISSING or key in defaults:
+            continue
+        value = _starting_value(brick, value, instant)
+        if value is not _MISSING:
             defaults[key] = value
     return defaults
 
@@ -85,7 +112,7 @@ def default_form_data(spec: Any) -> dict[str, Any]:
 _MISSING = object()
 
 # The bricks whose value is a date or an hour, with the format it must have
-_MOMENT_BRICKS = {"date": "date", "datetime": "datetime", "time": "time"}
+_MOMENT_BRICKS: dict[Any, MomentKind] = {"date": "date", "datetime": "datetime", "time": "time"}
 
 
 def row_scope(collection: BrickSpec, outer: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
@@ -157,7 +184,7 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
                 keyword = _NUMERIC[validator]
                 prop[keyword] = to_number(value)
                 messages[keyword] = message
-            elif validator == "pattern" and isinstance(value, str) and value:
+            elif validator == "pattern" and isinstance(value, str) and value and "pattern" not in prop:
                 prop["pattern"] = value
                 messages["pattern"] = message
             elif validator == "email":
@@ -166,6 +193,8 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             elif validator == "url":
                 prop["format"] = "uri"
                 messages["format"] = message
+            elif validator == "pattern" and not isinstance(value, str):
+                continue
             elif check := schema_check(validation, message_of(validation.get("message")), locale):
                 checks.append(check)
 
@@ -199,6 +228,9 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             prop["mrzValid"] = True
             messages["mrzValid"] = default_validation_message("mrz", locale)
 
+        calculated = calculated_check(configs, data_type, locale)
+        if calculated:
+            checks.append(calculated)
         if checks:
             prop["checks"] = checks
 

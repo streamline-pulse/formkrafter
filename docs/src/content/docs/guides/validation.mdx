@@ -27,6 +27,7 @@ ajv-formats:
 | `earliest` / `latest` | dates and times | a fixed limit, or one counted from today or another answer — see [dates](#dates-and-times) |
 | `closedWeekdays` | dates | days from `1` (Monday) to `7` (Sunday) |
 | `closedDates` | dates | dates, days of every year, periods |
+| `check` | any | an expression on the other answers — see [comparing answers](#comparing-answers) |
 | `custom` | any | — (uses `customValidator`) |
 
 ```json title="A required, well-formed email"
@@ -41,7 +42,8 @@ ajv-formats:
 `pattern` runs in linear time, in the browser and in `validateFormData` alike:
 a pattern such as `^([a-z]+\s?)*$` cannot hang the server on a crafted value.
 Lookahead is supported; backreferences and lookbehind have no linear-time form
-and make the schema fail to compile.
+and make the schema fail to compile. A field can carry several patterns, each with
+its own message: the first one that fails says so.
 
 `message` is optional and may be localized — see
 [messages and locales](#messages-and-locales) below.
@@ -107,6 +109,31 @@ validateFormData(spec, payload, 'fr', undefined, { timeZone: 'Africa/Lome' })
 
 `{ now: '2026-12-21T10:00' }` replaces the clock, to check a form as of the day it
 was signed, or in a test.
+
+## Comparing answers
+
+`check` compares the answer with the others, in the browser and on the server. Its
+`value` is a JSON Logic expression, and the answer passes when it gives `true`:
+
+```json title="At least the price of one night, once a price is given"
+{
+  "validator": "check",
+  "value": {
+    "or": [
+      { "!!": [{ "missing": ["price"] }] },
+      { ">=": [{ "var": "_value" }, { "var": "price" }] }
+    ]
+  },
+  "message": { "en": "Less than one night", "fr": "Moins d’une nuit" }
+}
+```
+
+It reads the answers by their key, what the host gives in `context`, and `_value`
+(the answer of this field), `_today` and `_now`. An empty answer is not checked, and
+in a data grid the fields of the same row are read first. Besides the operations of
+JSON Logic, `round`, `daysBetween`, `monthsBetween` and `yearsBetween` are known; an
+unknown operation makes the schema fail to compile. In the builder, the check is
+chosen in two lists or written as a [formula](../rules/#calculated-values).
 
 ## Custom validators
 
@@ -184,7 +211,18 @@ submitted payload, and an optional locale:
   </TabItem>
 </Tabs>
 
-It reproduces three frontend behaviors that are easy to get wrong in a
+A form with [calculated values](../rules/#calculated-values) or fields emptied when
+they are hidden is prepared first, with the same context and clock. The calculation
+is made again, so a total that was tampered with is replaced:
+
+```ts
+const answers = prepareFormData(spec, payload, { context, clock: { timeZone } })
+const { valid, errors } = validateFormData(spec, answers, 'fr', context, { timeZone })
+```
+
+Without `prepareFormData`, a value that is not the calculated one is refused.
+
+`validateFormData` reproduces three frontend behaviors that are easy to get wrong in a
 hand-written backend check:
 
 - **Collection rows validate individually**, and report as `contacts[0].email`.

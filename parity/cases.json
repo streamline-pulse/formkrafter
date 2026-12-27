@@ -3786,5 +3786,1046 @@
         "day": "2026-01-01"
       }
     ]
+  },
+  {
+    "name": "a rule requires a field, another frees one",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kind",
+          "configs": {
+            "key": "kind"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "siret",
+          "configs": {
+            "key": "siret"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": {
+                "en": "Birth?",
+                "fr": "Naissance ?"
+              }
+            }
+          ],
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "both",
+          "configs": {
+            "key": "both"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Always"
+            }
+          ],
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "date-range",
+          "name": "stay",
+          "configs": {
+            "key": "stay"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "stay"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "ghost",
+          "configs": {
+            "key": "ghost"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            },
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "why",
+              "configs": {
+                "key": "why"
+              },
+              "rules": [
+                {
+                  "name": "required",
+                  "type": "jsonLogic",
+                  "logic": {
+                    ">": [
+                      {
+                        "var": "cost"
+                      },
+                      100
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "property": {
+                        "target": "required",
+                        "type": "boolean"
+                      },
+                      "boolean": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "cost",
+              "configs": {
+                "key": "cost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {},
+      {
+        "kind": "company"
+      },
+      {
+        "kind": "company",
+        "siret": "1",
+        "both": "x"
+      },
+      {
+        "kind": "stay",
+        "stay": {
+          "from": "2026-01-01"
+        },
+        "birth": "a",
+        "both": "b"
+      },
+      {
+        "kind": "x",
+        "birth": "a",
+        "both": "b",
+        "items": [
+          {
+            "cost": 101
+          },
+          {
+            "cost": 99
+          },
+          {
+            "cost": 101,
+            "why": "y"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "checks between fields",
+    "now": "2026-12-27T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "min",
+          "configs": {
+            "key": "min"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "max",
+          "configs": {
+            "key": "max"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "!!": [
+                      {
+                        "missing": [
+                          "min"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    ">=": [
+                      {
+                        "var": "_value"
+                      },
+                      {
+                        "var": "min"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "message": {
+                "en": "Below the minimum",
+                "fr": "Sous le minimum"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                ">=": [
+                  {
+                    "yearsBetween": [
+                      {
+                        "var": "_value"
+                      },
+                      {
+                        "var": "_today"
+                      }
+                    ]
+                  },
+                  18
+                ]
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "truthy",
+          "configs": {
+            "key": "truthy"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "var": "_value"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "late",
+          "configs": {
+            "key": "late"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "<": [
+                  {
+                    "var": "_now"
+                  },
+                  {
+                    "var": "_value"
+                  }
+                ]
+              },
+              "message": "Past"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {},
+      {
+        "min": 5,
+        "max": 4
+      },
+      {
+        "min": 5,
+        "max": 5
+      },
+      {
+        "max": -3
+      },
+      {
+        "birth": "2008-12-27"
+      },
+      {
+        "birth": "2008-12-28"
+      },
+      {
+        "birth": "2026-12-28"
+      },
+      {
+        "truthy": "yes"
+      },
+      {
+        "late": "2026-12-27T10:30"
+      },
+      {
+        "late": "2026-12-27T10:31"
+      }
+    ]
+  },
+  {
+    "name": "a check that cannot run refuses the form",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "a",
+          "configs": {
+            "key": "a"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "sqrt": [
+                  4
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {
+        "a": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "a check must be an expression",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "a",
+          "configs": {
+            "key": "a"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": "a > 1"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {
+        "a": 1
+      }
+    ]
+  },
+  {
+    "name": "every pattern counts",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "code",
+          "configs": {
+            "key": "code"
+          },
+          "validations": [
+            {
+              "validator": "pattern",
+              "value": "^[A-Z]",
+              "message": "Letter first"
+            },
+            {
+              "validator": "pattern",
+              "value": "[0-9]$"
+            },
+            {
+              "validator": "pattern",
+              "value": "^.{2,4}$",
+              "message": "2 to 4"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {
+        "code": "a1"
+      },
+      {
+        "code": "AB"
+      },
+      {
+        "code": "A1"
+      },
+      {
+        "code": "A12345"
+      },
+      {
+        "code": ""
+      }
+    ]
+  },
+  {
+    "name": "calculated fields and hidden ones emptied",
+    "now": "2026-12-27T10:30",
+    "prepare": true,
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "clearWhenHidden": true
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "total",
+          "configs": {
+            "key": "total",
+            "calculate": {
+              "logic": {
+                "+": [
+                  {
+                    "reduce": [
+                      {
+                        "var": "items"
+                      },
+                      {
+                        "+": [
+                          {
+                            "var": "accumulator"
+                          },
+                          {
+                            "var": [
+                              "current.line",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "var": [
+                      "fees",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "decimals": 2
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "left",
+          "configs": {
+            "key": "left",
+            "calculate": {
+              "logic": {
+                "-": [
+                  {
+                    "var": "total"
+                  },
+                  {
+                    "var": "paid"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "paid",
+          "configs": {
+            "key": "paid"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "fees",
+          "configs": {
+            "key": "fees"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "rate",
+          "configs": {
+            "key": "rate"
+          }
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "qty",
+              "configs": {
+                "key": "qty"
+              }
+            },
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "line",
+              "configs": {
+                "key": "line",
+                "calculate": {
+                  "logic": {
+                    "*": [
+                      {
+                        "var": "qty"
+                      },
+                      {
+                        "var": "rate"
+                      }
+                    ]
+                  },
+                  "decimals": 1
+                }
+              }
+            },
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "note",
+              "configs": {
+                "key": "note"
+              },
+              "rules": [
+                {
+                  "name": "hidden",
+                  "type": "jsonLogic",
+                  "logic": {
+                    "<": [
+                      {
+                        "var": "qty"
+                      },
+                      2
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "property": {
+                        "target": "hidden",
+                        "type": "boolean"
+                      },
+                      "boolean": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "nights",
+          "configs": {
+            "key": "nights",
+            "calculate": {
+              "logic": {
+                "daysBetween": [
+                  {
+                    "var": "stay.from"
+                  },
+                  {
+                    "var": "stay.to"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "date-range",
+          "name": "stay",
+          "configs": {
+            "key": "stay"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "label",
+          "configs": {
+            "key": "label",
+            "calculate": {
+              "logic": {
+                "cat": [
+                  {
+                    "var": "nights"
+                  },
+                  " nights"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "age",
+          "configs": {
+            "key": "age",
+            "calculate": {
+              "logic": {
+                "yearsBetween": [
+                  {
+                    "var": "birth"
+                  },
+                  {
+                    "var": "_today"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "text",
+          "name": "adult",
+          "configs": {
+            "key": "adult",
+            "calculate": {
+              "logic": {
+                ">=": [
+                  {
+                    "var": "age"
+                  },
+                  18
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "guess",
+          "configs": {
+            "key": "guess",
+            "calculate": {
+              "logic": {
+                "*": [
+                  {
+                    "var": "fees"
+                  },
+                  2
+                ]
+              },
+              "manual": true
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "minor",
+          "configs": {
+            "key": "minor"
+          },
+          "rules": [
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "adult"
+                  },
+                  true
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kept",
+          "configs": {
+            "key": "kept",
+            "clearWhenHidden": false
+          },
+          "rules": [
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "adult"
+                  },
+                  true
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {},
+      {
+        "fees": 10,
+        "paid": 3,
+        "total": 99,
+        "guess": 7
+      },
+      {
+        "rate": 1.25,
+        "paid": 2,
+        "items": [
+          {
+            "qty": 3
+          },
+          {
+            "qty": 1,
+            "note": "gone"
+          },
+          {
+            "qty": "",
+            "note": "kept"
+          },
+          {
+            "qty": 2,
+            "line": 2.5
+          }
+        ]
+      },
+      {
+        "stay": {
+          "from": "2026-12-30",
+          "to": "2027-01-02"
+        },
+        "birth": "2000-02-29",
+        "minor": "m",
+        "kept": "k"
+      },
+      {
+        "birth": "2020-02-29",
+        "minor": "m",
+        "kept": "k",
+        "left": 5
+      },
+      {
+        "stay": {
+          "from": "2026-13-30",
+          "to": "x"
+        },
+        "nights": 4,
+        "age": "x"
+      },
+      {
+        "total": 0,
+        "label": " nights",
+        "adult": false
+      },
+      {
+        "total": 1e-10,
+        "fees": 0
+      }
+    ]
   }
 ]

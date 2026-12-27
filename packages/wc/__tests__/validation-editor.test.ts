@@ -110,3 +110,85 @@ describe('the checks of a date', () => {
     expect(last[1].value).toEqual(['05-01', { from: '2026-08-01', to: '2026-08-15' }]);
   });
 });
+
+describe('an answer compared with another one', () => {
+  const compared = (operation: string, key: string) => ({
+    or: [{ '!!': [{ missing: [key] }] }, { [operation]: [{ var: '_value' }, { var: key }] }],
+  });
+
+  test('is chosen in two lists, or written as a formula', async () => {
+    await show(brick('number', [], 'number'));
+    await set(row('check').querySelector('input[type="checkbox"]'), true);
+    expect(last).toEqual([{ validator: 'check', value: compared('==', 'arrival') }]);
+    await set(row('check').querySelector('[data-compare]'), '>=');
+    await set(row('check').querySelector('[data-compare-field]'), '_case');
+    expect(last[0].value).toEqual(compared('>=', '_case'));
+
+    (row('check').querySelector('[data-as-formula]') as HTMLElement).click();
+    await tick();
+    const formula = () => row('check').querySelector('[data-formula]') as HTMLTextAreaElement;
+    expect(formula().value).toBe('empty(_case) or value >= _case');
+    await set(formula(), 'value > ');
+    expect(row('check').querySelector('[role="alert"]')?.textContent).toBe('The formula is not finished.');
+    expect(formula().value).toBe('value > ');
+    expect(last[0].value).toEqual(compared('>=', '_case'));
+    await set(formula(), 'value > 2 * nights');
+    expect(last[0].value).toEqual({ '>': [{ var: '_value' }, { '*': [2, { var: 'nights' }] }] });
+    expect(row('check').querySelector('[role="alert"]')).toBeNull();
+    expect(row('check').querySelector('[data-formula-unknown]')?.textContent).toBe('No field has the key: nights');
+  });
+});
+
+test('several patterns', async () => {
+  await show(brick('text', [{ validator: 'pattern', value: '^A' }]));
+  (row('pattern').querySelector('[data-add-check]') as HTMLElement).click();
+  await tick();
+  expect(last).toEqual([{ validator: 'pattern', value: '^A' }, { validator: 'pattern' }]);
+});
+
+describe('what a field starts with and computes', () => {
+  let configs: Record<string, unknown>;
+  const open = async (value: ReturnType<typeof brick>) => {
+    configs = value.configs;
+    panel.brick = value;
+    await tick();
+    ([...panel.querySelectorAll('.fk-props__tab')][0] as HTMLElement).click();
+    await tick();
+  };
+  const change = async (selector: string, value: string | boolean) => {
+    const node = panel.querySelector(selector) as HTMLInputElement;
+    if (typeof value === 'boolean') node.checked = value;
+    else node.value = value;
+    node.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    panel.brick = { ...(panel.brick as object), configs };
+    await tick();
+  };
+  beforeAll(() =>
+    panel.addEventListener('brickConfigsChange', (event) => {
+      configs = { ...configs, ...(event as CustomEvent).detail.configs };
+    })
+  );
+
+  test('a date that starts tomorrow', async () => {
+    await open(brick('date'));
+    await change('[data-default] input[type="checkbox"]', true);
+    expect(configs.defaultValue).toEqual({ base: 'today' });
+    await change('[data-default] [data-limit-side]', 'after');
+    expect(configs.defaultValue).toEqual({ base: 'today', days: 1 });
+  });
+
+  test('a calculation, its decimals, and whether it can be overwritten', async () => {
+    await open(brick('number', [], 'number'));
+    await change('[data-calculate] input[type="checkbox"]', true);
+    expect(configs.calculate).toBeUndefined();
+    await change('[data-calculate] [data-formula]', 'round(price * 1.18, 2)');
+    const logic = { round: [{ '*': [{ var: 'price' }, 1.18] }, 2] };
+    expect(configs.calculate).toEqual({ logic });
+    await change('[data-manual]', true);
+    await change('[data-decimals]', '0');
+    expect(configs.calculate).toEqual({ logic, manual: true, decimals: 0 });
+    await change('[data-calculate] input[type="checkbox"]', false);
+    expect(configs.calculate).toBeUndefined();
+  });
+});

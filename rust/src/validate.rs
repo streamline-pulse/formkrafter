@@ -14,6 +14,7 @@ use crate::checks::{check_failure, check_problem, CheckContext};
 use crate::identity::{self, parse_mrz};
 use crate::js::{self, Js};
 use crate::lint::validation_warnings;
+use crate::messages::default_validation_message;
 use crate::moments::{self, Moment, MomentKind};
 use crate::rules::{self, JavaScriptMode, RuleError};
 use crate::spec::{self, as_spec, build_validation_schema, configs_of};
@@ -362,11 +363,20 @@ fn compile_schema(schema: &Map<String, Value>) -> Result<Compiled, String> {
                 ));
             }
         }
-        if let Some(Value::String(pattern)) = prop.get("pattern") {
+        let more = checks_of(prop).filter_map(|check| {
+            let is_pattern = check.get("validator").and_then(Value::as_str) == Some("pattern");
+            check.get("value").filter(|_| is_pattern)
+        });
+        for pattern in prop
+            .get("pattern")
+            .into_iter()
+            .chain(more)
+            .filter_map(Value::as_str)
+        {
             if !patterns.contains_key(pattern) {
                 match js::compile_pattern(pattern) {
                     Ok(re) => {
-                        patterns.insert(pattern.clone(), re);
+                        patterns.insert(pattern.to_string(), re);
                     }
                     Err(error) => {
                         return Err(format!("Invalid regular expression: /{pattern}/: {error}"));
@@ -384,6 +394,13 @@ fn checks_of(prop: &Map<String, Value>) -> impl Iterator<Item = &Map<String, Val
         .into_iter()
         .flatten()
         .filter_map(Value::as_object)
+}
+
+fn pattern_failure(check: &Map<String, Value>, value: &Js, compiled: &Compiled) -> Option<String> {
+    let text = |name: &str| check.get(name).and_then(Value::as_str).unwrap_or("");
+    let Js::Str(answer) = value else { return None };
+    let matches = compiled.patterns.get(text("value"))?.is_match(answer);
+    (!matches).then(|| text("message").to_string())
 }
 
 fn is_missing(prop: Option<&Value>, value: Option<&Js>) -> bool {
@@ -526,9 +543,9 @@ fn has_key(brick: &Map<String, Value>) -> bool {
 /// Raise `SpecNotSupported` when validating the spec needs JavaScript, which the server does not
 /// run.
 ///
-/// Refused: custom validators (`validator: "custom"`) and rules whose hiding of a data-carrying
-/// brick is decided by JavaScript. JsonLogic rules are evaluated; JavaScript rules that do not
-/// hide fields cannot change the verdict and are accepted.
+/// Refused: custom validators (`validator: "custom"`) and rules that hide or require a
+/// data-carrying brick through JavaScript. JsonLogic rules are evaluated; the other JavaScript
+/// rules cannot change the verdict and are accepted.
 pub fn assert_supported(spec: &Value) -> Result<(), ValidateError> {
     let spec = match as_spec(spec) {
         Some(spec) if !spec.is_empty() => spec,
@@ -571,14 +588,16 @@ pub fn assert_supported(spec: &Value) -> Result<(), ValidateError> {
                 }
             }
         }
-        let js_rules = rules::javascript_hiding(brick);
-        if !js_rules.is_empty() && has_key(brick) {
-            return Err(ValidateError::SpecNotSupported(SpecNotSupported(format!(
-                "{} ({}): rule '{}' hides fields with JavaScript, which does not run server-side",
-                path,
-                brick.get("name").and_then(Value::as_str).unwrap_or(""),
-                js_rules[0]
-            ))));
+        for (target, does) in [("hidden", "hides"), ("required", "requires")] {
+            let js_rules = rules::javascript_deciding(brick, target);
+            if !js_rules.is_empty() && has_key(brick) {
+                return Err(ValidateError::SpecNotSupported(SpecNotSupported(format!(
+                    "{} ({}): rule '{}' {does} fields with JavaScript, which does not run server-side",
+                    path,
+                    brick.get("name").and_then(Value::as_str).unwrap_or(""),
+                    js_rules[0]
+                ))));
+            }
         }
     }
     Ok(())
@@ -675,15 +694,22 @@ fn validate_level(
             continue;
         }
         for check in checks_of(prop) {
-            let failure = check_failure(check, value, context).filter(|text| !text.is_empty());
-            if let Some(message) = failure {
-                let validator = check.get("validator").and_then(Value::as_str).unwrap_or("");
+            let validator = check.get("validator").and_then(Value::as_str).unwrap_or("");
+            let failure = if validator == "pattern" {
+                pattern_failure(check, value, &compiled)
+            } else {
+                check_failure(check, value, context)
+            };
+            if let Some(message) = failure.filter(|text| !text.is_empty()) {
                 details.push((
                     key.clone(),
                     ErrorDetail {
                         validator: validator.to_string(),
                         message,
-                        value: check.get("value").cloned().unwrap_or(Value::Null),
+                        value: match validator {
+                            "calculated" => Value::Null,
+                            _ => check.get("value").cloned().unwrap_or(Value::Null),
+                        },
                     },
                 ));
                 break;
@@ -699,10 +725,27 @@ fn validate_level(
         .and_then(Value::as_object)
         .and_then(|e| e.get("required"))
         .and_then(Value::as_object);
-    for key in required {
-        let message = required_messages
-            .and_then(|m| m.get(key))
-            .and_then(Value::as_str);
+    let effects = rules::rule_effects(
+        &Value::Object(spec.clone()),
+        context.scope,
+        JavaScriptMode::Skip,
+    )?;
+    let default_message = default_validation_message("required", locale, None);
+    let always = required
+        .iter()
+        .filter(|key| effects.required(key) != Some(false))
+        .map(|key| {
+            let message = required_messages.and_then(|m| m.get(*key));
+            (*key, message.and_then(Value::as_str))
+        });
+    let by_rule = effects
+        .required
+        .iter()
+        .filter(|(key, now)| {
+            *now && !required.contains(&key.as_str()) && properties.contains_key(key)
+        })
+        .map(|(key, _)| (key.as_str(), Some(default_message.as_str())));
+    for (key, message) in always.chain(by_rule) {
         let value = data.iter().find(|(k, _)| k == key).map(|(_, v)| v);
         if is_missing(properties.get(key), value)
             && !details.iter().any(|(k, _)| k == key)
@@ -719,12 +762,7 @@ fn validate_level(
         }
     }
     // a field the rules hide is not checked (its rows still are, as in the core)
-    let hidden = rules::hidden_keys(
-        &Value::Object(spec.clone()),
-        context.scope,
-        JavaScriptMode::Skip,
-    )?;
-    details.retain(|(k, _)| !hidden.contains(k));
+    details.retain(|(k, _)| !effects.hidden.contains(k));
     Ok(details)
 }
 

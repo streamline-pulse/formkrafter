@@ -35,6 +35,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "latest": "Latest allowed: {value}",
         "closedWeekdays": "This day of the week is not available",
         "closedDates": "This date is not available",
+        "check": "This answer does not fit the others",
+        "calculated": "This value is not the calculated one",
     },
     "fr": {
         "required": "Ce champ est obligatoire",
@@ -63,6 +65,8 @@ _MESSAGES: dict[str, dict[str, str]] = {
         "latest": "Au plus tard : {value}",
         "closedWeekdays": "Ce jour de la semaine n’est pas disponible",
         "closedDates": "Cette date n’est pas disponible",
+        "check": "Cette réponse ne va pas avec les autres",
+        "calculated": "Cette valeur n’est pas celle du calcul",
     },
 }
 

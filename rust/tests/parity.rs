@@ -16,10 +16,10 @@ use formkrafter::js::Js;
 use formkrafter::moments::resolve_moment;
 use formkrafter::{build_validation_schema, CORE_VERSION};
 use formkrafter::{
-    jsonlogic, lint_spec, validate_form_data, validate_form_data_with, Moment, MomentKind,
-    ValidateError, ValidateOptions,
+    default_form_data_at, jsonlogic, lint_spec, prepare_form_data, validate_form_data,
+    validate_form_data_with, Moment, MomentKind, ValidateError, ValidateOptions,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 
 fn parity_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../parity")
@@ -97,12 +97,8 @@ fn same_lint() {
     }
 }
 
-/// The case validated with the clock and the host answers it asks for.
-fn run(
-    name: &str,
-    sample: &Js,
-    locale: Option<&str>,
-) -> Result<formkrafter::ValidationResult, ValidateError> {
+/// Runs the case with the clock and the host answers it asks for.
+fn with_options<T>(name: &str, locale: Option<&str>, run: impl Fn(&ValidateOptions) -> T) -> T {
     let case = case_data(name);
     let scope: Option<Vec<(String, Js)>> = case["scope"].as_object().map(|scope| {
         scope
@@ -115,7 +111,67 @@ fn run(
         rule_scope: scope.as_deref(),
         now: case["now"].as_str().and_then(Moment::parse),
     };
-    validate_form_data_with(&case["spec"], sample, &options)
+    run(&options)
+}
+
+fn run(
+    name: &str,
+    sample: &Js,
+    locale: Option<&str>,
+) -> Result<formkrafter::ValidationResult, ValidateError> {
+    with_options(name, locale, |options| {
+        validate_form_data_with(&case_data(name)["spec"], sample, options)
+    })
+}
+
+#[test]
+fn same_preparation() {
+    let mut seen = 0;
+    for case in expected()["cases"].as_array().expect("cases") {
+        let Some(prepared) = case["prepared"].as_array() else {
+            continue;
+        };
+        let name = case["name"].as_str().expect("name");
+        let samples = case_data(name)["data"].as_array().expect("data");
+        for (sample, expected) in samples.iter().zip(prepared) {
+            let answers = with_options(name, None, |options| {
+                prepare_form_data(&case_data(name)["spec"], &Js::from_json(sample), options)
+            })
+            .expect("preparation runs");
+            assert_eq!(
+                answers.as_json(),
+                *expected,
+                "prepared [{name}] on {sample}"
+            );
+            seen += 1;
+        }
+    }
+    assert!(seen > 0);
+}
+
+#[test]
+fn a_date_starts_at_today_or_some_days_away() {
+    let at = |id: &str, value: Value| json!({"type": "input", "dataType": "string", "id": id, "configs": {"key": id, "defaultValue": value}});
+    let spec = json!({"type": "panel", "id": "column", "children": [
+        at("date", json!({"base": "today", "days": 1})),
+        at("datetime", json!({"base": "now"})),
+        at("time", json!({"base": "now", "hours": 1})),
+        at("date-range", json!({"from": {"base": "today"}, "to": "2027-02-01"})),
+    ]});
+    let now = Moment::parse("2026-12-31T17:05").expect("a moment");
+    assert_eq!(
+        Value::Object(default_form_data_at(spec.as_object().expect("spec"), now)),
+        json!({"date": "2027-01-01", "datetime": "2026-12-31T17:05", "time": "18:05", "date-range": {"from": "2026-12-31", "to": "2027-02-01"}})
+    );
+}
+
+#[test]
+fn a_javascript_rule_that_requires_is_refused() {
+    let spec = json!({"type": "input", "dataType": "string", "id": "text", "configs": {"key": "a"}, "rules": [
+        {"name": "r", "type": "javaScript", "code": "return true;", "effects": [{"property": {"target": "required", "type": "boolean"}, "boolean": true}]}
+    ]});
+    let refused = validate_form_data(&spec, &Js::Obj(vec![]), None, None);
+    assert!(matches!(refused, Err(ValidateError::SpecNotSupported(_))));
 }
 
 #[test]

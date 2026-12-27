@@ -94,8 +94,9 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
 
     const patterns = new Map<string, LinearRegExp>();
     for (const [key, property] of entries) {
-        if (typeof property.pattern === "string" && !patterns.has(property.pattern))
-            patterns.set(property.pattern, linearRegExp(property.pattern, "u"));
+        const more = (property.checks ?? []).filter(({ validator }) => validator === "pattern").map(({ value }) => value);
+        for (const pattern of [property.pattern, ...more])
+            if (typeof pattern === "string" && !patterns.has(pattern)) patterns.set(pattern, linearRegExp(pattern, "u"));
         if (typeof property.format === "string" && !(property.format in FORMATS))
             throw new Error(`unknown format "${property.format}" ignored in schema at path "#/properties/${pointer(key)}"`);
     }
@@ -158,15 +159,20 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
                 }
             }
             for (const check of failed.size === 0 ? (property.checks ?? []) : []) {
-                const message = checkFailure(check, value, context);
+                const message =
+                    check.validator === "pattern"
+                        ? typeof value === "string" && !patterns.get(check.value as string)!.test(value) && check.message
+                        : checkFailure(check, value, context);
                 if (message) {
                     errors[key] = message;
                     break;
                 }
             }
         }
-        for (const key of required) {
-            const message = requiredMessages[key];
+        const byRule = context.required;
+        const always = required.filter((key) => byRule?.get(key) !== false);
+        const now = [...(byRule ?? [])].filter(([key, message]) => message !== false && !required.includes(key) && key in schema.properties);
+        for (const [key, message] of [...always.map((key) => [key, requiredMessages[key]] as const), ...now]) {
             if (isMissing(key, data[key]) && !(key in errors) && message) errors[key] = message;
         }
         return errors;

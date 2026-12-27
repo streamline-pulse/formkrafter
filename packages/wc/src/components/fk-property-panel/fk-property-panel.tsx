@@ -1,6 +1,7 @@
 import { Component, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter, VNode } from '@stencil/core';
 import {
+  calculationOf,
   isLocalizedObject,
   normalizeOptions,
   parseOptionsRef,
@@ -24,6 +25,8 @@ import type {
 } from '../../utils/events';
 import { fkT, fkTOr } from '../../i18n/i18n';
 import { closedDatesField, limitField, momentKindOf, weekdaysField } from './date-checks';
+import { comparisonField, comparisonLogic, formulaField, readComparison } from './formula-field';
+import type { FormulaDraft } from './formula-field';
 
 /** An answer the form can use: one of its fields, or one the host gives it. */
 export interface FormAnswer {
@@ -68,7 +71,29 @@ export class FkPropertyPanel {
   @State() filterValues: Record<string, SelectOption[]> = {};
   /** The filter whose value is about to be typed. */
   @State() typedFilter?: string;
+  /** The formulas typed that cannot be kept yet, by the place they are written in. */
+  @State() formulaDrafts: Record<string, FormulaDraft | undefined> = {};
+  /** What was opened and holds nothing yet: the calculation, a check written as a formula. */
+  @State() opened: Record<string, boolean> = {};
   private catalogsRequested = false;
+
+  @Watch('path')
+  onPathChange() {
+    this.formulaDrafts = {};
+    this.opened = {};
+  }
+
+  private formula(place: string, label: string, logic: unknown, onCommit: (logic: unknown) => void): VNode[] {
+    return formulaField({
+      label,
+      logic,
+      draft: this.formulaDrafts[place],
+      answers: this.answers,
+      own: this.brick.configs?.key,
+      onDraft: (draft) => (this.formulaDrafts = { ...this.formulaDrafts, [place]: draft }),
+      onCommit,
+    });
+  }
 
   private loadCatalogs() {
     this.catalogsRequested = true;
@@ -219,6 +244,9 @@ export class FkPropertyPanel {
   }
 
   private removeValidations(remove: (validation: Validation, index: number) => boolean) {
+    // The checks change places.
+    this.formulaDrafts = {};
+    this.opened = { calculate: this.opened.calculate };
     this.emitValidations(
       (this.brick.validations ?? []).filter((validation, index) => !remove(validation, index))
     );
@@ -722,7 +750,8 @@ export class FkPropertyPanel {
             )
           : null}
         {this.optionsFields()}
-        {Object.entries(configs ?? {})
+        {isInput ? [this.startingDates(), this.calculationField()] : null}
+        {Object.entries({ ...configs, clearWhenHidden: configs?.clearWhenHidden === true })
           .filter(([, value]) => typeof value === 'boolean')
           .map(([key, value]) => (
             <label class="fk-props__field fk-props__field--inline" key={key}>
@@ -750,6 +779,135 @@ this.localizedField(
         ) : null}
       </section>
     );
+  }
+
+  /** A date can start at today, some days away, or at a date of its own. */
+  private startingDates(): VNode[] {
+    const kind = momentKindOf(this.brick.id);
+    if (!kind) return [];
+    const value = this.brick.configs?.defaultValue;
+    const start = { base: kind === 'time' ? 'now' : 'today' };
+    const row = (label: string, current: unknown, write: (next: unknown) => void) => (
+      <div class="fk-props__vrule" data-default="">
+        <label class="fk-props__field fk-props__field--inline">
+          <input
+            type="checkbox"
+            checked={!!current}
+            onChange={(event) => write((event.target as HTMLInputElement).checked ? start : undefined)}
+          />
+          <span class="fk-props__label">{label}</span>
+        </label>
+        {current ? limitField(current, kind, [], undefined, write) : null}
+      </div>
+    );
+    if (this.brick.id !== 'date-range') {
+      return [row(fkT('panel.default'), value, (next) => this.emitConfigs({ defaultValue: next }))];
+    }
+    const ends = (value ?? {}) as Record<string, unknown>;
+    return (['from', 'to'] as const).map((end) =>
+      row(`${fkT('panel.default')} (${fkT(`range.${end}`)})`, ends[end], (next) => {
+        const { [end]: _former, ...others } = ends;
+        const written = next === undefined ? others : { ...others, [end]: next };
+        this.emitConfigs({ defaultValue: Object.keys(written).length ? written : undefined });
+      })
+    );
+  }
+
+  private calculationField(): VNode {
+    const calculation = calculationOf(this.brick);
+    const open = calculation !== undefined || this.opened.calculate;
+    const write = (patch: Record<string, unknown>) => {
+      const { logic, manual, decimals } = { ...calculation, ...patch } as Record<string, unknown>;
+      this.emitConfigs({
+        calculate:
+          logic === undefined
+            ? undefined
+            : { logic, ...(manual ? { manual } : {}), ...(decimals === undefined ? {} : { decimals }) },
+      });
+    };
+    return (
+      <div class="fk-props__vrule" data-calculate="">
+        <label class="fk-props__field fk-props__field--inline">
+          <input
+            type="checkbox"
+            checked={open}
+            onChange={(event) => {
+              const checked = (event.target as HTMLInputElement).checked;
+              this.opened = { ...this.opened, calculate: checked };
+              this.formulaDrafts = { ...this.formulaDrafts, calculate: undefined };
+              if (!checked && calculation) this.emitConfigs({ calculate: undefined });
+            }}
+          />
+          <span class="fk-props__label">{fkT('panel.calculate')}</span>
+        </label>
+        {open
+          ? this.formula('calculate', fkT('panel.formula'), calculation?.logic, (logic) => {
+              this.opened = { ...this.opened, calculate: true };
+              write({ logic });
+            })
+          : null}
+        {calculation ? (
+          <label class="fk-props__field fk-props__field--inline">
+            <input
+              type="checkbox"
+              data-manual=""
+              checked={calculation.manual === true}
+              onChange={(event) => write({ manual: (event.target as HTMLInputElement).checked })}
+            />
+            <span class="fk-props__label">{fkT('panel.calculate.manual')}</span>
+          </label>
+        ) : null}
+        {calculation && this.brick.dataType === 'number' ? (
+          <label class="fk-props__field">
+            <span class="fk-props__label">{fkT('panel.calculate.decimals')}</span>
+            <input
+              class="fk-props__input"
+              type="number"
+              min="0"
+              max="10"
+              step="1"
+              data-decimals=""
+              value={calculation.decimals === undefined ? '' : String(calculation.decimals)}
+              onChange={(event) => {
+                const raw = (event.target as HTMLInputElement).value;
+                write({ decimals: raw === '' ? undefined : Math.min(10, Math.max(0, Math.round(Number(raw)))) });
+              }}
+            />
+          </label>
+        ) : null}
+      </div>
+    );
+  }
+
+  /** The answer against another one, or against a formula. */
+  private crossCheck(): VNode {
+    const own = this.brick.configs?.key;
+    const other = this.answers.find(({ key }) => key !== own);
+    const indexOf = (value: unknown) =>
+      (this.brick.validations ?? []).findIndex((validation) => validation.validator === 'check' && validation.value === value);
+    return this.validationRow('check', fkT('panel.check'), {
+      start: other ? comparisonLogic('==', other.key) : { '==': [{ var: '_value' }, { var: '_value' }] },
+      editor: (value, commit) => {
+        const place = `check:${indexOf(value)}`;
+        const comparison = this.opened[place] ? undefined : readComparison(value);
+        if (!comparison) {
+          // Emptied, a check would refuse every answer: the last formula stays until another is written.
+          return this.formula(place, fkT('panel.formula'), value, (logic) => logic !== undefined && commit(logic));
+        }
+        return [
+          comparisonField(comparison, this.answers, own, commit),
+          <button
+            type="button"
+            class="fk-props__add"
+            data-as-formula=""
+            onClick={() => (this.opened = { ...this.opened, [place]: true })}
+          >
+            {fkT('panel.compare.formula')}
+          </button>,
+        ];
+      },
+      more: fkT('panel.check.more'),
+    });
   }
 
   private messageField(index: number, validation: Validation, label = fkT('panel.errorMessage')) {
@@ -884,6 +1042,7 @@ this.localizedField(
                     onChange={(event) => commit((event.target as HTMLInputElement).value || undefined)}
                   />
                 ),
+                more: fkT('panel.pattern.more'),
               }),
               this.validationRow('email', fkT('panel.emailFormat')),
               this.validationRow('url', fkT('panel.urlFormat')),
@@ -901,6 +1060,7 @@ this.localizedField(
               this.numberCheck('maxItems', fkT('panel.maxItems')),
             ]
           : null}
+        {this.crossCheck()}
         {this.customCheck()}
       </section>
     );
