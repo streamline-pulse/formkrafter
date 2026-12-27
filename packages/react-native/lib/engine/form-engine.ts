@@ -2,10 +2,11 @@ import {
   ChoiceKeeper,
   defaultFormData,
   expandSpec,
-  getAffectedProperties,
   hasNestedForms,
   iterateBricks,
   iterateSchemaBricks,
+  prepareFormData,
+  sameValue,
   validateFormData,
 } from '@streamline-pulse/formkrafter-core'
 import type {
@@ -41,6 +42,8 @@ export interface FormEngineOptions extends FormEngineCallbacks {
   data?: Record<string, unknown>
   context?: Record<string, unknown>
   locale?: string
+  /** A form that is only read shows the answers as they were given. */
+  readOnly?: boolean
 }
 
 export class FormEngine {
@@ -48,6 +51,7 @@ export class FormEngine {
 
   private spec: BrickSpec
   private locale?: string
+  private readOnly?: boolean
   private context?: Record<string, unknown>
   private data: Record<string, unknown>
   private touched: Record<string, boolean> = {}
@@ -76,14 +80,32 @@ export class FormEngine {
   }
 
   private seeded(data?: Record<string, unknown>): Record<string, unknown> {
-    return { ...defaultFormData(this.expandedSpec ?? this.spec), ...data }
+    this.cleared = new Set()
+    return this.settled({ ...defaultFormData(this.effectiveSpec()), ...data })
   }
+
+  /** The hidden fields this form emptied: shown again, they start again. */
+  private cleared = new Set<string>()
+
+  /** The answers once the calculated fields and the hidden ones have followed a change. */
+  private settled(
+    data: Record<string, unknown>,
+    before?: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (this.readOnly || !this.effectiveSpec()) return data
+    return prepareFormData(this.effectiveSpec(), data, {
+      context: this.context,
+      filling: { before, cleared: this.cleared },
+    })
+  }
+
   private snapshot!: FormEngineSnapshot
 
   constructor(options: FormEngineOptions) {
     this.spec = options.spec
     this.locale = options.locale
     this.context = options.context
+    this.readOnly = options.readOnly
     this.data = this.seeded(options.data)
     this.callbacks = {
       onDataChange: options.onDataChange,
@@ -117,6 +139,14 @@ export class FormEngine {
     this.notify()
   }
 
+  setReadOnly(readOnly?: boolean): void {
+    if (readOnly === this.readOnly) return
+    this.readOnly = readOnly
+    this.data = this.settled(this.data, this.data)
+    this.validationCache = undefined
+    this.notify()
+  }
+
   /**
    * What the host adds to the answers. The country chosen beside the form changes the lists of the
    * form as an answer does; the one that comes with saved answers, set in the same turn, changes nothing.
@@ -126,6 +156,7 @@ export class FormEngine {
     const before = this.scope()
     const loads = this.loads
     this.context = context
+    this.data = this.settled(this.data, this.data)
     // The limits and the rules read it too.
     this.validationCache = undefined
     this.notify()
@@ -155,7 +186,8 @@ export class FormEngine {
   setData(data?: Record<string, unknown>): void {
     const before = this.data
     this.loads++
-    this.data = this.seeded(data)
+    // A host that hands back what it was just told loads nothing: what was emptied stays empty.
+    this.data = sameValue(data, this.publicData()) ? { ...before, ...data } : this.seeded(data)
     this.choices.loaded(before, this.data)
     this.validationCache = undefined
     this.notify()
@@ -168,7 +200,7 @@ export class FormEngine {
 
   private write(partial: Record<string, unknown>): void {
     const before = this.scope()
-    this.data = this.applyValueEffects({ ...this.data, ...partial })
+    this.data = this.settled({ ...this.data, ...partial }, this.data)
     this.choices.changed(before, this.scope())
     this.validationCache = undefined
 
@@ -248,25 +280,6 @@ export class FormEngine {
         this.notify()
       }
     }
-  }
-
-  private applyValueEffects(
-    data: Record<string, unknown>,
-  ): Record<string, unknown> {
-    let result = data
-    if (!this.effectiveSpec()) return result
-
-    for (const { brick } of iterateBricks(this.effectiveSpec())) {
-      const key = brick.configs?.key
-      if (!key || !brick.rules?.length) continue
-
-      const affected = getAffectedProperties(brick.rules, { ...result, ...this.context })
-      if (affected.value !== undefined && result[key] !== affected.value) {
-        result = { ...result, [key]: affected.value }
-      }
-    }
-
-    return result
   }
 
   private runValidation(): ValidationResult {

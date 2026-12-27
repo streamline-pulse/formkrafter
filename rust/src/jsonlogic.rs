@@ -8,6 +8,7 @@ use std::fmt;
 use crate::js::{
     js_compare, js_string, js_truthy, loose_equals, parse_float, strict_equals, tidy, to_number, Js,
 };
+use crate::moments::{add_months, parse_js, MomentKind};
 
 /// An unknown operation, or arguments JavaScript itself would throw on.
 #[derive(Clone, Debug)]
@@ -305,6 +306,57 @@ fn cat(values: &[Js]) -> Js {
     )
 }
 
+/// Half away from zero, the way amounts are rounded (`roundTo`).
+pub(crate) fn round_to(value: f64, decimals: f64) -> f64 {
+    let places = if decimals.is_nan() {
+        0
+    } else {
+        decimals.clamp(0.0, 10.0) as i32
+    };
+    let factor = 10f64.powi(places);
+    let scaled = value.abs() * factor;
+    // A number this large has no decimal left to round.
+    if scaled.is_nan() || scaled >= 1e15 {
+        return value;
+    }
+    let rounded = (scaled + scaled * 4.4e-16 + 0.5).floor() / factor;
+    if value < 0.0 {
+        0.0 - rounded
+    } else {
+        rounded
+    }
+}
+
+fn round(value: &Js, decimals: &Js) -> Js {
+    let number = |value: &Js, absent: f64| match value {
+        Js::Null | Js::Undefined => absent,
+        other => to_number(other),
+    };
+    tidy(round_to(number(value, f64::NAN), number(decimals, 0.0)))
+}
+
+fn whole_months(start: i64, end: i64) -> i64 {
+    // No month is longer than 31 days, so this never counts one too many.
+    let mut months = (end - start) / 31;
+    while add_months(start, months + 1) <= end {
+        months += 1;
+    }
+    months
+}
+
+fn elapsed(from: &Js, to: &Js, count: fn(i64, i64) -> i64) -> Js {
+    let day = |value: &Js| {
+        parse_js(value)
+            .filter(|moment| moment.kind != MomentKind::Time)
+            .map(|moment| moment.day())
+    };
+    match (day(from), day(to)) {
+        (Some(from), Some(to)) if from <= to => Js::Int(count(from, to)),
+        (Some(from), Some(to)) => Js::Int(-count(to, from)),
+        _ => Js::Float(f64::NAN),
+    }
+}
+
 fn between(a: &Js, b: &Js, c: &Js, or_equal: bool) -> Result<Js> {
     let compare = |x: &Js, y: &Js| {
         if or_equal {
@@ -472,6 +524,10 @@ pub fn apply(logic: &Js, data: &Js) -> Result<Js> {
                 "min" => Ok(extreme(&args, false)),
                 "max" => Ok(extreme(&args, true)),
                 "merge" => Ok(merge(&args)),
+                "round" => Ok(round(&a, &b)),
+                "daysBetween" => Ok(elapsed(&a, &b, |from, to| to - from)),
+                "monthsBetween" => Ok(elapsed(&a, &b, whole_months)),
+                "yearsBetween" => Ok(elapsed(&a, &b, |from, to| whole_months(from, to) / 12)),
                 _ => Err(JsonLogicError(format!("Unrecognized operation {op}"))),
             }
         }

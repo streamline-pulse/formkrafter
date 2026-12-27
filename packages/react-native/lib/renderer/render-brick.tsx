@@ -1,8 +1,10 @@
 import { Text } from 'react-native'
 import type { ReactNode } from 'react'
 import {
+  effectiveValidations,
   getAffectedProperties,
   getBrickData,
+  isCalculated,
   resolveLocalizedRecord,
   wrapBrickData,
 } from '@streamline-pulse/formkrafter-core'
@@ -55,9 +57,9 @@ export function renderBrick(options: RenderBrickOptions): ReactNode {
     data: getBrickData(spec, scope),
     currentData: () => getBrickData(spec, options.readScope ? options.readScope() : scope),
     dataMap,
-    validations: spec.validations,
+    validations: effectiveValidations(spec, affected.required),
     error: key ? errors[key] : undefined,
-    disabled: options.disabled === true || affected.disabled === true,
+    disabled: options.disabled === true || affected.disabled === true || isCalculated(spec),
     engine,
     children: options.children,
     onDataChange: (value) => {

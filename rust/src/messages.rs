@@ -35,6 +35,8 @@ fn base_messages() -> HashMap<String, HashMap<String, String>> {
         ("latest", "Latest allowed: {value}"),
         ("closedWeekdays", "This day of the week is not available"),
         ("closedDates", "This date is not available"),
+        ("check", "This answer does not fit the others"),
+        ("calculated", "This value is not the calculated one"),
     ];
     let fr = [
         ("required", "Ce champ est obligatoire"),
@@ -69,6 +71,8 @@ fn base_messages() -> HashMap<String, HashMap<String, String>> {
             "Ce jour de la semaine n’est pas disponible",
         ),
         ("closedDates", "Cette date n’est pas disponible"),
+        ("check", "Cette réponse ne va pas avec les autres"),
+        ("calculated", "Cette valeur n’est pas celle du calcul"),
     ];
     let pack = |entries: &[(&str, &str)]| {
         entries

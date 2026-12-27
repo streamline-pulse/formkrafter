@@ -24,10 +24,11 @@ if not result.valid:
 |---|---|
 | `build_validation_schema(spec, locale)` | `buildValidationSchema`: the same Ajv schema, key for key |
 | `validate_form_data(spec, data, locale, rule_scope)` | `validateFormData`: empty strings and nulls count as missing, collections are validated row by row, fields hidden by rules are not checked. `time_zone` says where "today" is read (the `setFkTimeZone` of the browser), `now` replaces the clock |
+| `prepare_form_data(spec, data, rule_scope)` | `prepareFormData`: empties the hidden fields that ask for it and computes the calculated ones. Run it before `validate_form_data`, with the same `time_zone` or `now` |
 | `lint_spec(spec)` | `lintSpec`: keyless inputs, validations without a dataType, duplicate keys, empty collections |
 | `register_validation_messages(locale, messages)` | `registerValidationMessages` |
 | `jsonlogic.apply(logic, data)` | `jsonLogic.apply` from `json-logic-js` 2.0.5, JavaScript coercions included |
-| `get_affected_properties(rules, data)`, `is_rule_active`, `hidden_keys(spec, data)` | `getAffectedProperties` and the hidden walk of the validator |
+| `get_affected_properties(rules, data)`, `is_rule_active`, `hidden_keys(spec, data)`, `rule_effects(spec, data)` | `getAffectedProperties`, and what the rules hide and require |
 | `check_identity(format, value)`, `check_iban`, `format_iban` | `checkIdentity`, `checkIban`, `formatIban` (NIR, NPI, SIREN, SIRET, IFU, IBAN, `digits-<n>`) |
 | `check_plate`, `format_plate`, `check_company_registry`, `format_company_registry` | same names (plates FR/BJ/CI/SN, RCCM OHADA, RCS) |
 | `parse_mrz(text)` | `parseMrz`: TD3 passports and TD1 identity cards, every check digit |
@@ -83,9 +84,9 @@ JavaScript never runs server-side. `validate_form_data` raises `SpecNotSupported
 spec where JavaScript decides the verdict:
 
 - **custom validators** (`validator: "custom"`): move the check to the server, or to a declarative validation;
-- **JavaScript rules, or `code` effects, that hide data-carrying fields**: write the condition in JsonLogic.
+- **JavaScript rules, or `code` effects, that hide or require data-carrying fields**: write the condition in JsonLogic.
 
-JavaScript rules that hide nothing (a `disabled` effect, a note) are accepted.
+The other JavaScript rules (a `disabled` effect, a note) are accepted.
 
 `build_validation_schema` and `lint_spec` work on every spec. `assert_supported(spec)` checks up front, for
 instance in the tests that cover the specs a backend serves.

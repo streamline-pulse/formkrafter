@@ -2,9 +2,10 @@
 
 use serde_json::{Map, Value};
 
-use crate::checks::schema_check;
+use crate::checks::{calculated_check, schema_check};
 use crate::js::{self, Js};
 use crate::messages::default_validation_message;
+use crate::moments::{align_limit, resolve_moment, Moment, MomentKind};
 
 /// The spec as a JSON object; `None` when it is not one.
 pub fn as_spec(spec: &Value) -> Option<&Map<String, Value>> {
@@ -90,8 +91,40 @@ pub fn resolve_localized_text<'a>(value: &'a Value, locale: Option<&str>) -> &'a
     map.values().next().expect("non-empty")
 }
 
+fn starting_moment(value: &Value, kind: MomentKind, now: Moment) -> Option<Value> {
+    if value.get("base").is_none() {
+        return Some(value.clone());
+    }
+    let limit = resolve_moment(value, &Js::Undefined, now)?;
+    let at = align_limit(kind, limit)?.at;
+    Some(Value::String(Moment { kind, at }.to_iso()))
+}
+
+fn starting_value(brick: &Map<String, Value>, value: &Value, now: Moment) -> Option<Value> {
+    match (brick.get("id").and_then(Value::as_str), value) {
+        (Some("date"), _) => starting_moment(value, MomentKind::Date, now),
+        (Some("datetime"), _) => starting_moment(value, MomentKind::DateTime, now),
+        (Some("time"), _) => starting_moment(value, MomentKind::Time, now),
+        (Some("date-range"), Value::Object(ends)) => {
+            let ends = ends.iter().filter_map(|(end, at)| {
+                Some((end.clone(), starting_moment(at, MomentKind::Date, now)?))
+            });
+            Some(Value::Object(ends.collect()))
+        }
+        _ => Some(value.clone()),
+    }
+}
+
 /// The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`).
+///
+/// A date can start at today, at now or some days away (`{"base": "today", "days": 1}`), read in
+/// UTC; `default_form_data_at` takes the organisation's clock.
 pub fn default_form_data(spec: &Map<String, Value>) -> Map<String, Value> {
+    default_form_data_at(spec, Moment::utc_now())
+}
+
+/// `default_form_data`, with the clock the dates that start at today are read on.
+pub fn default_form_data_at(spec: &Map<String, Value>, now: Moment) -> Map<String, Value> {
     let mut defaults = Map::new();
     let mut bricks = Vec::new();
     iterate_schema_bricks(spec, &mut bricks);
@@ -102,9 +135,12 @@ pub fn default_form_data(spec: &Map<String, Value>) -> Map<String, Value> {
         if let (Some(key), Some(value)) = (key, value) {
             if truthy(key) {
                 if let Some(key) = key.as_str() {
-                    defaults
-                        .entry(key.to_string())
-                        .or_insert_with(|| value.clone());
+                    if defaults.contains_key(key) {
+                        continue;
+                    }
+                    if let Some(value) = starting_value(brick, value, now) {
+                        defaults.insert(key.to_string(), value);
+                    }
                 }
             }
         }
@@ -200,7 +236,7 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             .find(|v| v.get("validator").and_then(Value::as_str) == Some("required"));
 
         let mut prop = Map::new();
-        prop.insert("type".to_string(), data_type);
+        prop.insert("type".to_string(), data_type.clone());
         prop.insert("nullable".to_string(), Value::Bool(is_required.is_none()));
         let mut messages = Map::new();
         messages.insert(
@@ -234,12 +270,12 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                     );
                     messages.insert(keyword.to_string(), Value::String(message));
                 }
-            } else if validator == "pattern" {
-                if let Some(Value::String(pattern)) = value {
-                    if !pattern.is_empty() {
-                        prop.insert("pattern".to_string(), Value::String(pattern.clone()));
-                        messages.insert("pattern".to_string(), Value::String(message));
-                    }
+            } else if let ("pattern", Some(Value::String(pattern)), false) =
+                (validator, value, prop.contains_key("pattern"))
+            {
+                if !pattern.is_empty() {
+                    prop.insert("pattern".to_string(), Value::String(pattern.clone()));
+                    messages.insert("pattern".to_string(), Value::String(message));
                 }
             } else if validator == "email" {
                 prop.insert("format".to_string(), Value::String("email".to_string()));
@@ -344,6 +380,7 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             _ => {}
         }
 
+        checks.extend(calculated_check(configs, &data_type, locale));
         if !checks.is_empty() {
             prop.insert("checks".to_string(), Value::Array(checks));
         }

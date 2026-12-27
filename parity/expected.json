@@ -5084,6 +5084,1188 @@
           ]
         }
       ]
+    },
+    {
+      "name": "a rule requires a field, another frees one",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "siret": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "both": {
+                "type": "string",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              },
+              "ghost": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [
+              "birth",
+              "both"
+            ],
+            "errorMessage": {
+              "required": {
+                "birth": "Birth?",
+                "both": "Always"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Birth?",
+                "both": "Always"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "both": "Always",
+                "siret": "This field is required"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[0].why": "This field is required"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "siret": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "both": {
+                "type": "string",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "rangeDates": "Date invalide",
+                  "dateRange": "La fin ne peut pas précéder le début"
+                }
+              },
+              "ghost": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [
+              "birth",
+              "both"
+            ],
+            "errorMessage": {
+              "required": {
+                "birth": "Naissance ?",
+                "both": "Always"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Naissance ?",
+                "both": "Always"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "both": "Always",
+                "siret": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "stay": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[0].why": "Ce champ est obligatoire"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checks between fields",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "max": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "or": [
+                        {
+                          "!!": [
+                            {
+                              "missing": [
+                                "min"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          ">=": [
+                            {
+                              "var": "_value"
+                            },
+                            {
+                              "var": "min"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "message": "Below the minimum"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      ">=": [
+                        {
+                          "yearsBetween": [
+                            {
+                              "var": "_value"
+                            },
+                            {
+                              "var": "_today"
+                            }
+                          ]
+                        },
+                        18
+                      ]
+                    },
+                    "message": "This answer does not fit the others"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today"
+                    },
+                    "message": "Latest allowed: {value}",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "truthy": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "var": "_value"
+                    },
+                    "message": "This answer does not fit the others"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "late": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "<": [
+                        {
+                          "var": "_now"
+                        },
+                        {
+                          "var": "_value"
+                        }
+                      ]
+                    },
+                    "message": "Past"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "max": "Below the minimum"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "This answer does not fit the others"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "This answer does not fit the others"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "truthy": "This answer does not fit the others"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "late": "Past"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "max": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "or": [
+                        {
+                          "!!": [
+                            {
+                              "missing": [
+                                "min"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          ">=": [
+                            {
+                              "var": "_value"
+                            },
+                            {
+                              "var": "min"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "message": "Sous le minimum"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      ">=": [
+                        {
+                          "yearsBetween": [
+                            {
+                              "var": "_value"
+                            },
+                            {
+                              "var": "_today"
+                            }
+                          ]
+                        },
+                        18
+                      ]
+                    },
+                    "message": "Cette réponse ne va pas avec les autres"
+                  },
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today"
+                    },
+                    "message": "Au plus tard : {value}",
+                    "dateFormat": "DD/MM/YYYY"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Date invalide"
+                }
+              },
+              "truthy": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "var": "_value"
+                    },
+                    "message": "Cette réponse ne va pas avec les autres"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "late": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "<": [
+                        {
+                          "var": "_now"
+                        },
+                        {
+                          "var": "_value"
+                        }
+                      ]
+                    },
+                    "message": "Past"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "max": "Sous le minimum"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Cette réponse ne va pas avec les autres"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Cette réponse ne va pas avec les autres"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "truthy": "Cette réponse ne va pas avec les autres"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "late": "Past"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a check that cannot run refuses the form",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "sqrt": [
+                        4
+                      ]
+                    },
+                    "message": "This answer does not fit the others"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/a/checks/0 (check) unknown operation \"sqrt\""
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/a/checks/0 (check) unknown operation \"sqrt\""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a check must be an expression",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": "a > 1",
+                    "message": "This answer does not fit the others"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/a/checks/0 (check) must be a JsonLogic expression"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "every pattern counts",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^[A-Z]",
+                "checks": [
+                  {
+                    "validator": "pattern",
+                    "value": "[0-9]$",
+                    "message": "Invalid format"
+                  },
+                  {
+                    "validator": "pattern",
+                    "value": "^.{2,4}$",
+                    "message": "2 to 4"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "pattern": "Letter first"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "code": "Letter first"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "code": "Invalid format"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "code": "2 to 4"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^[A-Z]",
+                "checks": [
+                  {
+                    "validator": "pattern",
+                    "value": "[0-9]$",
+                    "message": "Format invalide"
+                  },
+                  {
+                    "validator": "pattern",
+                    "value": "^.{2,4}$",
+                    "message": "2 to 4"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "pattern": "Letter first"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "code": "Letter first"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "code": "Format invalide"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "code": "2 to 4"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "calculated fields and hidden ones emptied",
+      "prepared": [
+        {
+          "total": 0,
+          "adult": false
+        },
+        {
+          "fees": 10,
+          "paid": 3,
+          "total": 10,
+          "guess": 7,
+          "left": 7,
+          "adult": false
+        },
+        {
+          "rate": 1.25,
+          "paid": 2,
+          "items": [
+            {
+              "qty": 3,
+              "line": 3.8
+            },
+            {
+              "qty": 1,
+              "line": 1.3
+            },
+            {
+              "qty": ""
+            },
+            {
+              "qty": 2,
+              "line": 2.5
+            }
+          ],
+          "total": 7.6,
+          "left": 5.6,
+          "adult": false
+        },
+        {
+          "stay": {
+            "from": "2026-12-30",
+            "to": "2027-01-02"
+          },
+          "birth": "2000-02-29",
+          "kept": "k",
+          "total": 0,
+          "nights": 3,
+          "label": "3 nights",
+          "age": 26,
+          "adult": true
+        },
+        {
+          "birth": "2020-02-29",
+          "minor": "m",
+          "kept": "k",
+          "total": 0,
+          "age": 6,
+          "adult": false
+        },
+        {
+          "stay": {
+            "from": "2026-13-30",
+            "to": "x"
+          },
+          "total": 0,
+          "adult": false
+        },
+        {
+          "total": 0,
+          "adult": false
+        },
+        {
+          "total": 1e-10,
+          "fees": 0,
+          "adult": false
+        }
+      ],
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "+": [
+                          {
+                            "reduce": [
+                              {
+                                "var": "items"
+                              },
+                              {
+                                "+": [
+                                  {
+                                    "var": "accumulator"
+                                  },
+                                  {
+                                    "var": [
+                                      "current.line",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "var": [
+                              "fees",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "decimals": 2,
+                      "dataType": "number"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "left": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "-": [
+                          {
+                            "var": "total"
+                          },
+                          {
+                            "var": "paid"
+                          }
+                        ]
+                      },
+                      "dataType": "number"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "paid": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "fees": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "rate": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "nights": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "daysBetween": [
+                          {
+                            "var": "stay.from"
+                          },
+                          {
+                            "var": "stay.to"
+                          }
+                        ]
+                      },
+                      "dataType": "number"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "stay": {
+                "type": "object",
+                "nullable": true,
+                "rangeDates": true,
+                "dateRange": true,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "rangeDates": "Invalid date",
+                  "dateRange": "The end before the start is not allowed"
+                }
+              },
+              "label": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "cat": [
+                          {
+                            "var": "nights"
+                          },
+                          " nights"
+                        ]
+                      },
+                      "dataType": "string"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "age": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "yearsBetween": [
+                          {
+                            "var": "birth"
+                          },
+                          {
+                            "var": "_today"
+                          }
+                        ]
+                      },
+                      "dataType": "number"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "adult": {
+                "type": "boolean",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        ">=": [
+                          {
+                            "var": "age"
+                          },
+                          18
+                        ]
+                      },
+                      "dataType": "boolean"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "guess": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "minor": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "kept": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "total": "This value is not the calculated one"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "left": "This value is not the calculated one"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "nights": "This value is not the calculated one",
+                "stay": "Invalid date",
+                "age": "Invalid value"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "label": "This value is not the calculated one"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        }
+      ]
     }
   ],
   "jsonlogic": [
@@ -6003,6 +7185,126 @@
     },
     {
       "result": true
+    },
+    {
+      "result": "=29"
+    },
+    {
+      "result": "=-29"
+    },
+    {
+      "result": "=1061"
+    },
+    {
+      "result": "=-1061"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=1"
+    },
+    {
+      "result": "=-1"
+    },
+    {
+      "result": "=34"
+    },
+    {
+      "result": "=-34"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=2"
+    },
+    {
+      "result": "=-2"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=1.01"
+    },
+    {
+      "result": "=-3"
+    },
+    {
+      "result": "=3"
+    },
+    {
+      "result": "=1235"
+    },
+    {
+      "result": "=1234.5678"
+    },
+    {
+      "result": "=12.35"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=NaN"
+    },
+    {
+      "result": "=0.1"
+    },
+    {
+      "result": "=1e+21"
+    },
+    {
+      "result": "=2.68"
+    },
+    {
+      "result": "=-1.01"
+    },
+    {
+      "result": "=0"
+    },
+    {
+      "result": "=5"
+    },
+    {
+      "result": "=5"
+    },
+    {
+      "result": "=1"
     }
   ],
   "utils": {

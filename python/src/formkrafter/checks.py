@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from formkrafter.calculate import apply_logic, calculate, calculation_of, logic_problem, logic_scope, same_value
 from formkrafter.messages import default_validation_message
 from formkrafter.moments import (
     Moment,
@@ -21,7 +22,7 @@ from formkrafter.moments import (
 )
 
 _DATE_LIMITS = ("earliest", "latest")
-_DATE_CHECKS = (*_DATE_LIMITS, "closedWeekdays", "closedDates")
+_CHECKS = (*_DATE_LIMITS, "closedWeekdays", "closedDates", "check", "pattern")
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ class CheckContext:
 def schema_check(validation: Mapping[str, Any], message: str | None, locale: str | None) -> dict[str, Any] | None:
     """The check a validation asks for, as the schema carries it; None for a rule the schema has a keyword for."""
     validator, value = validation.get("validator"), validation.get("value")
-    if value is None or value == "" or validator not in _DATE_CHECKS:
+    if value is None or value == "" or validator not in _CHECKS:
         return None
     check: dict[str, Any] = {
         "validator": validator,
@@ -45,11 +46,31 @@ def schema_check(validation: Mapping[str, Any], message: str | None, locale: str
     return check
 
 
+def calculated_check(configs: Mapping[str, Any], data_type: Any, locale: str | None) -> dict[str, Any] | None:
+    """The check of a field that always holds its calculation."""
+    calculation = calculation_of(configs)
+    if calculation is None or calculation.get("manual") is True:
+        return None
+    value = {"logic": calculation["logic"], "dataType": data_type}
+    decimals = calculation.get("decimals")
+    if isinstance(decimals, int | float) and not isinstance(decimals, bool):
+        value["decimals"] = decimals
+    return {
+        "validator": "calculated",
+        "value": value,
+        "message": default_validation_message("calculated", locale),
+    }
+
+
 def check_problem(check: Mapping[str, Any]) -> str | None:
     """What is wrong with a check, whatever the data; None when it can run."""
     validator, value = check["validator"], check["value"]
     if validator in _DATE_LIMITS:
         return limit_problem(value)
+    if validator == "pattern":
+        return None
+    if validator in ("check", "calculated"):
+        return logic_problem(value if validator == "check" else value["logic"])
     if not isinstance(value, list):
         return "must be a list"
     if validator == "closedWeekdays":
@@ -81,6 +102,13 @@ def _moment_failure(check: Mapping[str, Any], moment: Moment, context: CheckCont
 
 def check_failure(check: Mapping[str, Any], value: Any, context: CheckContext) -> str | None:
     """The message of the check when the value fails it; None when it passes."""
+    message: str | None = check["message"]
+    if check["validator"] == "check":
+        scope = {**logic_scope(context.scope, context.now), "_value": value}
+        return None if apply_logic(check["value"], scope) is True else message
+    if check["validator"] == "calculated":
+        expected = calculate(check["value"], check["value"]["dataType"], context.scope, context.now)
+        return None if same_value(expected, value) else message
     for moment in _moments_of(value):
         message = _moment_failure(check, moment, context)
         if message is not None:

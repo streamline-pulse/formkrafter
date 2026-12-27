@@ -172,20 +172,21 @@ def limit_problem(limit: Any) -> str | None:
     return None
 
 
+def add_months(day: int, months: int) -> int:
+    """The day number `months` later; the 31st plus one month is the last day of a shorter month."""
+    year, month, day_of_month = civil_from_days(day)
+    index = year * 12 + month - 1 + months
+    year, month = index // 12, index % 12 + 1
+    return days_from_civil(year, month, min(day_of_month, days_in_month(year, month)))
+
+
 def _shifted(moment: Moment, bound: Mapping[str, Any]) -> Moment:
     years, months, days, hours, minutes = (_whole(bound.get(unit)) or 0 for unit in _UNITS)
     clock = hours * 3600 + minutes * 60
     if moment.kind == "time":
         return Moment("time", moment.at + clock)
 
-    day = moment.day
-    months += years * 12
-    if months:
-        year, month, day_of_month = civil_from_days(day)
-        index = year * 12 + month - 1 + months
-        year, month = index // 12, index % 12 + 1
-        # The 31st plus one month is the last day of a shorter month.
-        day = days_from_civil(year, month, min(day_of_month, days_in_month(year, month)))
+    day = add_months(moment.day, years * 12 + months)
     kind: MomentKind = "datetime" if moment.kind == "date" and clock else moment.kind
     return Moment(kind, (day + days) * DAY + moment.at % DAY + clock)
 

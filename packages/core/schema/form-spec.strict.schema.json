@@ -103,6 +103,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -110,7 +120,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -198,6 +209,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -205,7 +226,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -293,6 +315,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -300,7 +332,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -388,6 +421,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -395,7 +438,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -491,6 +535,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -498,7 +552,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -557,6 +612,16 @@
                 "null"
               ],
               "description": "The answer at the start."
+            },
+            "calculate": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/calculation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -566,7 +631,8 @@
             "placeholder",
             "prefix",
             "suffix",
-            "defaultValue"
+            "defaultValue",
+            "calculate"
           ],
           "additionalProperties": false
         },
@@ -602,6 +668,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -609,7 +685,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -642,11 +719,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -689,6 +773,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -696,7 +790,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -729,11 +824,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -776,6 +878,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -783,7 +895,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -816,11 +929,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -863,6 +983,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -870,7 +1000,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -950,6 +1081,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -957,7 +1098,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1053,6 +1195,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1060,7 +1212,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1148,6 +1301,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1155,7 +1318,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1258,6 +1422,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1265,7 +1439,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1360,6 +1535,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1367,7 +1552,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1440,6 +1626,16 @@
             }
           ]
         },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "children": {
           "type": "array",
           "description": "The fields of one row.",
@@ -1454,6 +1650,7 @@
         "validations",
         "hiddenWhen",
         "disabledWhen",
+        "requiredWhen",
         "children"
       ],
       "additionalProperties": false
@@ -1786,7 +1983,8 @@
             "earliest",
             "latest",
             "closedWeekdays",
-            "closedDates"
+            "closedDates",
+            "check"
           ]
         },
         "value": {
@@ -1837,6 +2035,9 @@
               }
             },
             {
+              "$ref": "#/$defs/logic"
+            },
+            {
               "type": "null",
               "description": "For required, email and url."
             }
@@ -1847,7 +2048,7 @@
             "string",
             "null"
           ],
-          "description": "Replaces the built-in message."
+          "description": "Replaces the built-in message. Always give one with check, a logic that must be true: it reads the other answers, and _value for this one."
         }
       },
       "required": [
@@ -1859,7 +2060,7 @@
     },
     "momentBound": {
       "type": "object",
-      "description": "For earliest and latest: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
+      "description": "For earliest, latest and the first answer of a date: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
       "properties": {
         "base": {
           "type": "string",
@@ -1923,6 +2124,35 @@
       ],
       "additionalProperties": false
     },
+    "calculation": {
+      "type": "object",
+      "description": "The value computed from the other answers: an amount, a duration, what is left to pay.",
+      "properties": {
+        "logic": {
+          "$ref": "#/$defs/logic"
+        },
+        "manual": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True lets the person write another value."
+        },
+        "decimals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Rounds the result."
+        }
+      },
+      "required": [
+        "logic",
+        "manual",
+        "decimals"
+      ],
+      "additionalProperties": false
+    },
     "logic": {
       "anyOf": [
         {
@@ -1930,7 +2160,7 @@
           "properties": {
             "var": {
               "type": "string",
-              "description": "The key of a field: its answer."
+              "description": "The key of a field: its answer. _today and _now in check and calculate."
             }
           },
           "required": [
@@ -2111,6 +2341,102 @@
           },
           "required": [
             "+"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "-": {
+              "type": "array",
+              "description": "difference",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "-"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "*": {
+              "type": "array",
+              "description": "product",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "*"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "/": {
+              "type": "array",
+              "description": "division",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "/"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "round": {
+              "type": "array",
+              "description": "[number, decimals]",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "round"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "daysBetween": {
+              "type": "array",
+              "description": "days from the first date to the second",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "daysBetween"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "yearsBetween": {
+              "type": "array",
+              "description": "whole years from the first date to the second: an age, with _today second",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "yearsBetween"
           ],
           "additionalProperties": false
         },

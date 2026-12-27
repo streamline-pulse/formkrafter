@@ -169,64 +169,89 @@ pub fn get_affected_properties(
     Ok(properties)
 }
 
-/// The keys the rules hide on this data: a hidden panel hides everything under it, collections
-/// stop the walk (their rows have their own rules).
+/// What the rules make of the fields on some data.
+#[derive(Clone, Debug, Default)]
+pub struct RuleEffects {
+    pub hidden: HashSet<String>,
+    /// The fields a rule requires (`true`) or frees (`false`), in the order of the form.
+    pub required: Vec<(String, bool)>,
+}
+
+impl RuleEffects {
+    pub fn required(&self, key: &str) -> Option<bool> {
+        self.required
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, required)| *required)
+    }
+}
+
+/// The fields the rules hide, require and free: a hidden panel hides everything under it,
+/// collections stop the walk (their rows have their own rules).
+pub fn rule_effects(
+    spec: &Value,
+    data: &Js,
+    javascript: JavaScriptMode,
+) -> Result<RuleEffects, RuleError> {
+    let mut effects = RuleEffects::default();
+    if let Some(spec) = as_spec(spec) {
+        walk_effects(spec, data, javascript, false, &mut effects)?;
+    }
+    Ok(effects)
+}
+
+/// The keys the rules hide on this data.
 pub fn hidden_keys(
     spec: &Value,
     data: &Js,
     javascript: JavaScriptMode,
 ) -> Result<HashSet<String>, RuleError> {
-    let mut hidden = HashSet::new();
-    let spec = match as_spec(spec) {
-        Some(spec) => spec,
-        None => return Ok(hidden),
-    };
-    walk_hidden(spec, data, javascript, false, &mut hidden)?;
-    Ok(hidden)
+    Ok(rule_effects(spec, data, javascript)?.hidden)
 }
 
-fn walk_hidden(
+fn walk_effects(
     brick: &Map<String, Value>,
     data: &Js,
     javascript: JavaScriptMode,
     parent_hidden: bool,
-    hidden: &mut HashSet<String>,
+    effects: &mut RuleEffects,
 ) -> Result<(), RuleError> {
-    let rules = match brick.get("rules") {
-        Some(Value::Array(rules)) => Some(rules),
-        _ => None,
+    let affected = match brick.get("rules") {
+        Some(Value::Array(rules)) if !rules.is_empty() => {
+            get_affected_properties(Some(rules), data, javascript)?
+        }
+        _ => Vec::new(),
     };
-    let is_hidden = parent_hidden
-        || match rules {
-            Some(rules) if !rules.is_empty() => {
-                get_affected_properties(Some(rules), data, javascript)?
-                    .iter()
-                    .any(|(k, v)| k == "hidden" && matches!(v, Js::Bool(true)))
-            }
-            _ => false,
-        };
-    if is_hidden {
-        if let Some(key) = configs_of(brick).get("key").and_then(Value::as_str) {
-            if !key.is_empty() {
-                hidden.insert(key.to_string());
-            }
+    let boolean = |name: &str| {
+        affected.iter().find_map(|(k, value)| match value {
+            Js::Bool(value) if k == name => Some(*value),
+            _ => None,
+        })
+    };
+    let is_hidden = parent_hidden || boolean("hidden") == Some(true);
+    let key = configs_of(brick).get("key").and_then(Value::as_str);
+    if let Some(key) = key.filter(|key| !key.is_empty()) {
+        if is_hidden {
+            effects.hidden.insert(key.to_string());
+        }
+        if let Some(required) = boolean("required") {
+            effects.required.retain(|(k, _)| k != key);
+            effects.required.push((key.to_string(), required));
         }
     }
     if brick.get("type").and_then(Value::as_str) == Some("collection") {
         return Ok(());
     }
     if let Some(Value::Array(children)) = brick.get("children") {
-        for child in children {
-            if let Some(child) = child.as_object() {
-                walk_hidden(child, data, javascript, is_hidden, hidden)?;
-            }
+        for child in children.iter().filter_map(Value::as_object) {
+            walk_effects(child, data, javascript, is_hidden, effects)?;
         }
     }
     Ok(())
 }
 
-/// Names of the brick's rules whose hiding depends on JavaScript.
-pub fn javascript_hiding(brick: &Map<String, Value>) -> Vec<String> {
+/// Names of the brick's rules that set `target` (`hidden`, `required`) through JavaScript.
+pub fn javascript_deciding(brick: &Map<String, Value>, target: &str) -> Vec<String> {
     let mut out = Vec::new();
     let rules = match brick.get("rules") {
         Some(Value::Array(rules)) => rules,
@@ -241,20 +266,20 @@ pub fn javascript_hiding(brick: &Map<String, Value>) -> Vec<String> {
             Some(Value::Array(effects)) => effects.iter().filter_map(Value::as_object).collect(),
             _ => Vec::new(),
         };
-        let hides: Vec<&&Map<String, Value>> = effects
+        let decides: Vec<&&Map<String, Value>> = effects
             .iter()
             .filter(|e| {
                 e.get("property")
                     .and_then(Value::as_object)
                     .and_then(|p| p.get("target"))
                     .and_then(Value::as_str)
-                    == Some("hidden")
+                    == Some(target)
             })
             .collect();
-        if hides.is_empty() {
+        if decides.is_empty() {
             continue;
         }
-        let code_hides = hides.iter().any(|e| {
+        let by_code = decides.iter().any(|e| {
             e.get("property")
                 .and_then(Value::as_object)
                 .and_then(|p| p.get("type"))
@@ -264,7 +289,7 @@ pub fn javascript_hiding(brick: &Map<String, Value>) -> Vec<String> {
                     .and_then(Value::as_str)
                     .is_some_and(|c| !c.is_empty())
         });
-        if is_js_rule(rule) || code_hides {
+        if is_js_rule(rule) || by_code {
             out.push(
                 rule.get("name")
                     .map(|n| match n {

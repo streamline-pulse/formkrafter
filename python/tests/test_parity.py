@@ -12,7 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from formkrafter import CORE_VERSION, SchemaInvalid, build_validation_schema, jsonlogic, lint_spec, validate_form_data
+from formkrafter import (
+    CORE_VERSION,
+    SchemaInvalid,
+    build_validation_schema,
+    jsonlogic,
+    lint_spec,
+    prepare_form_data,
+    validate_form_data,
+)
 from formkrafter._js import UNDEFINED
 from formkrafter.identity import (
     check_company_registry,
@@ -71,6 +79,14 @@ def test_same_verdict(name: str, index: int) -> None:
         assert result == verdict, f"data: {json.dumps(sample, ensure_ascii=False)}"
         # first error per field: the keys come out in the core's order too
         assert list(result["errors"]) == list(verdict["errors"])
+
+
+@pytest.mark.parametrize("name", [case["name"] for case in EXPECTED["cases"] if "prepared" in case])
+def test_same_preparation(name: str) -> None:
+    expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["prepared"]
+    case = CASES[name]
+    for sample, prepared in zip(case["data"], expected, strict=True):
+        assert prepare_form_data(case["spec"], sample, case.get("scope"), now=case.get("now")) == prepared
 
 
 def _logic_result(value: object) -> object:

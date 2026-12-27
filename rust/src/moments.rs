@@ -234,6 +234,14 @@ pub fn limit_problem(limit: &Value) -> Option<String> {
         .map(|unit| format!("{unit} must be a whole number"))
 }
 
+/// The day number `months` later; the 31st plus one month is the last day of a shorter month.
+pub fn add_months(day: i64, months: i64) -> i64 {
+    let (year, month, day_of_month) = civil_from_days(day);
+    let index = year * 12 + month - 1 + months;
+    let (year, month) = (index.div_euclid(12), index.rem_euclid(12) + 1);
+    days_from_civil(year, month, day_of_month.min(days_in_month(year, month)))
+}
+
 fn shifted(moment: Moment, bound: &Map<String, Value>) -> Moment {
     let gap = |unit: &str| bound.get(unit).and_then(whole).unwrap_or(0);
     let clock = gap("hours") * 3600 + gap("minutes") * 60;
@@ -244,15 +252,7 @@ fn shifted(moment: Moment, bound: &Map<String, Value>) -> Moment {
         };
     }
 
-    let mut day = moment.day();
-    let months = gap("years") * 12 + gap("months");
-    if months != 0 {
-        let (year, month, day_of_month) = civil_from_days(day);
-        let index = year * 12 + month - 1 + months;
-        let (year, month) = (index.div_euclid(12), index.rem_euclid(12) + 1);
-        // The 31st plus one month is the last day of a shorter month.
-        day = days_from_civil(year, month, day_of_month.min(days_in_month(year, month)));
-    }
+    let day = add_months(moment.day(), gap("years") * 12 + gap("months"));
     Moment {
         kind: if clock != 0 {
             MomentKind::DateTime

@@ -28,6 +28,7 @@ ajv-errors et ajv-formats :
 | `earliest` / `latest` | dates et heures | une limite fixe, ou comptée à partir d'aujourd'hui ou d'une autre réponse — voir [les dates](#dates-et-heures) |
 | `closedWeekdays` | dates | jours de `1` (lundi) à `7` (dimanche) |
 | `closedDates` | dates | des dates, des jours de chaque année, des périodes |
+| `check` | tout | une expression sur les autres réponses — voir [comparer des réponses](#comparer-des-réponses) |
 | `custom` | tout | — (utilise `customValidator`) |
 
 ```json title="Un email obligatoire et bien formé"
@@ -38,6 +39,9 @@ ajv-errors et ajv-formats :
   ]
 }
 ```
+
+Un champ peut porter plusieurs `pattern`, chacun avec son message : le premier qui
+échoue le dit.
 
 `message` est optionnel et peut être localisé — voir
 [messages et locales](#messages-et-locales) plus bas.
@@ -106,6 +110,32 @@ validateFormData(spec, payload, 'fr', undefined, { timeZone: 'Africa/Lome' })
 
 `{ now: '2026-12-21T10:00' }` remplace l'horloge, pour contrôler un formulaire au
 jour de sa signature, ou dans un test.
+
+## Comparer des réponses
+
+`check` compare la réponse avec les autres, dans le navigateur et sur le serveur. Sa
+`value` est une expression JSON Logic, et la réponse passe quand elle donne `true` :
+
+```json title="Au moins le prix d'une nuit, dès qu'un prix est donné"
+{
+  "validator": "check",
+  "value": {
+    "or": [
+      { "!!": [{ "missing": ["price"] }] },
+      { ">=": [{ "var": "_value" }, { "var": "price" }] }
+    ]
+  },
+  "message": { "en": "Less than one night", "fr": "Moins d’une nuit" }
+}
+```
+
+Elle lit les réponses par leur clé, ce que l'hôte donne dans `context`, et `_value`
+(la réponse de ce champ), `_today` (aujourd'hui) et `_now` (maintenant). Une réponse
+vide n'est pas contrôlée, et dans une grille de données les champs de la même ligne
+sont lus d'abord. En plus des opérations de JSON Logic, `round`, `daysBetween`,
+`monthsBetween` et `yearsBetween` sont connues ; une opération inconnue empêche le
+schéma de compiler. Dans le builder, ce contrôle se choisit dans deux listes ou
+s'écrit comme une [formule](../rules/#valeurs-calculées).
 
 ## Validateurs personnalisés
 
@@ -185,7 +215,18 @@ payload soumis et une locale optionnelle :
   </TabItem>
 </Tabs>
 
-Il reproduit trois comportements du frontend qu'un contrôle backend écrit à la
+Un formulaire qui a des [valeurs calculées](../rules/#valeurs-calculées) ou des champs
+vidés quand ils sont masqués se prépare d'abord, avec le même contexte et la même
+horloge. Le calcul est refait : un total falsifié est remplacé.
+
+```ts
+const answers = prepareFormData(spec, payload, { context, clock: { timeZone } })
+const { valid, errors } = validateFormData(spec, answers, 'fr', context, { timeZone })
+```
+
+Sans `prepareFormData`, une valeur qui n'est pas celle du calcul est refusée.
+
+`validateFormData` reproduit trois comportements du frontend qu'un contrôle backend écrit à la
 main rate facilement :
 
 - **Les lignes de collection sont validées individuellement**, et remontent sous

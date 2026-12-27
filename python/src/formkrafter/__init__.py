@@ -19,7 +19,16 @@ from formkrafter.identity import (
 )
 from formkrafter.lint import SpecIssue, lint_spec, validation_warnings
 from formkrafter.messages import default_validation_message, register_validation_messages
-from formkrafter.rules import JavaScriptMode, JavaScriptRule, get_affected_properties, hidden_keys, is_rule_active
+from formkrafter.prepare import prepare_form_data
+from formkrafter.rules import (
+    JavaScriptMode,
+    JavaScriptRule,
+    RuleEffects,
+    get_affected_properties,
+    hidden_keys,
+    is_rule_active,
+    rule_effects,
+)
 from formkrafter.spec import (
     BrickSpec,
     as_spec,
@@ -55,6 +64,7 @@ __all__ = [
     "JavaScriptMode",
     "JavaScriptRule",
     "MrzResult",
+    "RuleEffects",
     "SchemaInvalid",
     "SpecIssue",
     "SpecNotSupported",
@@ -81,9 +91,11 @@ __all__ = [
     "jsonlogic",
     "lint_spec",
     "parse_mrz",
+    "prepare_form_data",
     "register_validation_messages",
     "resolve_localized_text",
     "row_scope",
+    "rule_effects",
     "validate_form_data",
     "validation_warnings",
 ]

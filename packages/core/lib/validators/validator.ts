@@ -25,6 +25,7 @@ export type Validator =
     | "latest"
     | "closedWeekdays"
     | "closedDates"
+    | "check"
     | "custom";
 
 export type ValidationResult = {
@@ -124,28 +125,35 @@ const customErrors = (
     return errors;
 };
 
-const hiddenKeys = (
+type RuleEffects = {
+    hidden: Set<string>;
+    /** The fields a rule requires, with the message, or frees. */
+    required: Map<string, string | false>;
+};
+
+const ruleEffects = (
     brickSpec: BrickSpec,
-    dataMap: Record<string, unknown> | undefined
-): Set<string> => {
+    dataMap: Record<string, unknown> | undefined,
+    locale?: string
+): RuleEffects => {
     const hidden = new Set<string>();
+    const required: RuleEffects["required"] = new Map();
 
     const walk = (brick: BrickSpec, parentHidden: boolean) => {
-        const isHidden =
-            parentHidden ||
-            (brick.rules?.length
-                ? getAffectedProperties(brick.rules, dataMap).hidden === true
-                : false);
+        const affected = brick.rules?.length ? getAffectedProperties(brick.rules, dataMap) : undefined;
+        const isHidden = parentHidden || affected?.hidden === true;
 
         const key = brick.configs?.key;
         if (isHidden && key) hidden.add(key);
+        if (key && affected?.required === false) required.set(key, false);
+        if (key && affected?.required === true) required.set(key, defaultValidationMessage("required", locale));
 
         if (brick.type === "collection") return;
         for (const child of brick.children ?? []) walk(child, isHidden);
     };
 
     walk(brickSpec, false);
-    return hidden;
+    return { hidden, required };
 };
 
 export const validateBrickSpecDataDetailed = (
@@ -164,13 +172,14 @@ export const validateBrickSpecDataDetailed = (
         (typeof data === "object" && data !== null
             ? (data as Record<string, unknown>)
             : undefined);
-    const errors: Record<string, string> = validate ? validate(data, { scope: dataMap, clock }) : {};
+    const { hidden, required } = ruleEffects(brickSpec, dataMap, locale);
+    const errors: Record<string, string> = validate ? validate(data, { scope: dataMap, clock, required }) : {};
 
     for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
         if (!(key in errors)) errors[key] = message;
     }
 
-    for (const key of hiddenKeys(brickSpec, dataMap)) {
+    for (const key of hidden) {
         delete errors[key];
     }
 

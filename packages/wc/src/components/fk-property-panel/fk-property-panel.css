@@ -268,3 +268,40 @@
 .fk-props__add:hover {
   border-color: var(--fk-color-primary);
 }
+
+.fk-props__compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fk-props__formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
+.fk-props__error {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--fk-color-danger);
+}
+
+p.fk-props__help {
+  margin: 0;
+}
+
+.fk-props__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+  color: var(--fk-color-muted);
+}
+
+.fk-props__examples code {
+  display: block;
+  color: var(--fk-color-text);
+}

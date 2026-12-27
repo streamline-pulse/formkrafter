@@ -6,6 +6,12 @@
   `closedWeekdays` and `closedDates` are checked. `validate_form_data` takes `time_zone` and `now` for the
   limits that follow today.
 - The rules and the checks of a collection's row read the answers around it, as the renderers do (`row_scope`).
+- The rules decide what is required, `check` compares an answer with the others, a field can carry several patterns,
+  and a calculated field is refused when it does not hold its calculation.
+- A rule that requires a field through JavaScript is refused, as one that hides it already was.
+- `prepare_form_data` empties the hidden fields that ask for it and computes the calculated ones, before the validation.
+- `default_form_data` reads the dates that start at today. JsonLogic knows `round`, `daysBetween`, `monthsBetween`
+  and `yearsBetween`.
 
 ## 0.3.1
 

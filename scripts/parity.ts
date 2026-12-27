@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 // Modules, not the index: the index re-exports types as values, which bun cannot load from source.
 import { buildValidationSchema, type BrickSpec } from "../packages/core/lib/utils/brick-spec.ts";
 import { lintSpec } from "../packages/core/lib/utils/lint-spec.ts";
+import { prepareFormData } from "../packages/core/lib/utils/prepare.ts";
 import { validateFormData } from "../packages/core/lib/validators/validator.ts";
 import { checkIdentity, formatIban } from "../packages/core/lib/utils/identity.ts";
 import { checkCompanyRegistry, checkPlate, formatCompanyRegistry, formatPlate } from "../packages/core/lib/utils/registries.ts";
@@ -29,6 +30,8 @@ type Case = {
   now?: string;
   /** Answers the host gives beside the form. */
   scope?: Record<string, unknown>;
+  /** Records what prepareFormData makes of each sample too. */
+  prepare?: boolean;
 };
 
 const root = new URL("../parity/", import.meta.url);
@@ -52,8 +55,11 @@ const core = JSON.parse(readFileSync(new URL("../packages/core/package.json", im
 
 const expected = {
   core: core.version,
-  cases: cases.map(({ name, spec, locales, data, now, scope }) => ({
+  cases: cases.map(({ name, spec, locales, data, now, scope, prepare }) => ({
     name,
+    ...(prepare
+      ? { prepared: data.map((sample) => prepareFormData(spec, sample as Record<string, unknown>, { context: scope, clock: { now } })) }
+      : {}),
     lint: lintSpec(spec),
     locales: locales.map((locale) => ({
       locale,

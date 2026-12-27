@@ -14,10 +14,11 @@ import {
   ChoiceKeeper,
   defaultFormData,
   expandSpec,
-  getAffectedProperties,
   hasNestedForms,
   iterateBricks,
   iterateSchemaBricks,
+  prepareFormData,
+  sameValue,
   validateBrickSpecDataDetailed,
 } from '@streamline-pulse/formkrafter-core';
 import type {
@@ -82,7 +83,10 @@ export class FkFormRender {
   @Watch('data')
   syncData(next?: Record<string, unknown>) {
     const before = this.currentData;
-    this.currentData = this.seeded(next);
+    // A host that hands back what it was just told loads nothing: what was emptied stays empty.
+    this.currentData = sameValue(next, this.publicData())
+      ? { ...before, ...next }
+      : this.seeded(next);
     this.choices.loaded(before, this.currentData);
     this.markLoaded();
   }
@@ -94,8 +98,10 @@ export class FkFormRender {
     _next?: Record<string, unknown>,
     previous?: Record<string, unknown>
   ) {
-    if (!this.shown || this.editable || this.loading) return;
+    if (this.editable) return;
     const before = { ...this.currentData, ...previous };
+    this.currentData = this.settled(this.currentData, this.currentData);
+    if (!this.shown || this.loading) return;
     const loads = this.loads;
     queueMicrotask(() => {
       if (this.loads === loads) this.choices.changed(before, this.dataMap());
@@ -177,7 +183,24 @@ export class FkFormRender {
   }
 
   private seeded(data?: Record<string, unknown>): Record<string, unknown> {
-    return { ...defaultFormData(this.effectiveSpec()), ...data };
+    this.cleared = new Set();
+    return this.settled({ ...defaultFormData(this.effectiveSpec()), ...data });
+  }
+
+  /** The hidden fields this form emptied: shown again, they start again. */
+  private cleared = new Set<string>();
+
+  /** The answers once the calculated fields and the hidden ones have followed a change. */
+  private settled(
+    data: Record<string, unknown>,
+    before?: Record<string, unknown>
+  ): Record<string, unknown> {
+    // A form that is only shown keeps the answers as they were given.
+    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec()) return data;
+    return prepareFormData(this.effectiveSpec(), data, {
+      context: this.context,
+      filling: { before, cleared: this.cleared },
+    });
   }
 
   private effectiveSpec(): BrickSpec {
@@ -243,10 +266,7 @@ export class FkFormRender {
 
   private write(patch: Record<string, unknown>) {
     const before = this.dataMap();
-    this.currentData = this.applyValueEffects({
-      ...this.currentData,
-      ...patch,
-    });
+    this.currentData = this.settled({ ...this.currentData, ...patch }, this.currentData);
     if (!this.editable) this.choices.changed(before, this.dataMap());
 
     const { valid, errors } = this.runValidation();
@@ -256,24 +276,6 @@ export class FkFormRender {
       errors,
     });
     this.emitValidity({ valid, errors });
-  }
-
-  private applyValueEffects(
-    data: Record<string, unknown>
-  ): Record<string, unknown> {
-    let result = data;
-
-    for (const { brick } of iterateBricks(this.effectiveSpec())) {
-      const key = brick.configs?.key;
-      if (!key || !brick.rules?.length) continue;
-
-      const affected = getAffectedProperties(brick.rules, this.dataMap(result));
-      if (affected.value !== undefined && result[key] !== affected.value) {
-        result = { ...result, [key]: affected.value };
-      }
-    }
-
-    return result;
   }
 
   @Method()

@@ -16,6 +16,9 @@ import {
     type MomentKind,
     type MomentLimit,
 } from "../utils/moments.js";
+import type { BrickSpec } from "../utils/brick-spec.js";
+import { calculate, calculationOf, isCalculated, sameValue, type Calculation } from "../utils/calculate.js";
+import { applyLogic, logicProblem, logicScope } from "../utils/logic.js";
 import type { Validation } from "./validation.js";
 import { defaultValidationMessage } from "./default-messages.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
@@ -36,16 +39,26 @@ export type SchemaCheck = {
 export type CheckContext = {
     scope?: Record<string, unknown>;
     clock?: FormClock;
+    /** The fields the rules require now, with their message, or free (`false`). */
+    required?: ReadonlyMap<string, string | false>;
 };
 
 const DATE_LIMITS = new Set(["earliest", "latest"]);
 const DATE_CHECKS = new Set([...DATE_LIMITS, "closedWeekdays", "closedDates"]);
 
-/** The checks a brick's validations ask for, as the schema carries them. */
-export function schemaChecks(validations: readonly Validation[] | undefined, locale?: string): SchemaCheck[] {
+const CHECKS = new Set([...DATE_CHECKS, "check", "pattern"]);
+
+/** The checks a brick asks for, as the schema carries them. The schema has a keyword for its first pattern. */
+export function schemaChecks(
+    brick: Pick<BrickSpec, "validations" | "configs">,
+    dataType: unknown,
+    locale?: string
+): SchemaCheck[] {
     const checks: SchemaCheck[] = [];
-    for (const { validator, value, message } of validations ?? []) {
-        if (value === undefined || value === null || value === "" || !DATE_CHECKS.has(validator)) continue;
+    let patterns = 0;
+    for (const { validator, value, message } of brick.validations ?? []) {
+        if (value === undefined || value === null || value === "" || !CHECKS.has(validator)) continue;
+        if (validator === "pattern" && (typeof value !== "string" || patterns++ === 0)) continue;
         const resolved = resolveLocalizedText(message, locale);
         checks.push({
             validator,
@@ -54,12 +67,24 @@ export function schemaChecks(validations: readonly Validation[] | undefined, loc
             ...(DATE_LIMITS.has(validator) ? { dateFormat: defaultValidationMessage("dateFormat", locale) } : {}),
         });
     }
+    const calculation = calculationOf(brick);
+    if (calculation && isCalculated(brick)) {
+        const { logic, decimals } = calculation;
+        checks.push({
+            validator: "calculated",
+            value: { logic, ...(typeof decimals === "number" ? { decimals } : {}), dataType },
+            message: defaultValidationMessage("calculated", locale),
+        });
+    }
     return checks;
 }
 
 /** What is wrong with a check, whatever the data; undefined when it can run. */
 export function checkProblem({ validator, value }: SchemaCheck): string | undefined {
     if (DATE_LIMITS.has(validator)) return limitProblem(value);
+    if (validator === "pattern") return undefined;
+    if (validator === "check") return logicProblem(value);
+    if (validator === "calculated") return logicProblem((value as Calculation).logic);
     if (!Array.isArray(value)) return "must be a list";
     if (validator === "closedWeekdays")
         return value.every((day) => Number.isInteger(day) && day >= 1 && day <= 7)
@@ -95,6 +120,14 @@ const momentFailure = (check: SchemaCheck, moment: Moment, context: CheckContext
 
 /** The message of the check when the value fails it; undefined when it passes. */
 export function checkFailure(check: SchemaCheck, value: unknown, context: CheckContext): string | undefined {
+    if (check.validator === "check")
+        return applyLogic(check.value, { ...logicScope(context.scope, context.clock), _value: value }) === true
+            ? undefined
+            : check.message;
+    if (check.validator === "calculated") {
+        const { dataType, ...calculation } = check.value as Calculation & { dataType?: unknown };
+        return sameValue(calculate(calculation, dataType, context.scope, context.clock), value) ? undefined : check.message;
+    }
     for (const moment of momentsOf(value)) {
         const message = momentFailure(check, moment, context);
         if (message !== undefined) return message;
@@ -117,7 +150,7 @@ export function dayRules(
     context: CheckContext = {},
     locale?: string
 ): DayRules {
-    const checks = schemaChecks(validations, locale).filter(
+    const checks = schemaChecks({ validations: validations && [...validations] }, undefined, locale).filter(
         (check) => DATE_CHECKS.has(check.validator) && checkProblem(check) === undefined
     );
     const limitOf = (side: "earliest" | "latest"): string | undefined => {

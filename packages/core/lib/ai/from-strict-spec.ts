@@ -13,9 +13,9 @@ const isNode = (value: unknown): value is Node =>
 const present = (record: Node): Node =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== null));
 
-// hiddenWhen / disabledWhen: one JsonLogic expression each, written by the model
+// hiddenWhen / disabledWhen / requiredWhen: one JsonLogic expression each, written by the model
 // instead of a whole rule. The logic itself is kept as is, nulls included.
-const RULE_TARGETS = { hiddenWhen: "hidden", disabledWhen: "disabled" } as const;
+const RULE_TARGETS = { hiddenWhen: "hidden", disabledWhen: "disabled", requiredWhen: "required" } as const;
 
 const rulesOf = (node: Node): Rule[] =>
   (Object.keys(RULE_TARGETS) as (keyof typeof RULE_TARGETS)[])
@@ -42,6 +42,7 @@ const toBrick = (node: unknown, path: string): BrickSpec => {
   if (!entry) throw new Error(`fromStrictSpec: ${path} has an unknown brick id "${id}"`);
 
   const configs = isNode(node.configs) ? present(node.configs) : {};
+  for (const name of ["calculate", "defaultValue"]) if (isNode(configs[name])) configs[name] = present(configs[name]);
   if ("options" in configs && (id === "select" || id === "multi-select")) configs.optionsSource = "static";
 
   const validations = Array.isArray(node.validations)
@@ -71,7 +72,7 @@ const toBrick = (node: unknown, path: string): BrickSpec => {
  * canonical spec that fk-form-render and validateFormData take unchanged: it
  * unwraps { form }, drops the nulls strict mode fills absent properties with,
  * restores type, dataType and name from the brick id, and expands hiddenWhen /
- * disabledWhen into rules. A form whose root is not a panel gets a column.
+ * disabledWhen / requiredWhen into rules. A form whose root is not a panel gets a column.
  */
 export function fromStrictSpec(output: unknown): BrickSpec {
   const root = isNode(output) && "form" in output ? output.form : output;

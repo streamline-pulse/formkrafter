@@ -28,6 +28,8 @@ const DEFAULT_MESSAGES: Record<string, Record<string, string>> = {
     latest: "Latest allowed: {value}",
     closedWeekdays: "This day of the week is not available",
     closedDates: "This date is not available",
+    check: "This answer does not fit the others",
+    calculated: "This value is not the calculated one",
     schema: "This form cannot be validated: its validation rules are invalid",
   },
   fr: {
@@ -57,6 +59,8 @@ const DEFAULT_MESSAGES: Record<string, Record<string, string>> = {
     latest: "Au plus tard : {value}",
     closedWeekdays: "Ce jour de la semaine n’est pas disponible",
     closedDates: "Cette date n’est pas disponible",
+    check: "Cette réponse ne va pas avec les autres",
+    calculated: "Cette valeur n’est pas celle du calcul",
     schema: "Ce formulaire ne peut pas être validé : ses règles de validation sont invalides",
   },
 };

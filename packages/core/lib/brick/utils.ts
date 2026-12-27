@@ -1,4 +1,4 @@
-import jsonLogic from "json-logic-js";
+import { jsonLogic } from "../utils/logic.js";
 import { services } from "../services/index.js";
 import type { Rule } from "../rules/rule.js";
 

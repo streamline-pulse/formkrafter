@@ -138,6 +138,7 @@
         "latest",
         "closedWeekdays",
         "closedDates",
+        "check",
         "custom"
       ]
     },
@@ -203,7 +204,7 @@
           "description": "Overrides the built-in message for this rule."
         },
         "value": {
-          "description": "The rule's argument: a number for min/max and lengths, a regular expression source for pattern; for earliest and latest, a fixed date or time or a bound counted from today, now or another answer; for closedWeekdays, days from 1 (Monday) to 7 (Sunday); for closedDates, dates, days of every year (MM-DD) and periods. Absent for required, email and url."
+          "description": "The rule's argument: a number for min/max and lengths, a regular expression source for pattern; for earliest and latest, a fixed date or time or a bound counted from today, now or another answer; for closedWeekdays, days from 1 (Monday) to 7 (Sunday); for closedDates, dates, days of every year (MM-DD) and periods; for check, a JsonLogic expression that must give true, reading the other answers and _value, _today and _now. Absent for required, email and url."
         },
         "customValidator": {
           "type": "string",
@@ -244,7 +245,7 @@
           "properties": {
             "target": {
               "type": "string",
-              "description": "The property the rule drives, for example \"hidden\", \"disabled\", \"value\"."
+              "description": "The property the rule drives, for example \"hidden\", \"disabled\", \"required\", \"value\"."
             },
             "type": { "enum": ["logic", "code", "boolean", "string"] }
           },
@@ -273,7 +274,22 @@
         "label": { "$ref": "#/$defs/localizedText" },
         "placeholder": { "$ref": "#/$defs/localizedText" },
         "defaultValue": {
-          "description": "Seeded into the form data on load for keys the host did not supply."
+          "description": "Seeded into the form data on load for keys the host did not supply. On a date, a time or a period, a bound counted from today or now works too: {\"base\": \"today\", \"days\": 1}."
+        },
+        "calculate": {
+          "type": "object",
+          "description": "The value of the field, computed from the other answers. The field is read-only and validators refuse another value, unless manual is true.",
+          "required": ["logic"],
+          "properties": {
+            "logic": { "description": "A JsonLogic expression, with round, daysBetween, monthsBetween and yearsBetween besides the standard operations, and _today and _now besides the answers. Empty while an answer it adds up is missing." },
+            "manual": { "type": "boolean", "description": "Lets the person write another value." },
+            "decimals": { "type": "integer", "minimum": 0, "maximum": 10, "description": "Rounds the result, half away from zero." }
+          },
+          "additionalProperties": false
+        },
+        "clearWhenHidden": {
+          "type": "boolean",
+          "description": "Empties the field when a rule hides it. On a panel, for every field inside."
         }
       },
       "additionalProperties": true

@@ -13,6 +13,8 @@ export {
     iterateSchemaBricks,
     defaultFormData,
     rowScope,
+    effectiveValidations,
+    startingValue,
     MOMENT_BRICKS,
 } from "./utils/brick-spec.js";
 
@@ -49,6 +51,12 @@ export {
     dayOf
 } from "./utils/calendar.js";
 export { CheckContext, DayRules, dayRules } from "./validators/checks.js";
+
+// Values that follow the other answers: calculated fields, hidden fields emptied
+export { Calculation, calculate, calculationOf, isCalculated, sameValue } from "./utils/calculate.js";
+export { PrepareOptions, prepareFormData } from "./utils/prepare.js";
+export { applyLogic, logicProblem, logicScope, roundTo } from "./utils/logic.js";
+export { FormulaError, parseFormula, printFormula } from "./utils/formula.js";
 
 // Per-brick data plumbing, shared by every renderer
 export { getBrickData, wrapBrickData } from "./utils/brick-data.js";
