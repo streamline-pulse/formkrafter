@@ -50,7 +50,10 @@ plus rapide de l'essayer sur l'un de vos propres formulaires.
 | Layout : panels, columns, tables, tabs, fieldsets | Bricks de layout |
 | Wizard (`display: "wizard"`) | `stepper` avec validation par étape |
 | datagrid / editgrid | `data-grid` avec validation par ligne |
-| `validate.*` (required, min/max, longueurs, pattern, JS personnalisé) | Validateurs ; le JS personnalisé est automatiquement enveloppé pour le bac à sable (`data`/`row` deviennent `dataMap`) |
+| `validate.*` (required, min/max, longueurs, mots, pattern, nombre de choix ou de lignes) | Les [validateurs](../validation/), avec leur `customMessage` ou leurs `errors` |
+| `validate.custom` | Les contrôles qui disent la même chose, [quand ils existent](#le-code-de-validation) |
+| `minDate`, `maxDate`, jours fermés, `defaultDate`, années d'un `day` | [`earliest`, `latest`, `closedWeekdays`, `closedDates`](../validation/#dates-et-heures), et une valeur par défaut qui suit aujourd'hui |
+| `decimalLimit`, `delimiter`, `case`, `filePattern`, `fileMaxSize`, `unique`, `onlyAvailableItems`, `errorLabel`, `validateOn` | Les contrôles et réglages correspondants |
 | `conditional` (show/when/eq) et déclencheurs `logic` JavaScript | [Règles](../rules/) ; un conditional prend le pas sur un drapeau toujours caché |
 | Select `dataSrc: url / json` | Options distantes ou statiques (`valueProperty` → `valueKey`, gabarits d'item → `labelKey`, chemins pointés supportés). Les listes de simples chaînes ou nombres deviennent des paires libellé/valeur identiques |
 | Composants de fichier (`storage: url`, `multiple`) | Brick `file` avec les configs `uploadUrl` / `multiple` |
@@ -60,6 +63,50 @@ plus rapide de l'essayer sur l'un de vos propres formulaires.
 Le convertisseur est testé en régression contre de vrais formulaires Form.io de
 production — wizards, uploads de fichiers conditionnels, selects en cascade et
 validateurs personnalisés.
+
+## Le code de validation
+
+Les validateurs Rust et Python n'exécutent aucun JavaScript : un formulaire qui en
+garde y est refusé. Le convertisseur lit `validate.custom` et écrit les contrôles qui
+disent la même chose :
+
+| Form.io | FormKrafter |
+|---|---|
+| `valid = input === data.email ? true : 'Différent'` | `check` : `{ "===": [{ "var": "_value" }, { "var": "email" }] }` |
+| `valid = /^TG/.test(input) ? true : '…'`, `input.length >= 8` | `pattern` |
+| `valid = moment(input).isAfter(data.start) ? true : '…'` | `earliest`, un jour après `start` |
+| `valid = moment().diff(moment(input), 'years') >= 18 ? true : '…'` | `latest` : `{ "base": "today", "years": -18 }` |
+| `if (data.kind === 'pro' && !input.startsWith('P')) valid = '…'` | `check` |
+
+Il comprend `if`, `? :`, `&&`, `||`, les comparaisons, le calcul, les constantes,
+`includes`, `indexOf`, `startsWith`, `endsWith`, `substring`, et `moment()` ou
+`new Date()` avec `add`, `subtract`, `startOf('day')`, `isBefore`, `isAfter` et `diff`.
+Un code qui refuse une réponse vide rend aussi le champ `required`.
+
+Un code qui dit autre chose est gardé en entier dans un validateur `custom`, pour le
+navigateur et Node, et un avertissement nomme le champ : réécrivez-le en
+[`check`](../validation/#comparer-des-réponses) avant qu'un serveur Rust ou Python ne
+reçoive le formulaire.
+
+## Ce qui n'est pas repris
+
+Chacun de ces réglages donne un avertissement avec la clé du champ : la liste des
+avertissements est la liste de ce qui reste à faire.
+
+- une limite ou des dates fermées qui demandent du code (`disableFunction`, un
+  `minDate` qui lit autre chose qu'un champ) ;
+- `calculateValue` (écrivez un [calcul](../rules/#valeurs-calculées)),
+  `customDefaultValue`, `validate.json`, `customConditional`, et les `logic` autres que
+  les déclencheurs JavaScript qui changent une propriété ;
+- `fileMinSize`, un `filePattern` qui n'est pas une liste de types,
+  `truncateMultipleSpaces` ;
+- `survey`, `captcha` et les autres composants que FormKrafter n'a pas.
+
+Trois différences n'ont pas d'avertissement, car elles concernent tous les
+formulaires : les dates s'affichent dans l'ordre de la langue et non selon un `format` ;
+une date avec un décalage horaire garde le jour et l'heure écrits ; et un champ masqué
+par une condition garde sa réponse dans les données tant que `"clearWhenHidden": true`
+n'y est pas réglé (`clearOnHide`).
 
 ## Ce que vous gagnez en poids
 

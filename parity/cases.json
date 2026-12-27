@@ -6293,5 +6293,285 @@
       },
       {}
     ]
+  },
+  {
+    "name": "form.io code said with checks",
+    "now": "2026-12-27T10:00",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "key": "formio"
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "email",
+            "label": "Email"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "again",
+            "label": "Again"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "===": [
+                  {
+                    "var": "_value"
+                  },
+                  {
+                    "var": "email"
+                  }
+                ]
+              },
+              "message": "They differ"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "phone",
+            "label": "Phone"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Not a mobile"
+            },
+            {
+              "validator": "pattern",
+              "value": "^[\\s\\S]{8}$",
+              "message": "Not a mobile"
+            },
+            {
+              "validator": "check",
+              "value": {
+                "in": [
+                  {
+                    "substr": [
+                      {
+                        "var": "_value"
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  [
+                    "90",
+                    "91"
+                  ]
+                ]
+              },
+              "message": "Not a mobile"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "Date",
+          "configs": {
+            "key": "birth",
+            "label": "Birth"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Adults only"
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "years": -18
+              },
+              "message": "Adults only"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "Date",
+          "configs": {
+            "key": "end",
+            "label": "End"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "===": [
+                      {
+                        "var": "kind"
+                      },
+                      "late"
+                    ]
+                  },
+                  {
+                    ">=": [
+                      {
+                        "daysBetween": [
+                          {
+                            "var": "birth"
+                          },
+                          {
+                            "var": "_value"
+                          }
+                        ]
+                      },
+                      1
+                    ]
+                  }
+                ]
+              },
+              "message": "Too early"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "Select",
+          "configs": {
+            "key": "kind",
+            "label": "Kind",
+            "optionsSource": "static",
+            "options": "late\nsoon"
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "Number",
+          "configs": {
+            "key": "amount",
+            "label": "Amount"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 2
+            },
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "!==": [
+                      {
+                        "var": "kind"
+                      },
+                      "late"
+                    ]
+                  },
+                  {
+                    "!": [
+                      {
+                        ">": [
+                          {
+                            "var": "_value"
+                          },
+                          100
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "message": "At most 100"
+            },
+            {
+              "validator": "check",
+              "value": {
+                "===": [
+                  {
+                    "%": [
+                      {
+                        "var": "_value"
+                      },
+                      5
+                    ]
+                  },
+                  0
+                ]
+              },
+              "message": "By fives"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "birth": "2008-12-27"
+      },
+      {
+        "birth": "2008-12-28"
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "90112233",
+        "email": "a@b.tg",
+        "again": "a@b.tg",
+        "end": "2000-01-02",
+        "kind": "soon",
+        "amount": 15
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "9011223",
+        "email": "a@b.tg",
+        "again": "A@b.tg",
+        "end": "2000-01-01",
+        "kind": "soon",
+        "amount": 12
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "70112233",
+        "end": "1999-01-01",
+        "kind": "late",
+        "amount": 105.255
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "90112233",
+        "kind": "never",
+        "amount": 105
+      }
+    ],
+    "locales": [
+      "en"
+    ]
   }
 ]
