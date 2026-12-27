@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Follows `@streamline-pulse/formkrafter-core` 0.43.0.
 
 - Dates: `date`, `datetime`, `time` and `date-range` values must be real ones, and `earliest`, `latest`,
   `closedWeekdays` and `closedDates` are checked. `validate_form_data_with` takes
@@ -16,6 +18,7 @@
   counts a collection that was never opened as empty. `{label}` in a message is the name of the field.
 - `collect_unique_checks` gives the answers to look up for the fields that carry `unique`.
 - `prepare_form_data` tidies the texts (`trim`, `textCase`).
+- `javascript_hiding` is now `javascript_deciding`, which takes the effect to look for.
 
 ## 0.1.2
 
