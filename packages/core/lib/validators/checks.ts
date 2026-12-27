@@ -16,12 +16,13 @@ import {
     type MomentKind,
     type MomentLimit,
 } from "../utils/moments.js";
-import type { BrickSpec } from "../utils/brick-spec.js";
+import { labelled, type BrickSpec } from "../utils/brick-spec.js";
 import { calculate, calculationOf, isCalculated, sameValue, type Calculation } from "../utils/calculate.js";
 import { applyLogic, logicProblem, logicScope } from "../utils/logic.js";
 import type { Validation } from "./validation.js";
 import { defaultValidationMessage } from "./default-messages.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
+import { VALUE_CHECKS, listedOptions } from "./value-checks.js";
 
 /**
  * The checks that depend on more than the value: the clock, the other answers. The validation
@@ -46,7 +47,7 @@ export type CheckContext = {
 const DATE_LIMITS = new Set(["earliest", "latest"]);
 const DATE_CHECKS = new Set([...DATE_LIMITS, "closedWeekdays", "closedDates"]);
 
-const CHECKS = new Set([...DATE_CHECKS, "check", "pattern"]);
+const CHECKS = new Set([...DATE_CHECKS, "check", "pattern", ...Object.keys(VALUE_CHECKS)]);
 
 /** The checks a brick asks for, as the schema carries them. The schema has a keyword for its first pattern. */
 export function schemaChecks(
@@ -56,14 +57,15 @@ export function schemaChecks(
 ): SchemaCheck[] {
     const checks: SchemaCheck[] = [];
     let patterns = 0;
-    for (const { validator, value, message } of brick.validations ?? []) {
+    for (const { validator, value: written, message } of brick.validations ?? []) {
+        const value = validator === "inOptions" ? listedOptions(brick, locale) : written;
         if (value === undefined || value === null || value === "" || !CHECKS.has(validator)) continue;
         if (validator === "pattern" && (typeof value !== "string" || patterns++ === 0)) continue;
         const resolved = resolveLocalizedText(message, locale);
         checks.push({
             validator,
             value,
-            message: typeof resolved === "string" ? resolved : defaultValidationMessage(validator, locale, "{value}"),
+            message: typeof resolved === "string" ? resolved : defaultValidationMessage(validator, locale, DATE_LIMITS.has(validator) ? "{value}" : value),
             ...(DATE_LIMITS.has(validator) ? { dateFormat: defaultValidationMessage("dateFormat", locale) } : {}),
         });
     }
@@ -81,6 +83,7 @@ export function schemaChecks(
 
 /** What is wrong with a check, whatever the data; undefined when it can run. */
 export function checkProblem({ validator, value }: SchemaCheck): string | undefined {
+    if (validator in VALUE_CHECKS) return VALUE_CHECKS[validator].problem(value);
     if (DATE_LIMITS.has(validator)) return limitProblem(value);
     if (validator === "pattern") return undefined;
     if (validator === "check") return logicProblem(value);
@@ -120,6 +123,8 @@ const momentFailure = (check: SchemaCheck, moment: Moment, context: CheckContext
 
 /** The message of the check when the value fails it; undefined when it passes. */
 export function checkFailure(check: SchemaCheck, value: unknown, context: CheckContext): string | undefined {
+    if (check.validator in VALUE_CHECKS)
+        return VALUE_CHECKS[check.validator].passes(check.value, value) ? undefined : check.message;
     if (check.validator === "check")
         return applyLogic(check.value, { ...logicScope(context.scope, context.clock), _value: value }) === true
             ? undefined
@@ -176,4 +181,19 @@ export function dayRules(
             return undefined;
         },
     };
+}
+
+/** Why the validations named refuse this value, in their words; undefined when they accept it. For a file, before it is sent. */
+export function valueRefusal(
+    brick: Pick<BrickSpec, "validations" | "configs">,
+    validators: readonly string[],
+    value: unknown,
+    locale?: string
+): string | undefined {
+    for (const check of schemaChecks({ ...brick, configs: undefined }, undefined, locale)) {
+        if (!validators.includes(check.validator) || checkProblem(check) !== undefined) continue;
+        const message = checkFailure(check, value, {});
+        if (message !== undefined) return labelled(message, brick, locale);
+    }
+    return undefined;
 }

@@ -10,6 +10,7 @@ from formkrafter._js import to_number
 from formkrafter.checks import calculated_check, schema_check
 from formkrafter.messages import default_validation_message
 from formkrafter.moments import Moment, MomentKind, align_limit, format_iso_moment, local_now, resolve_moment
+from formkrafter.texts import labelled, resolve_localized_text
 
 BrickSpec = Mapping[str, Any]
 
@@ -57,19 +58,6 @@ def iterate_schema_bricks(spec: Any) -> Iterator[BrickSpec]:
         return
     for child in spec.get("children") or []:
         yield from iterate_schema_bricks(child)
-
-
-def is_localized_object(value: Any) -> bool:
-    return isinstance(value, Mapping) and len(value) > 0 and all(isinstance(entry, str) for entry in value.values())
-
-
-def resolve_localized_text(value: Any, locale: str | None = None) -> Any:
-    """`{"fr": "…", "en": "…"}` in the locale, else its first entry; any other value as is."""
-    if not is_localized_object(value):
-        return value
-    if locale and locale in value:
-        return value[locale]
-    return next(iter(value.values()))
 
 
 def _starting_moment(value: Any, kind: MomentKind, now: Moment) -> Any:
@@ -174,6 +162,11 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         is_required = next((v for v in validations if v.get("validator") == "required"), None)
 
         prop: dict[str, Any] = {"type": data_type, "nullable": is_required is None}
+        # A table that was never opened has no row.
+        if brick.get("type") == "collection" and any(
+            v.get("validator") == "minItems" and v.get("value") is not None for v in validations
+        ):
+            prop["missingIsEmpty"] = True
         messages: dict[str, str] = {"type": default_validation_message("type", locale)}
         checks: list[dict[str, Any]] = []
 
@@ -195,7 +188,7 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
                 messages["format"] = message
             elif validator == "pattern" and not isinstance(value, str):
                 continue
-            elif check := schema_check(validation, message_of(validation.get("message")), locale):
+            elif check := schema_check(validation, message_of(validation.get("message")), configs, locale):
                 checks.append(check)
 
         # Identity bricks: the rule comes from the brick, not from a validation to tick.
@@ -234,12 +227,14 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         if checks:
             prop["checks"] = checks
 
-        prop["errorMessage"] = messages
+        prop["errorMessage"] = {keyword: labelled(text, configs, locale) for keyword, text in messages.items()}
         properties[key] = prop
 
         if is_required is not None:
             required.append(key)
-            required_messages[key] = message_or_default(is_required.get("message"), "required")
+            required_messages[key] = labelled(
+                message_or_default(is_required.get("message"), "required"), configs, locale
+            )
 
     schema: dict[str, Any] = {"type": "object", "properties": properties, "required": required}
     if required_messages:

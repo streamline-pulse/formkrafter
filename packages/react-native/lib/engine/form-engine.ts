@@ -1,5 +1,7 @@
 import {
   ChoiceKeeper,
+  UniquenessKeeper,
+  collectUniqueChecks,
   defaultFormData,
   expandSpec,
   hasNestedForms,
@@ -55,6 +57,8 @@ export class FormEngine {
   private context?: Record<string, unknown>
   private data: Record<string, unknown>
   private touched: Record<string, boolean> = {}
+  /** The fields of the steps that could not be left. */
+  private checked = new Set<string>()
   private expandedSpec?: BrickSpec
   private expanding = false
   private expandError?: string
@@ -91,11 +95,12 @@ export class FormEngine {
   private settled(
     data: Record<string, unknown>,
     before?: Record<string, unknown>,
+    tidy = false,
   ): Record<string, unknown> {
     if (this.readOnly || !this.effectiveSpec()) return data
     return prepareFormData(this.effectiveSpec(), data, {
       context: this.context,
-      filling: { before, cleared: this.cleared },
+      filling: { before, cleared: this.cleared, tidy },
     })
   }
 
@@ -153,6 +158,7 @@ export class FormEngine {
    */
   setContext(context?: Record<string, unknown>): void {
     if (context === this.context) return
+    this.uniqueness.forget()
     const before = this.scope()
     const loads = this.loads
     this.context = context
@@ -183,6 +189,21 @@ export class FormEngine {
     return this.choices.settle()
   }
 
+  private uniqueness = new UniquenessKeeper({
+    checks: () => collectUniqueChecks(this.effectiveSpec(), this.data, this.locale, this.context),
+    context: () => this.context,
+    onAnswer: () => {
+      this.validationCache = undefined
+      this.notify()
+      this.emitValidity()
+    },
+  })
+
+  /** Waits for the host to say which unique answers are already taken. */
+  settleUnique(): Promise<void> {
+    return this.effectiveSpec() ? this.uniqueness.settle() : Promise.resolve()
+  }
+
   setData(data?: Record<string, unknown>): void {
     const before = this.data
     this.loads++
@@ -193,14 +214,23 @@ export class FormEngine {
     this.notify()
   }
 
-  setValues(partial: Record<string, unknown>): void {
-    for (const key of Object.keys(partial)) this.touched[key] = true
+  /** `shows` is false while the errors of a field wait for it to be left, or for the form to be sent. */
+  setValues(partial: Record<string, unknown>, shows = true): void {
+    if (shows) for (const key of Object.keys(partial)) this.touched[key] = true
     this.write(partial)
   }
 
-  private write(partial: Record<string, unknown>): void {
+  /** A field was left: texts are tidied, unique answers looked up, and the errors of `keys` show. */
+  leave(keys: string[] = []): void {
+    for (const key of keys) this.touched[key] = true
+    if (this.settled(this.data, this.data, true) !== this.data) this.write({}, true)
+    else if (keys.length) this.notify()
+    void this.settleUnique()
+  }
+
+  private write(partial: Record<string, unknown>, tidy = false): void {
     const before = this.scope()
-    this.data = this.settled({ ...this.data, ...partial }, this.data)
+    this.data = this.settled({ ...this.data, ...partial }, this.data, tidy)
     this.choices.changed(before, this.scope())
     this.validationCache = undefined
 
@@ -210,9 +240,18 @@ export class FormEngine {
     this.emitValidity(valid, errors)
   }
 
+  /** A step could not be left: its errors show, those of its rows included. */
   touch(keys: string[]): void {
-    for (const key of keys) this.touched[key] = true
+    for (const key of keys) {
+      this.touched[key] = true
+      this.checked.add(key)
+    }
     this.notify()
+  }
+
+  /** True when every row of this table shows its errors. */
+  isChecked(key?: string): boolean {
+    return this.validationEpoch > 0 || (key !== undefined && this.checked.has(key))
   }
 
   validate(): ValidationResult {
@@ -222,6 +261,8 @@ export class FormEngine {
       if (key) this.touched[key] = true
     }
     this.validationEpoch++
+    this.data = this.settled(this.data, this.data, true)
+    this.validationCache = undefined
 
     const result = this.runValidation()
     this.notify()
@@ -285,19 +326,19 @@ export class FormEngine {
   private runValidation(): ValidationResult {
     if (!this.effectiveSpec()) return { valid: true, errors: {} }
 
-    this.validationCache ??= validateFormData(
-      this.effectiveSpec(),
-      this.data,
-      this.locale,
-      this.context,
-    )
+    if (!this.validationCache) {
+      const result = validateFormData(this.effectiveSpec(), this.data, this.locale, this.context)
+      const errors = { ...this.uniqueness.errors(), ...result.errors }
+      this.validationCache = { ...result, valid: Object.keys(errors).length === 0, errors }
+    }
     return this.validationCache
   }
 
   private visibleErrors(): Record<string, string> {
     const errors: Record<string, string> = {}
     for (const [key, message] of Object.entries(this.runValidation().errors)) {
-      if (this.touched[key]) errors[key] = message
+      // Those of a row wait in its table, which knows the cells filled in.
+      if (this.touched[key] || key.includes('[')) errors[key] = message
     }
     return errors
   }

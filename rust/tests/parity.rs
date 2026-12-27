@@ -16,8 +16,9 @@ use formkrafter::js::Js;
 use formkrafter::moments::resolve_moment;
 use formkrafter::{build_validation_schema, CORE_VERSION};
 use formkrafter::{
-    default_form_data_at, jsonlogic, lint_spec, prepare_form_data, validate_form_data,
-    validate_form_data_with, Moment, MomentKind, ValidateError, ValidateOptions,
+    collect_unique_checks, default_form_data_at, jsonlogic, lint_spec, prepare_form_data,
+    validate_form_data, validate_form_data_with, Moment, MomentKind, ValidateError,
+    ValidateOptions,
 };
 use serde_json::{json, Value};
 
@@ -142,6 +143,39 @@ fn same_preparation() {
                 answers.as_json(),
                 *expected,
                 "prepared [{name}] on {sample}"
+            );
+            seen += 1;
+        }
+    }
+    assert!(seen > 0);
+}
+
+#[test]
+fn same_answers_to_look_up() {
+    let mut seen = 0;
+    for case in expected()["cases"].as_array().expect("cases") {
+        let Some(unique) = case["unique"].as_array() else {
+            continue;
+        };
+        let name = case["name"].as_str().expect("name");
+        let locale = case["locales"][0]["locale"].as_str();
+        let samples = case_data(name)["data"].as_array().expect("data");
+        for (sample, expected) in samples.iter().zip(unique) {
+            let checks = with_options(name, locale, |options| {
+                let spec = &case_data(name)["spec"];
+                collect_unique_checks(spec, &Js::from_json(sample), locale, options.rule_scope)
+            })
+            .expect("the rules run");
+            let found: Vec<Value> = checks
+                .into_iter()
+                .map(|check| {
+                    json!({"key": check.key, "field": check.field, "value": check.value.as_json(), "message": check.message})
+                })
+                .collect();
+            assert_eq!(
+                Value::Array(found),
+                *expected,
+                "unique [{name}] on {sample}"
             );
             seen += 1;
         }

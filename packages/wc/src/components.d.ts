@@ -151,6 +151,10 @@ export namespace Components {
          */
         "disabled": boolean;
         "editableKeys"?: string[];
+        /**
+          * The errors that only the form can see, keyed `grid[index].field`: an answer given twice, or already taken.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "notes"?: FieldAnnotations;
         /**
@@ -265,7 +269,7 @@ export namespace Components {
     interface FkEmptyForm {
     }
     interface FkFileInput {
-        "accept"?: string;
+        "configs"?: Record<string, unknown>;
         /**
           * Reads the value the form holds now, ahead of `value` until the next render.
          */
@@ -274,11 +278,13 @@ export namespace Components {
           * @default false
          */
         "disabled": boolean;
+        "locale"?: string;
         /**
           * @default false
          */
         "multiple": boolean;
         "uploadUrl"?: string;
+        "validations"?: Validation[];
         "value"?: UploadedFile | UploadedFile[];
     }
     interface FkFormBuilder {
@@ -451,6 +457,30 @@ export namespace Components {
          */
         "variables": { name: string; label?: string }[];
     }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface FkNumberInput {
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        "locale"?: string;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        "value"?: number;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -548,6 +578,10 @@ export namespace Components {
           * @default false
          */
         "editable": boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         /**
           * @default false
@@ -565,6 +599,10 @@ export namespace Components {
           * @default false
          */
         "editable": boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "spec"?: BrickSpec;
         /**
@@ -703,6 +741,10 @@ export interface FkGeoMapCustomEvent<T> extends CustomEvent<T> {
 export interface FkKeyValueCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkKeyValueElement;
+}
+export interface FkNumberInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkNumberInputElement;
 }
 export interface FkPropertyPanelCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -1063,6 +1105,26 @@ declare global {
         prototype: HTMLFkKeyValueElement;
         new (): HTMLFkKeyValueElement;
     };
+    interface HTMLFkNumberInputElementEventMap {
+        "numberValueChange": number | undefined;
+    }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface HTMLFkNumberInputElement extends Components.FkNumberInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkNumberInputElementEventMap>(type: K, listener: (this: HTMLFkNumberInputElement, ev: FkNumberInputCustomEvent<HTMLFkNumberInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkNumberInputElementEventMap>(type: K, listener: (this: HTMLFkNumberInputElement, ev: FkNumberInputCustomEvent<HTMLFkNumberInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkNumberInputElement: {
+        prototype: HTMLFkNumberInputElement;
+        new (): HTMLFkNumberInputElement;
+    };
     interface HTMLFkPropertyPanelElementEventMap {
         "brickConfigsChange": BrickConfigsChangeDetail;
         "brickValidationsChange": BrickValidationsChangeDetail;
@@ -1279,6 +1341,7 @@ declare global {
         "fk-form-review": HTMLFkFormReviewElement;
         "fk-geo-map": HTMLFkGeoMapElement;
         "fk-key-value": HTMLFkKeyValueElement;
+        "fk-number-input": HTMLFkNumberInputElement;
         "fk-property-panel": HTMLFkPropertyPanelElement;
         "fk-rules-editor": HTMLFkRulesEditorElement;
         "fk-select-input": HTMLFkSelectInputElement;
@@ -1436,6 +1499,10 @@ declare namespace LocalJSX {
          */
         "disabled"?: boolean;
         "editableKeys"?: string[];
+        /**
+          * The errors that only the form can see, keyed `grid[index].field`: an answer given twice, or already taken.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "notes"?: FieldAnnotations;
         "onBrickReviewChange"?: (event: FkDataGridCustomEvent<BrickReviewChangeDetail>) => void;
@@ -1550,7 +1617,7 @@ declare namespace LocalJSX {
     interface FkEmptyForm {
     }
     interface FkFileInput {
-        "accept"?: string;
+        "configs"?: Record<string, unknown>;
         /**
           * Reads the value the form holds now, ahead of `value` until the next render.
          */
@@ -1559,12 +1626,14 @@ declare namespace LocalJSX {
           * @default false
          */
         "disabled"?: boolean;
+        "locale"?: string;
         /**
           * @default false
          */
         "multiple"?: boolean;
         "onFileValueChange"?: (event: FkFileInputCustomEvent<UploadedFile | UploadedFile[] | undefined>) => void;
         "uploadUrl"?: string;
+        "validations"?: Validation[];
         "value"?: UploadedFile | UploadedFile[];
     }
     interface FkFormBuilder {
@@ -1754,6 +1823,31 @@ declare namespace LocalJSX {
          */
         "variables"?: { name: string; label?: string }[];
     }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface FkNumberInput {
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        "locale"?: string;
+        "onNumberValueChange"?: (event: FkNumberInputCustomEvent<number | undefined>) => void;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        "value"?: number;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -1858,6 +1952,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "editable"?: boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "onStepTouch"?: (event: FkStepperCustomEvent<{ keys: string[] }>) => void;
         "onStepperSubmit"?: (event: FkStepperCustomEvent<void>) => void;
@@ -1877,6 +1975,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "editable"?: boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "onStepTouch"?: (event: FkTabsCustomEvent<{ keys: string[] }>) => void;
         "spec"?: BrickSpec;
@@ -2024,7 +2126,7 @@ declare namespace LocalJSX {
     }
     interface FkFileInputAttributes {
         "disabled": boolean;
-        "accept": string;
+        "locale": string;
         "uploadUrl": string;
         "multiple": boolean;
     }
@@ -2063,6 +2165,15 @@ declare namespace LocalJSX {
         "valueLabel": string;
         "disabled": boolean;
         "readOnly": boolean;
+    }
+    interface FkNumberInputAttributes {
+        "value": number;
+        "locale": string;
+        "placeholder": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
     }
     interface FkPropertyPanelAttributes {
         "path": string;
@@ -2140,6 +2251,7 @@ declare namespace LocalJSX {
         "fk-form-review": Omit<FkFormReview, keyof FkFormReviewAttributes> & { [K in keyof FkFormReview & keyof FkFormReviewAttributes]?: FkFormReview[K] } & { [K in keyof FkFormReview & keyof FkFormReviewAttributes as `attr:${K}`]?: FkFormReviewAttributes[K] } & { [K in keyof FkFormReview & keyof FkFormReviewAttributes as `prop:${K}`]?: FkFormReview[K] };
         "fk-geo-map": Omit<FkGeoMap, keyof FkGeoMapAttributes> & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes]?: FkGeoMap[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `attr:${K}`]?: FkGeoMapAttributes[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `prop:${K}`]?: FkGeoMap[K] };
         "fk-key-value": Omit<FkKeyValue, keyof FkKeyValueAttributes> & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes]?: FkKeyValue[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `attr:${K}`]?: FkKeyValueAttributes[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `prop:${K}`]?: FkKeyValue[K] };
+        "fk-number-input": Omit<FkNumberInput, keyof FkNumberInputAttributes> & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes]?: FkNumberInput[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `attr:${K}`]?: FkNumberInputAttributes[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `prop:${K}`]?: FkNumberInput[K] };
         "fk-property-panel": Omit<FkPropertyPanel, keyof FkPropertyPanelAttributes> & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes]?: FkPropertyPanel[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `attr:${K}`]?: FkPropertyPanelAttributes[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `prop:${K}`]?: FkPropertyPanel[K] };
         "fk-rules-editor": Omit<FkRulesEditor, keyof FkRulesEditorAttributes> & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes]?: FkRulesEditor[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `attr:${K}`]?: FkRulesEditorAttributes[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `prop:${K}`]?: FkRulesEditor[K] };
         "fk-select-input": Omit<FkSelectInput, keyof FkSelectInputAttributes> & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes]?: FkSelectInput[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `attr:${K}`]?: FkSelectInputAttributes[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `prop:${K}`]?: FkSelectInput[K] };
@@ -2204,6 +2316,10 @@ declare module "@stencil/core" {
              * local until named; values accept template variables through the picker.
              */
             "fk-key-value": LocalJSX.IntrinsicElements["fk-key-value"] & JSXBase.HTMLAttributes<HTMLFkKeyValueElement>;
+            /**
+             * A number written the way of the language, its thousands apart once the field is left.
+             */
+            "fk-number-input": LocalJSX.IntrinsicElements["fk-number-input"] & JSXBase.HTMLAttributes<HTMLFkNumberInputElement>;
             "fk-property-panel": LocalJSX.IntrinsicElements["fk-property-panel"] & JSXBase.HTMLAttributes<HTMLFkPropertyPanelElement>;
             "fk-rules-editor": LocalJSX.IntrinsicElements["fk-rules-editor"] & JSXBase.HTMLAttributes<HTMLFkRulesEditorElement>;
             "fk-select-input": LocalJSX.IntrinsicElements["fk-select-input"] & JSXBase.HTMLAttributes<HTMLFkSelectInputElement>;

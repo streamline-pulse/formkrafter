@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::checks::{calculated_check, schema_check};
 use crate::js::{self, Js};
-use crate::messages::default_validation_message;
+use crate::messages::{default_validation_message, labelled};
 use crate::moments::{align_limit, resolve_moment, Moment, MomentKind};
 
 /// The spec as a JSON object; `None` when it is not one.
@@ -238,6 +238,16 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
         let mut prop = Map::new();
         prop.insert("type".to_string(), data_type.clone());
         prop.insert("nullable".to_string(), Value::Bool(is_required.is_none()));
+        // A table that was never opened has no row.
+        let counts_rows = |validation: &&Map<String, Value>| {
+            validation.get("validator").and_then(Value::as_str) == Some("minItems")
+                && validation.get("value").is_some_and(|v| !v.is_null())
+        };
+        if brick.get("type").and_then(Value::as_str) == Some("collection")
+            && validations.iter().any(counts_rows)
+        {
+            prop.insert("missingIsEmpty".to_string(), Value::Bool(true));
+        }
         let mut messages = Map::new();
         messages.insert(
             "type".to_string(),
@@ -286,6 +296,7 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             } else if let Some(check) = schema_check(
                 validation,
                 message_of(validation.get("message"), locale),
+                configs,
                 locale,
             ) {
                 checks.push(check);
@@ -384,17 +395,30 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
         if !checks.is_empty() {
             prop.insert("checks".to_string(), Value::Array(checks));
         }
-        prop.insert("errorMessage".to_string(), Value::Object(messages));
+        let messages = messages
+            .into_iter()
+            .map(|(keyword, message)| match message {
+                Value::String(text) => (keyword, Value::String(labelled(text, configs, locale))),
+                other => (keyword, other),
+            });
+        prop.insert(
+            "errorMessage".to_string(),
+            Value::Object(messages.collect()),
+        );
         properties.insert(key.clone(), Value::Object(prop));
 
         if let Some(required_validation) = is_required {
             required.push(Value::String(key.clone()));
             required_messages.insert(
                 key,
-                Value::String(message_or_default(
-                    required_validation.get("message"),
-                    "required",
-                    None,
+                Value::String(labelled(
+                    message_or_default(
+                        required_validation.get("message"),
+                        "required",
+                        None,
+                        locale,
+                    ),
+                    configs,
                     locale,
                 )),
             );

@@ -1,5 +1,5 @@
 import type { BrickSpec } from "../utils/brick-spec.js";
-import { buildValidationSchema, iterateSchemaBricks } from "../utils/brick-spec.js";
+import { buildValidationSchema, iterateSchemaBricks, labelled } from "../utils/brick-spec.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
@@ -7,6 +7,7 @@ import { evalBrickCode, getAffectedProperties } from "../brick/utils.js";
 import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
 import type { FormClock } from "../utils/moments.js";
 import { rowScope } from "../utils/brick-spec.js";
+import { collectUniqueChecks, repeatedAnswers } from "../utils/unique.js";
 
 const validatorCache = new WeakMap<BrickSpec, Map<string, Compiled>>();
 
@@ -19,6 +20,13 @@ export type Validator =
     | "pattern"
     | "minItems"
     | "maxItems"
+    | "step"
+    | "decimals"
+    | "minWords"
+    | "maxWords"
+    | "inOptions"
+    | "maxFileSize"
+    | "fileTypes"
     | "email"
     | "url"
     | "earliest"
@@ -26,6 +34,7 @@ export type Validator =
     | "closedWeekdays"
     | "closedDates"
     | "check"
+    | "unique"
     | "custom";
 
 export type ValidationResult = {
@@ -114,10 +123,8 @@ const customErrors = (
             else if (result instanceof Error) errors[key] = result.message;
             else {
                 const resolved = resolveLocalizedText(validation.message, locale);
-                errors[key] =
-                    typeof resolved === "string"
-                        ? resolved
-                        : defaultValidationMessage("custom", locale);
+                const message = typeof resolved === "string" ? resolved : defaultValidationMessage("custom", locale);
+                errors[key] = labelled(message, brick, locale);
             }
         }
     }
@@ -146,7 +153,7 @@ const ruleEffects = (
         const key = brick.configs?.key;
         if (isHidden && key) hidden.add(key);
         if (key && affected?.required === false) required.set(key, false);
-        if (key && affected?.required === true) required.set(key, defaultValidationMessage("required", locale));
+        if (key && affected?.required === true) required.set(key, labelled(defaultValidationMessage("required", locale), brick, locale));
 
         if (brick.type === "collection") return;
         for (const child of brick.children ?? []) walk(child, isHidden);
@@ -239,7 +246,12 @@ export const validateFormData = (
     const present = stripEmpty(data);
     // Every check of a submission reads the same instant.
     const instant: FormClock = clock?.now === undefined ? { ...clock, now: new Date() } : clock;
-    return validateLevel(brickSpec, present, locale, { ...present, ...ruleScope }, instant);
+    const result = validateLevel(brickSpec, present, locale, { ...present, ...ruleScope }, instant);
+    const repeated = repeatedAnswers(collectUniqueChecks(brickSpec, present, locale, ruleScope));
+    for (const [key, message] of Object.entries(repeated)) {
+        if (!(key in result.errors) && message) result.errors[key] = message;
+    }
+    return { ...result, valid: Object.keys(result.errors).length === 0 };
 };
 
 const validateLevel = (

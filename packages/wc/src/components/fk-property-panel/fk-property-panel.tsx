@@ -3,6 +3,7 @@ import type { EventEmitter, VNode } from '@stencil/core';
 import {
   calculationOf,
   isLocalizedObject,
+  listedOptions,
   normalizeOptions,
   parseOptionsRef,
   services,
@@ -35,6 +36,9 @@ export interface FormAnswer {
   /** The brick that holds it; absent for what the host gives. */
   brickId?: string;
 }
+
+/** The bricks where a text is typed freely, whose spaces and capitals can be tidied. */
+const TYPED_TEXTS = new Set(['text', 'textarea', 'email', 'url', 'phone']);
 
 type PanelTab = 'config' | 'validation' | 'styles' | 'rules';
 
@@ -114,7 +118,7 @@ export class FkPropertyPanel {
       { id: 'config', label: fkT('panel.tab.config') },
     ];
 
-    if (this.brick.type === 'input') {
+    if (this.brick.type !== 'panel' && this.brick.type !== 'output') {
       tabs.push({ id: 'validation', label: fkT('panel.tab.validation') });
     }
 
@@ -751,7 +755,8 @@ export class FkPropertyPanel {
           : null}
         {this.optionsFields()}
         {isInput ? [this.startingDates(), this.calculationField()] : null}
-        {Object.entries({ ...configs, clearWhenHidden: configs?.clearWhenHidden === true })
+        {this.answerSettings()}
+        {Object.entries({ ...configs, ...this.switches() })
           .filter(([, value]) => typeof value === 'boolean')
           .map(([key, value]) => (
             <label class="fk-props__field fk-props__field--inline" key={key}>
@@ -778,6 +783,64 @@ this.localizedField(
           )
         ) : null}
       </section>
+    );
+  }
+
+  /** The switches every brick of its kind has, those its settings do not hold yet included. */
+  private switches(): Record<string, boolean> {
+    const { type, id, configs } = this.brick;
+    return {
+      ...(type === 'input' && TYPED_TEXTS.has(id) ? { trim: configs?.trim === true } : {}),
+      ...(type === 'input' && id === 'number' ? { thousands: configs?.thousands === true } : {}),
+      clearWhenHidden: configs?.clearWhenHidden === true,
+    };
+  }
+
+  /** How the answer is written, when it is checked, and what its messages call it. */
+  private answerSettings(): VNode[] {
+    const { type, id, configs } = this.brick;
+    const isRoot = this.path === '0';
+    const isField = type === 'input' || type === 'collection';
+    return [
+      type === 'input' && TYPED_TEXTS.has(id)
+        ? this.choiceField('textCase', fkT('panel.textCase'), configs?.textCase, [
+            ['', fkT('panel.textCase.typed')],
+            ['upper', fkT('panel.textCase.upper')],
+            ['lower', fkT('panel.textCase.lower')],
+          ])
+        : null,
+      isField || isRoot
+        ? this.choiceField('validateOn', fkT('panel.validateOn'), configs?.validateOn, [
+            ...(isRoot ? [] : [['', fkT('panel.validateOn.form')]]),
+            [isRoot ? '' : 'change', fkT('panel.validateOn.change')],
+            ['blur', fkT('panel.validateOn.blur')],
+            ['submit', fkT('panel.validateOn.submit')],
+          ] as [string, string][])
+        : null,
+      isField
+        ? this.localizedField(fkT('panel.errorLabel'), configs?.errorLabel, (value) =>
+            this.writeTextConfig('errorLabel', value)
+          )
+        : null,
+    ].filter((node): node is VNode => node !== null);
+  }
+
+  private choiceField(name: string, label: string, value: unknown, choices: [string, string][]): VNode {
+    return (
+      <label class="fk-props__field">
+        <span class="fk-props__label">{label}</span>
+        <select
+          class="fk-props__input"
+          data-setting={name}
+          onChange={(event) => this.emitConfigs({ [name]: (event.target as HTMLSelectElement).value || undefined })}
+        >
+          {choices.map(([choice, text]) => (
+            <option value={choice} selected={choice === ((value as string) ?? '')}>
+              {text}
+            </option>
+          ))}
+        </select>
+      </label>
     );
   }
 
@@ -977,12 +1040,15 @@ this.localizedField(
     );
   }
 
-  private numberCheck(validator: Validator, label: string) {
+  private numberCheck(validator: Validator, label: string, limits: { start?: number; min?: number; max?: number; step?: number | 'any' } = {}) {
+    const { start, ...attrs } = limits;
     return this.validationRow(validator, label, {
+      start,
       editor: (value, commit) => (
         <input
           class="fk-props__input"
           type="number"
+          {...attrs}
           aria-label={label}
           value={value == null ? '' : String(value)}
           onChange={(event) => {
@@ -1020,8 +1086,17 @@ this.localizedField(
   }
 
   private renderValidationTab() {
-    const dataType = this.brick.dataType;
-    const moment = momentKindOf(this.brick.id);
+    const { id, configs, type } = this.brick;
+    const isFile = id === 'file';
+    const dataType = isFile && configs?.multiple === true ? 'array' : this.brick.dataType;
+    const moment = momentKindOf(id);
+    const whole = { min: 0, step: 1 };
+    const [fewest, most] =
+      type === 'collection'
+        ? [fkT('panel.minRows'), fkT('panel.maxRows')]
+        : isFile
+          ? [fkT('panel.minFiles'), fkT('panel.maxFiles')]
+          : [fkT('panel.minItems'), fkT('panel.maxItems')];
 
     return (
       <section class="fk-props__section">
@@ -1044,6 +1119,12 @@ this.localizedField(
                 ),
                 more: fkT('panel.pattern.more'),
               }),
+              ...(TYPED_TEXTS.has(id)
+                ? [
+                    this.numberCheck('minWords', fkT('panel.minWords'), { start: 2, ...whole }),
+                    this.numberCheck('maxWords', fkT('panel.maxWords'), { start: 100, ...whole }),
+                  ]
+                : []),
               this.validationRow('email', fkT('panel.emailFormat')),
               this.validationRow('url', fkT('panel.urlFormat')),
             ]
@@ -1052,18 +1133,55 @@ this.localizedField(
           ? [
               this.numberCheck('min', fkT('panel.min')),
               this.numberCheck('max', fkT('panel.max')),
+              this.numberCheck('step', fkT('panel.step'), { start: 1, min: 0, step: 'any' }),
+              this.numberCheck('decimals', fkT('panel.decimals'), { start: 2, max: 10, ...whole }),
             ]
           : null}
         {dataType === 'array'
           ? [
-              this.numberCheck('minItems', fkT('panel.minItems')),
-              this.numberCheck('maxItems', fkT('panel.maxItems')),
+              this.numberCheck('minItems', fewest, { start: 1, ...whole }),
+              this.numberCheck('maxItems', most, { start: 10, ...whole }),
             ]
           : null}
-        {this.crossCheck()}
-        {this.customCheck()}
+        {this.inOptionsCheck()}
+        {isFile ? this.fileChecks() : null}
+        {type === 'input' && (dataType === 'string' || dataType === 'number')
+          ? this.validationRow('unique', fkT('panel.unique'))
+          : null}
+        {type === 'input' ? [this.crossCheck(), this.customCheck()] : null}
       </section>
     );
+  }
+
+  /** The answer must be one of the options: only the form's own list can be checked. */
+  private inOptionsCheck() {
+    const configs = this.brick.configs;
+    const isChosen = this.brick.validations?.some(({ validator }) => validator === 'inOptions');
+    const hasList = !!listedOptions(this.brick);
+    if (!isChosen && (!hasList || !configs || !('options' in configs))) return null;
+    return this.validationRow('inOptions', fkT('panel.inOptions'), {
+      editor: () => (hasList ? [] : <span class="fk-props__help">{fkT('panel.inOptions.unknown')}</span>),
+    });
+  }
+
+  private fileChecks(): VNode[] {
+    const label = fkT('panel.fileTypes');
+    return [
+      this.validationRow('fileTypes', label, {
+        start: (this.brick.configs?.accept as string) || '.pdf, image/*',
+        editor: (value, commit) => (
+          <input
+            class="fk-props__input"
+            type="text"
+            placeholder=".pdf, image/*"
+            aria-label={label}
+            value={(value as string) ?? ''}
+            onChange={(event) => commit((event.target as HTMLInputElement).value.trim() || undefined)}
+          />
+        ),
+      }),
+      this.numberCheck('maxFileSize', fkT('panel.maxFileSize'), { start: 5, min: 0, step: 'any' }),
+    ];
   }
 
   private customCheck() {

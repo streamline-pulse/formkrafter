@@ -29,6 +29,7 @@
               "items": {
                 "type": "array",
                 "nullable": true,
+                "missingIsEmpty": true,
                 "minItems": 1,
                 "maxItems": 3,
                 "errorMessage": {
@@ -78,6 +79,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "effective_date": "Ce champ est obligatoire",
                 "origin": "Choisissez l'origine"
               }
@@ -147,6 +149,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "effective_date": "Ce champ est obligatoire",
                 "origin": "Choisissez l'origine"
               }
@@ -154,6 +157,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "effective_date": "Ce champ est obligatoire",
                 "origin": "Choisissez l'origine"
               }
@@ -184,6 +188,7 @@
               "items": {
                 "type": "array",
                 "nullable": true,
+                "missingIsEmpty": true,
                 "minItems": 1,
                 "maxItems": 3,
                 "errorMessage": {
@@ -233,6 +238,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Pick the origin"
               }
@@ -302,6 +308,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Pick the origin"
               }
@@ -309,6 +316,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Pick the origin"
               }
@@ -339,6 +347,7 @@
               "items": {
                 "type": "array",
                 "nullable": true,
+                "missingIsEmpty": true,
                 "minItems": 1,
                 "maxItems": 3,
                 "errorMessage": {
@@ -388,6 +397,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -457,6 +467,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -464,6 +475,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -494,6 +506,7 @@
               "items": {
                 "type": "array",
                 "nullable": true,
+                "missingIsEmpty": true,
                 "minItems": 1,
                 "maxItems": 3,
                 "errorMessage": {
@@ -543,6 +556,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -612,6 +626,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -619,6 +634,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Select at least 1 item(s)",
                 "effective_date": "This field is required",
                 "origin": "Choisissez l'origine"
               }
@@ -2770,6 +2786,7 @@
               "items": {
                 "type": "array",
                 "nullable": true,
+                "missingIsEmpty": true,
                 "minItems": 1,
                 "errorMessage": {
                   "type": "Valeur invalide",
@@ -2805,6 +2822,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "company_type": "Ce champ est obligatoire",
                 "carrier_name": "Ce champ est obligatoire",
                 "by_logic": "Ce champ est obligatoire",
@@ -2815,6 +2833,7 @@
             {
               "valid": false,
               "errors": {
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "btp_age": "Ce champ est obligatoire",
                 "carrier_name": "Ce champ est obligatoire",
                 "by_logic": "Ce champ est obligatoire",
@@ -2826,6 +2845,7 @@
               "valid": false,
               "errors": {
                 "containers": "Valeur invalide",
+                "items": "Sélectionnez au moins 1 élément(s)",
                 "truthy_not_true": "Ce champ est obligatoire",
                 "js_disabled": "Ce champ est obligatoire"
               }
@@ -6262,6 +6282,2016 @@
             {
               "valid": true,
               "errors": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "numbers, words and lists",
+      "lint": [
+        {
+          "code": "options-not-in-form",
+          "path": "0.9",
+          "key": "remote",
+          "message": "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+        },
+        {
+          "code": "options-not-in-form",
+          "path": "0.10",
+          "key": "empty",
+          "message": "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+        }
+      ],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "quarter": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": 0.25,
+                    "message": "Must be a multiple of 0.25"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "dozens": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": 12,
+                    "message": "By the dozen"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minimum": "Must be at least 0"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 2,
+                    "message": "At most 2 decimal(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "whole": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 0,
+                    "message": "At most 0 decimal(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "summary": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "minWords",
+                    "value": 2,
+                    "message": "At least 2 word(s)"
+                  },
+                  {
+                    "validator": "maxWords",
+                    "value": 4,
+                    "message": "At most 4 word(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "city": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "Lomé",
+                      "Tsévié",
+                      "Kara"
+                    ],
+                    "message": "Choose a value from the list"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "country": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "tg",
+                      "gh"
+                    ],
+                    "message": "Choose a value from the list"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "codes": {
+                "type": "array",
+                "nullable": true,
+                "maxItems": 2,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "1",
+                      "2",
+                      "0.5"
+                    ],
+                    "message": "Choose a value from the list"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "maxItems": "Select at most 2 item(s)"
+                }
+              },
+              "answer": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "Yes",
+                      "No"
+                    ],
+                    "message": "Choose a value from the list"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "remote": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "empty": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {},
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": true,
+              "errors": {},
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Must be a multiple of 0.25",
+                "dozens": "By the dozen",
+                "amount": "At most 2 decimal(s)",
+                "whole": "At most 0 decimal(s)",
+                "summary": "At least 2 word(s)",
+                "city": "Choose a value from the list",
+                "country": "Choose a value from the list",
+                "codes": "Choose a value from the list",
+                "answer": "Choose a value from the list"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "dozens": "Must be at least 0",
+                "answer": "Choose a value from the list"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "summary": "At most 4 word(s)",
+                "codes": "Select at most 2 item(s)",
+                "answer": "Invalid value"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Must be a multiple of 0.25",
+                "country": "Invalid value"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "amount": "At most 2 decimal(s)",
+                "codes": "Choose a value from the list"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Invalid value",
+                "amount": "Invalid value",
+                "summary": "Invalid value",
+                "codes": "Invalid value"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "quarter": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": 0.25,
+                    "message": "Doit être un multiple de 0.25"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "dozens": {
+                "type": "number",
+                "nullable": true,
+                "minimum": 0,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": 12,
+                    "message": "À la douzaine"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "minimum": "Minimum 0"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 2,
+                    "message": "Au plus 2 décimale(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "whole": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 0,
+                    "message": "Au plus 0 décimale(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "summary": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "minWords",
+                    "value": 2,
+                    "message": "Au moins 2 mot(s)"
+                  },
+                  {
+                    "validator": "maxWords",
+                    "value": 4,
+                    "message": "Au plus 4 mot(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "city": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "Lomé",
+                      "Tsévié",
+                      "Kara"
+                    ],
+                    "message": "Choisissez une valeur de la liste"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "country": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "tg",
+                      "gh"
+                    ],
+                    "message": "Choisissez une valeur de la liste"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "codes": {
+                "type": "array",
+                "nullable": true,
+                "maxItems": 2,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "1",
+                      "2",
+                      "0.5"
+                    ],
+                    "message": "Choisissez une valeur de la liste"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "maxItems": "Sélectionnez au plus 2 élément(s)"
+                }
+              },
+              "answer": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "Oui",
+                      "Non"
+                    ],
+                    "message": "Choisissez une valeur de la liste"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "remote": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "empty": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {},
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "answer": "Choisissez une valeur de la liste"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Doit être un multiple de 0.25",
+                "dozens": "À la douzaine",
+                "amount": "Au plus 2 décimale(s)",
+                "whole": "Au plus 0 décimale(s)",
+                "summary": "Au moins 2 mot(s)",
+                "city": "Choisissez une valeur de la liste",
+                "country": "Choisissez une valeur de la liste",
+                "codes": "Choisissez une valeur de la liste"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "dozens": "Minimum 0"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "summary": "Au plus 4 mot(s)",
+                "codes": "Sélectionnez au plus 2 élément(s)",
+                "answer": "Valeur invalide"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Doit être un multiple de 0.25",
+                "country": "Valeur invalide"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "amount": "Au plus 2 décimale(s)",
+                "codes": "Choisissez une valeur de la liste"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "quarter": "Valeur invalide",
+                "amount": "Valeur invalide",
+                "summary": "Valeur invalide",
+                "codes": "Valeur invalide"
+              },
+              "warnings": [
+                "\"remote\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                "\"empty\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "files",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "photo": {
+                "type": "object",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": "image/*, .PDF",
+                    "message": "This type of file is not accepted: image/*, .PDF"
+                  },
+                  {
+                    "validator": "maxFileSize",
+                    "value": 1,
+                    "message": "File too large: at most 1 MB"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "papers": {
+                "type": "array",
+                "nullable": true,
+                "minItems": 2,
+                "maxItems": 3,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": ".pdf",
+                    "message": "Only PDF"
+                  },
+                  {
+                    "validator": "maxFileSize",
+                    "value": 0.0001,
+                    "message": "File too large: at most 0.0001 MB"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minItems": "Select at least 2 item(s)",
+                  "maxItems": "Select at most 3 item(s)"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "File too large: at most 1 MB",
+                "papers": "Select at least 2 item(s)"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "papers": "Only PDF"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "This type of file is not accepted: image/*, .PDF"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "File too large: at most 1 MB",
+                "papers": "File too large: at most 0.0001 MB"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "File too large: at most 1 MB",
+                "papers": "File too large: at most 0.0001 MB"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "papers": "Only PDF"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "photo": {
+                "type": "object",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": "image/*, .PDF",
+                    "message": "Ce type de fichier n’est pas accepté : image/*, .PDF"
+                  },
+                  {
+                    "validator": "maxFileSize",
+                    "value": 1,
+                    "message": "Fichier trop lourd : 1 Mo au plus"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "papers": {
+                "type": "array",
+                "nullable": true,
+                "minItems": 2,
+                "maxItems": 3,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": ".pdf",
+                    "message": "Seulement des PDF"
+                  },
+                  {
+                    "validator": "maxFileSize",
+                    "value": 0.0001,
+                    "message": "Fichier trop lourd : 0.0001 Mo au plus"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "minItems": "Sélectionnez au moins 2 élément(s)",
+                  "maxItems": "Sélectionnez au plus 3 élément(s)"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "Fichier trop lourd : 1 Mo au plus",
+                "papers": "Sélectionnez au moins 2 élément(s)"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "papers": "Seulement des PDF"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "Ce type de fichier n’est pas accepté : image/*, .PDF"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "Fichier trop lourd : 1 Mo au plus",
+                "papers": "Fichier trop lourd : 0.0001 Mo au plus"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "photo": "Fichier trop lourd : 1 Mo au plus",
+                "papers": "Fichier trop lourd : 0.0001 Mo au plus"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "papers": "Seulement des PDF"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rows and unique answers",
+      "unique": [
+        [],
+        [],
+        [
+          {
+            "key": "code",
+            "field": "code",
+            "value": "X1",
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[0].ref",
+            "field": "items.ref",
+            "value": "aa",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[1].ref",
+            "field": "items.ref",
+            "value": "bb",
+            "message": "Reference given twice or taken"
+          }
+        ],
+        [
+          {
+            "key": "items[0].ref",
+            "field": "items.ref",
+            "value": "aa",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[0].old",
+            "field": "items.old",
+            "value": "1",
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[1].ref",
+            "field": "items.ref",
+            "value": "aa",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[1].old",
+            "field": "items.old",
+            "value": "1",
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[2].ref",
+            "field": "items.ref",
+            "value": "a",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[3].ref",
+            "field": "items.ref",
+            "value": "a",
+            "message": "Reference given twice or taken"
+          }
+        ],
+        [
+          {
+            "key": "items[0].ref",
+            "field": "items.ref",
+            "value": "zz",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[0].tags[0].tag",
+            "field": "items.tags.tag",
+            "value": 1,
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[0].tags[1].tag",
+            "field": "items.tags.tag",
+            "value": 2,
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[1].ref",
+            "field": "items.ref",
+            "value": "yy",
+            "message": "Reference given twice or taken"
+          },
+          {
+            "key": "items[1].old",
+            "field": "items.old",
+            "value": "1",
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[1].tags[0].tag",
+            "field": "items.tags.tag",
+            "value": 1,
+            "message": "This value is already taken"
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "key": "items[0].tags[0].tag",
+            "field": "items.tags.tag",
+            "value": 1,
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[1].tags[0].tag",
+            "field": "items.tags.tag",
+            "value": 1,
+            "message": "This value is already taken"
+          },
+          {
+            "key": "items[1].tags[1].tag",
+            "field": "items.tags.tag",
+            "value": true,
+            "message": "This value is already taken"
+          }
+        ]
+      ],
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "missingIsEmpty": true,
+                "minItems": 2,
+                "maxItems": 3,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minItems": "Two items at least",
+                  "maxItems": "Select at most 3 item(s)"
+                }
+              },
+              "people": {
+                "type": "array",
+                "nullable": false,
+                "missingIsEmpty": true,
+                "minItems": 1,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minItems": "No people"
+                }
+              }
+            },
+            "required": [
+              "people"
+            ],
+            "errorMessage": {
+              "required": {
+                "people": "This field is required"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "items": "Two items at least",
+                "people": "This field is required"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "Two items at least",
+                "people": "No people"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "Select at most 3 item(s)",
+                "items[2].ref": "Must be at least 2 characters",
+                "items[3].ref": "Must be at least 2 characters",
+                "items[1].ref": "Reference given twice or taken",
+                "items[1].old": "This value is already taken"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[1].tags[0].tag": "This value is already taken"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "This field is required"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[1].tags[1].tag": "Invalid value",
+                "items[1].tags[0].tag": "This value is already taken"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "missingIsEmpty": true,
+                "minItems": 2,
+                "maxItems": 3,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "minItems": "Deux items au moins",
+                  "maxItems": "Sélectionnez au plus 3 élément(s)"
+                }
+              },
+              "people": {
+                "type": "array",
+                "nullable": false,
+                "missingIsEmpty": true,
+                "minItems": 1,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "minItems": "No personnes"
+                }
+              }
+            },
+            "required": [
+              "people"
+            ],
+            "errorMessage": {
+              "required": {
+                "people": "Ce champ est obligatoire"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "items": "Deux items au moins",
+                "people": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "Deux items au moins",
+                "people": "No personnes"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "Sélectionnez au plus 3 élément(s)",
+                "items[2].ref": "Minimum 2 caractères",
+                "items[3].ref": "Minimum 2 caractères",
+                "items[1].ref": "Référence déjà donnée ou prise",
+                "items[1].old": "Cette valeur est déjà prise"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[1].tags[0].tag": "Cette valeur est déjà prise"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items": "Ce champ est obligatoire"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "items[1].tags[1].tag": "Valeur invalide",
+                "items[1].tags[0].tag": "Cette valeur est déjà prise"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "names in the messages",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string",
+                "nullable": false,
+                "minLength": 3,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minLength": "The name: too short"
+                }
+              },
+              "b": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^b",
+                "checks": [
+                  {
+                    "validator": "pattern",
+                    "value": "z$",
+                    "message": "Second!"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "pattern": "Second?"
+                }
+              },
+              "c": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "==": [
+                        {
+                          "var": "_value"
+                        },
+                        {
+                          "var": "a"
+                        }
+                      ]
+                    },
+                    "message": "c must repeat"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "d": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 2,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "maxLength": "d {value}"
+                }
+              }
+            },
+            "required": [
+              "a"
+            ],
+            "errorMessage": {
+              "required": {
+                "a": "The name is needed: The name"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "a": "The name is needed: The name"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "a": "The name: too short",
+                "b": "Second?",
+                "d": "d {value}"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "b": "Second!",
+                "c": "c must repeat"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string",
+                "nullable": false,
+                "minLength": 3,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "minLength": "Le nom : trop court"
+                }
+              },
+              "b": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^b",
+                "checks": [
+                  {
+                    "validator": "pattern",
+                    "value": "z$",
+                    "message": "Second!"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "pattern": "Second?"
+                }
+              },
+              "c": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "==": [
+                        {
+                          "var": "_value"
+                        },
+                        {
+                          "var": "a"
+                        }
+                      ]
+                    },
+                    "message": "c must repeat"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "d": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 2,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "maxLength": "d {value}"
+                }
+              }
+            },
+            "required": [
+              "a"
+            ],
+            "errorMessage": {
+              "required": {
+                "a": "Le nom is needed: Le nom"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "a": "Le nom is needed: Le nom"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "a": "Le nom : trop court",
+                "b": "Second?",
+                "d": "d {value}"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "b": "Second!",
+                "c": "c must repeat"
+              }
+            }
+          ]
+        },
+        {
+          "locale": null,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "string",
+                "nullable": false,
+                "minLength": 3,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "minLength": "The name: too short"
+                }
+              },
+              "b": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^b",
+                "checks": [
+                  {
+                    "validator": "pattern",
+                    "value": "z$",
+                    "message": "Second!"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "pattern": "Second?"
+                }
+              },
+              "c": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "==": [
+                        {
+                          "var": "_value"
+                        },
+                        {
+                          "var": "a"
+                        }
+                      ]
+                    },
+                    "message": "c must repeat"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "d": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 2,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "maxLength": "d {value}"
+                }
+              }
+            },
+            "required": [
+              "a"
+            ],
+            "errorMessage": {
+              "required": {
+                "a": "The name is needed: The name"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "a": "The name is needed: The name"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "a": "The name: too short",
+                "b": "Second?",
+                "d": "d {value}"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "b": "Second!",
+                "c": "c must repeat"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "texts tidied",
+      "prepared": [
+        {
+          "name": "Afi",
+          "plate": "TG 1234 AB",
+          "mail": "afi@example.org",
+          "free": " kept ",
+          "odd": " kept ",
+          "greeting": "Hi Afi"
+        },
+        {
+          "plate": "STRASSE",
+          "mail": "ας",
+          "items": [
+            {
+              "ref": "A1"
+            },
+            {},
+            {
+              "ref": 4
+            },
+            2
+          ]
+        },
+        {
+          "name": 7,
+          "plate": null,
+          "mail": "",
+          "items": [
+            {}
+          ],
+          "greeting": "Hi 7"
+        },
+        {
+          "name": "x",
+          "plate": "ÉÀŒ ʼN",
+          "mail": "i̇stanbul",
+          "greeting": "Hi x"
+        }
+      ],
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "plate": {
+                "type": "string",
+                "nullable": true,
+                "pattern": "^[A-Z0-9 ]+$",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "pattern": "Invalid format"
+                }
+              },
+              "mail": {
+                "type": "string",
+                "nullable": true,
+                "format": "email",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid email address"
+                }
+              },
+              "free": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "odd": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "greeting": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "calculated",
+                    "value": {
+                      "logic": {
+                        "cat": [
+                          "Hi ",
+                          {
+                            "var": "name"
+                          }
+                        ]
+                      },
+                      "dataType": "string"
+                    },
+                    "message": "This value is not the calculated one"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "items": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "errorMessage": {
+              "required": {
+                "name": "This field is required"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "plate": "Invalid format",
+                "mail": "Invalid email address"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "plate": "Invalid format",
+                "mail": "Invalid email address",
+                "items[2].ref": "Invalid value"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "name": "Invalid value"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "plate": "Invalid format",
+                "mail": "Invalid email address"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-0",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": 0,
+                    "message": "Must be a multiple of 0"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (step) must be a number above 0"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (step) must be a number above 0"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-1",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "step",
+                    "value": "2",
+                    "message": "Must be a multiple of 2"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (step) must be a number above 0"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (step) must be a number above 0"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-2",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 1.5,
+                    "message": "At most 1.5 decimal(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (decimals) must be a whole number from 0 to 10"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (decimals) must be a whole number from 0 to 10"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-3",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 11,
+                    "message": "At most 11 decimal(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (decimals) must be a whole number from 0 to 10"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (decimals) must be a whole number from 0 to 10"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-4",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "minWords",
+                    "value": -1,
+                    "message": "At least -1 word(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (minWords) must be a whole number, 0 or more"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (minWords) must be a whole number, 0 or more"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-5",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "maxWords",
+                    "value": "x",
+                    "message": "At most x word(s)"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (maxWords) must be a whole number, 0 or more"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (maxWords) must be a whole number, 0 or more"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-6",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "maxFileSize",
+                    "value": 0,
+                    "message": "File too large: at most 0 MB"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (maxFileSize) must be a number of megabytes above 0"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (maxFileSize) must be a number of megabytes above 0"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-7",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": " , ",
+                    "message": "This type of file is not accepted:  , "
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (fileTypes) must list file types, such as .pdf, image/*"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (fileTypes) must list file types, such as .pdf, image/*"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bad-value-check-8",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "fileTypes",
+                    "value": 3,
+                    "message": "This type of file is not accepted: 3"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (fileTypes) must list file types, such as .pdf, image/*"
+              ]
+            },
+            {
+              "valid": false,
+              "errors": {
+                "$schema": "This form cannot be validated: its validation rules are invalid"
+              },
+              "warnings": [
+                "the validation schema failed to compile, so the data was refused: schema is invalid: data/properties/x/checks/0 (fileTypes) must list file types, such as .pdf, image/*"
+              ]
             }
           ]
         }

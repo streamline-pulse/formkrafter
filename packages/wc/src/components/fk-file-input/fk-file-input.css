@@ -124,3 +124,8 @@
     animation-duration: 2.4s;
   }
 }
+
+/* One line per file refused. */
+.fk-file__error {
+  white-space: pre-line;
+}

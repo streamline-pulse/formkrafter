@@ -3,7 +3,7 @@
 use serde_json::{Map, Value};
 
 use crate::calculate::{calculate, calculation_of, is_manual, same_value, without_empty};
-use crate::js::Js;
+use crate::js::{js_trim, Js};
 use crate::moments::Moment;
 use crate::rules::{get_affected_properties, JavaScriptMode, RuleError};
 use crate::spec::{as_spec, configs_of, row_scope};
@@ -91,6 +91,14 @@ impl Settling<'_> {
                 self.write(key, Js::Undefined);
                 return Ok(());
             }
+            if let (Js::Str(text), "input") = (self.held(key), kind) {
+                let tidied = tidy_text(configs, text);
+                if tidied.is_empty() && !text.is_empty() {
+                    self.write(key, Js::Undefined);
+                } else if tidied != *text {
+                    self.write(key, Js::Str(tidied));
+                }
+            }
             if let Some(calculation) = calculation_of(configs) {
                 if kind == "input" && !is_manual(calculation) {
                     let data_type = brick.get("dataType").unwrap_or(&Value::Null);
@@ -168,19 +176,44 @@ fn sets_value(rule: &Value) -> bool {
         .is_some_and(|effects| effects.iter().any(|e| e["property"]["target"] == "value"))
 }
 
+fn is_trimmed(configs: &Map<String, Value>) -> bool {
+    configs.get("trim") == Some(&Value::Bool(true))
+}
+
+fn text_case(configs: &Map<String, Value>) -> Option<&str> {
+    let case = configs.get("textCase").and_then(Value::as_str);
+    case.filter(|case| matches!(*case, "upper" | "lower"))
+}
+
+/// The text as `configs.trim` and `configs.textCase` (`upper`, `lower`) want it.
+fn tidy_text(configs: &Map<String, Value>, text: &str) -> String {
+    let text = if is_trimmed(configs) {
+        js_trim(text)
+    } else {
+        text
+    };
+    match text_case(configs) {
+        Some("upper") => text.to_uppercase(),
+        Some(_) => text.to_lowercase(),
+        None => text.to_string(),
+    }
+}
+
 fn moving_parts(brick: &Map<String, Value>) -> usize {
     let configs = configs_of(brick);
     let rules = brick.get("rules").and_then(Value::as_array);
     usize::from(configs.get("clearWhenHidden") == Some(&Value::Bool(true)))
         + usize::from(calculation_of(configs).is_some())
+        + usize::from(is_trimmed(configs) || text_case(configs).is_some())
         + rules.map_or(0, |rules| {
             rules.iter().filter(|rule| sets_value(rule)).count()
         })
         + children_of(brick).map(moving_parts).sum::<usize>()
 }
 
-/// The answers with the hidden fields emptied (`configs.clearWhenHidden`) and the calculated ones
-/// computed (`configs.calculate`), rows of collections included.
+/// The answers with the hidden fields emptied (`configs.clearWhenHidden`), the texts tidied
+/// (`configs.trim`, `configs.textCase`) and the calculated fields computed (`configs.calculate`),
+/// rows of collections included.
 ///
 /// Run it on what a form sends, before `validate_form_data_with` and with the same options: a
 /// calculated value that was tampered with is replaced instead of refused. A field whose

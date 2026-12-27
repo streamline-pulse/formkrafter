@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FormulaError} from "../lib/utils/formula";
+import type { FormulaError } from "../lib/utils/formula";
 import { parseFormula, printFormula } from "../lib/utils/formula";
 import { applyLogic, logicProblem, logicScope, roundTo } from "../lib/utils/logic";
 import { calculate } from "../lib/utils/calculate";

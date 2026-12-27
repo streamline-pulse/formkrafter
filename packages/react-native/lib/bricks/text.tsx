@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { TextInput } from 'react-native'
 import type { KeyboardTypeOptions } from 'react-native'
+import { editNumberText, formatNumberText, parseNumberText } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
@@ -12,12 +14,19 @@ function TextControl(props: NativeBrickProps & {
   numeric?: boolean
 }) {
   const theme = useFkTheme()
+  // A number is kept as it is typed until the field is left: "1," is not read back as "1".
+  const [draft, setDraft] = useState<string>()
+  const atRest = () => {
+    if (props.data === undefined || props.data === null) return ''
+    if (!props.numeric || typeof props.data !== 'number') return String(props.data)
+    return (props.configs.thousands === true ? formatNumberText : editNumberText)(props.data, props.locale)
+  }
 
   return (
     <Field label={props.configs.label} error={props.error}
       required={props.validations?.some((v) => v.validator === 'required')}>
       <TextInput
-        value={props.data === undefined || props.data === null ? '' : String(props.data)}
+        value={draft ?? atRest()}
         editable={!props.disabled}
         placeholder={props.configs.placeholder ? String(props.configs.placeholder) : undefined}
         placeholderTextColor={theme.colorMuted}
@@ -25,11 +34,18 @@ function TextControl(props: NativeBrickProps & {
         secureTextEntry={props.secure}
         multiline={props.multiline}
         accessibilityLabel={props.configs.label ? String(props.configs.label) : undefined}
+        onFocus={() => {
+          if (props.numeric && typeof props.data === 'number') setDraft(editNumberText(props.data, props.locale))
+        }}
         onChangeText={(text) => {
           if (!props.numeric) return props.onDataChange(text)
-          if (text === '') return props.onDataChange(undefined)
-          const parsed = Number(text)
-          props.onDataChange(Number.isNaN(parsed) ? text : parsed)
+          setDraft(text)
+          if (text.trim() === '') return props.onDataChange(undefined)
+          props.onDataChange(parseNumberText(text, props.locale) ?? text)
+        }}
+        onBlur={() => {
+          setDraft(undefined)
+          props.onLeave?.()
         }}
         style={{
           borderWidth: 1,
@@ -60,6 +76,7 @@ const variant = (
   createNativeBrick({
     type: 'input',
     id,
+    leaves: true,
     render: (props) => <TextControl {...props} {...extra} />,
   })
 

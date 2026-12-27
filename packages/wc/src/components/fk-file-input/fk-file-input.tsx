@@ -1,7 +1,7 @@
 import { Component, Event, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { services } from '@streamline-pulse/formkrafter-core';
-import type { UploadedFile } from '@streamline-pulse/formkrafter-core';
+import { services, valueRefusal } from '@streamline-pulse/formkrafter-core';
+import type { UploadedFile, Validation } from '@streamline-pulse/formkrafter-core';
 import { fkT, fkTOr } from '../../i18n/i18n';
 
 @Component({
@@ -14,7 +14,9 @@ export class FkFileInput {
   /** Reads the value the form holds now, ahead of `value` until the next render. */
   @Prop() currentValue?: () => unknown;
   @Prop() disabled = false;
-  @Prop() accept?: string;
+  @Prop() validations?: Validation[];
+  @Prop() configs?: Record<string, unknown>;
+  @Prop() locale?: string;
   @Prop() uploadUrl?: string;
   @Prop() multiple = false;
 
@@ -67,14 +69,30 @@ export class FkFileInput {
     const selected = Array.from(input.files ?? []);
     if (!selected.length) return;
 
-    const chosen = this.multiple ? selected : selected.slice(0, 1);
+    // A file that would be refused is not sent.
+    const refusals = selected.map((file) =>
+      valueRefusal(
+        { validations: this.validations, configs: this.configs },
+        ['fileTypes', 'maxFileSize'],
+        { name: file.name, type: file.type, size: file.size },
+        this.locale
+      )
+    );
+    const allowed = selected.filter((_, index) => refusals[index] === undefined);
+    const chosen = this.multiple ? allowed : allowed.slice(0, 1);
+    this.uploadError =
+      selected.flatMap((file, index) => (refusals[index] === undefined ? [] : [`${file.name} — ${refusals[index]}`])).join('\n') ||
+      undefined;
+    if (!chosen.length) {
+      input.value = '';
+      return;
+    }
     const stamp = Date.now();
     this.pending = chosen.map((file, index) => ({
       key: `${stamp}:${index}`,
       name: file.name,
       size: file.size,
     }));
-    this.uploadError = undefined;
 
     const kept = this.multiple ? [...this.files] : [];
     try {
@@ -157,6 +175,11 @@ export class FkFileInput {
     );
   }
 
+  private accepted(): string | undefined {
+    const types = this.validations?.find(({ validator }) => validator === 'fileTypes')?.value;
+    return (this.configs?.accept as string) || (typeof types === 'string' ? types : undefined);
+  }
+
   render() {
     const files = this.files;
     const showChoose = this.multiple || (files.length === 0 && !this.uploading);
@@ -185,7 +208,7 @@ export class FkFileInput {
         <input
           class="fk-file__native"
           type="file"
-          accept={this.accept}
+          accept={this.accepted()}
           multiple={this.multiple}
           disabled={this.disabled}
           ref={(element) => (this.inputEl = element)}
@@ -193,7 +216,9 @@ export class FkFileInput {
         />
 
         {this.uploadError ? (
-          <span class="fk-field__error">{this.uploadError}</span>
+          <span class="fk-field__error fk-file__error" role="alert">
+            {this.uploadError}
+          </span>
         ) : null}
       </div>
     );

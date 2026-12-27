@@ -7,8 +7,9 @@ use crate::calculate::{
     apply_logic, calculate, calculation_of, is_manual, logic_problem, logic_scope, same_value,
 };
 use crate::js::Js;
-use crate::messages::default_validation_message;
+use crate::messages::{default_validation_message, labelled};
 use crate::moments::{self, Moment, MomentKind};
+use crate::value_checks::{self, is_value_check, listed_options};
 
 pub(crate) struct CheckContext<'a> {
     pub scope: &'a Js,
@@ -28,10 +29,14 @@ fn text<'a>(check: &'a Map<String, Value>, name: &str) -> &'a str {
 pub(crate) fn schema_check(
     validation: &Map<String, Value>,
     message: Option<String>,
+    configs: &Map<String, Value>,
     locale: Option<&str>,
 ) -> Option<Value> {
     let validator = text(validation, "validator");
-    let value = validation.get("value")?;
+    let value = match validator {
+        "inOptions" => Value::from(listed_options(configs, locale)?),
+        _ => validation.get("value")?.clone(),
+    };
     if value.is_null() || value == "" {
         return None;
     }
@@ -39,22 +44,31 @@ pub(crate) fn schema_check(
         "pattern" => value.is_string(),
         _ => {
             is_date_limit(validator)
+                || is_value_check(validator)
                 || matches!(validator, "closedWeekdays" | "closedDates" | "check")
         }
     };
     if !known {
         return None;
     }
-    let placeholder = Value::String("{value}".to_string());
-    let message = message
-        .unwrap_or_else(|| default_validation_message(validator, locale, Some(&placeholder)));
+    let message = message.unwrap_or_else(|| {
+        let placeholder = Value::String("{value}".to_string());
+        let shown = match is_date_limit(validator) {
+            true => &placeholder,
+            false => &value,
+        };
+        default_validation_message(validator, locale, Some(shown))
+    });
     let mut check = Map::new();
     check.insert(
         "validator".to_string(),
         Value::String(validator.to_string()),
     );
-    check.insert("value".to_string(), value.clone());
-    check.insert("message".to_string(), Value::String(message));
+    check.insert("value".to_string(), value);
+    check.insert(
+        "message".to_string(),
+        Value::String(labelled(message, configs, locale)),
+    );
     if is_date_limit(validator) {
         check.insert(
             "dateFormat".to_string(),
@@ -82,7 +96,12 @@ pub(crate) fn calculated_check(
     check.insert("value".to_string(), Value::Object(value));
     check.insert(
         "message".to_string(),
-        default_validation_message("calculated", locale, None).into(),
+        labelled(
+            default_validation_message("calculated", locale, None),
+            configs,
+            locale,
+        )
+        .into(),
     );
     Some(Value::Object(check))
 }
@@ -93,6 +112,9 @@ pub(crate) fn check_problem(check: &Map<String, Value>) -> Option<String> {
     let value = check.get("value").unwrap_or(&Value::Null);
     if is_date_limit(validator) {
         return moments::limit_problem(value);
+    }
+    if is_value_check(validator) {
+        return value_checks::problem(validator, value).map(str::to_string);
     }
     match validator {
         "pattern" => return None,
@@ -173,6 +195,9 @@ pub(crate) fn check_failure(
             let expected = calculate(calculation, &rule["dataType"], context.scope, context.now);
             same_value(&expected, value)
         }),
+        validator if is_value_check(validator) => {
+            Some(value_checks::passes(validator, rule, value))
+        }
         _ => None,
     };
     if let Some(passes) = passes {

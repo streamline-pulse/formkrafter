@@ -37,9 +37,10 @@ from formkrafter.spec import (
     default_form_data,
     iterate_bricks,
     iterate_schema_bricks,
-    resolve_localized_text,
     row_scope,
 )
+from formkrafter.texts import resolve_localized_text
+from formkrafter.unique import UniqueCheck, collect_unique_checks
 from formkrafter.validate import (
     ErrorDetail,
     SchemaInvalid,
@@ -68,6 +69,7 @@ __all__ = [
     "SchemaInvalid",
     "SpecIssue",
     "SpecNotSupported",
+    "UniqueCheck",
     "ValidationResult",
     "as_spec",
     "assert_schema_compiles",
@@ -77,6 +79,7 @@ __all__ = [
     "check_iban",
     "check_identity",
     "check_plate",
+    "collect_unique_checks",
     "configs_of",
     "default_form_data",
     "default_validation_message",

@@ -148,6 +148,7 @@ export class FkBrickRender {
       currentData: this.currentData,
       dataMap: this.dataMap,
       rootSpec: this.rootSpec ?? this.brickSpec,
+      errors: this.errors,
       error: spec.configs?.key ? this.errors[spec.configs.key] : undefined,
       disabled: editing ? false : this.disabled || affected.disabled === true,
       readOnly: editing ? false : this.readOnly || lockedByKeys || isCalculated(spec),

@@ -24,6 +24,7 @@ import {
 } from "./document-reader-service.js";
 import type { FilePickerService } from "./file-picker-service.js";
 import type { TranslationService } from "./translation-service.js";
+import type { UniquenessService } from "./uniqueness-service.js";
 
 export interface Services {
   jsRunnerService: JsRunnerService;
@@ -36,6 +37,8 @@ export interface Services {
   filePickerService?: FilePickerService;
   /** Optional: proposes the translation of a spec's texts; the builder offers it when set. */
   translationService?: TranslationService;
+  /** Optional: says whether another submission holds the answer to a `unique` field. */
+  uniquenessService?: UniquenessService;
 }
 
 const GLOBAL_KEY = Symbol.for("formkrafter.core.services");

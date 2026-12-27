@@ -23,7 +23,14 @@ ajv-formats:
 | `pattern` | string | regex source (no backreferences or lookbehind) |
 | `email` / `url` | string | — |
 | `min` / `max` | number | number |
-| `minItems` / `maxItems` | array | number |
+| `minItems` / `maxItems` | array: choices, files, rows of a grid | number |
+| `step` | number | the value is a multiple of it |
+| `decimals` | number | how many decimals at most, `0` to `10` |
+| `minWords` / `maxWords` | string | number |
+| `inOptions` | choices | — (reads the list of the field) |
+| `fileTypes` | files | `".pdf, image/*"` |
+| `maxFileSize` | files | megabytes, for each file |
+| `unique` | any | — (asks the host, see [unique answers](#unique-answers)) |
 | `earliest` / `latest` | dates and times | a fixed limit, or one counted from today or another answer — see [dates](#dates-and-times) |
 | `closedWeekdays` | dates | days from `1` (Monday) to `7` (Sunday) |
 | `closedDates` | dates | dates, days of every year, periods |
@@ -47,6 +54,48 @@ its own message: the first one that fails says so.
 
 `message` is optional and may be localized — see
 [messages and locales](#messages-and-locales) below.
+
+## Choices, files and rows
+
+`inOptions` refuses a value that is not in the list, whatever a client sends. It
+reads the `options` written in the form; a list that comes from elsewhere
+(`optionsSource`) is not in it, so the check is skipped and reported by
+[`warnings` and `lintSpec`](#when-a-rule-is-not-enforced).
+
+`fileTypes`, `maxFileSize` and `maxItems` refuse a file before it is uploaded, and
+say which one. The server checks what the answer says of each file (`name`, `type`,
+`size`) and measures the content only when it is inlined as a data URL: check the
+stored file itself where you receive it.
+
+`minItems` on a data grid counts a table that was never opened as having no row.
+
+## Unique answers
+
+`unique` refuses an answer another submission already holds, or one given twice in
+the same table. Only the host knows the other submissions, so it answers:
+
+```ts
+import { services } from '@streamline-pulse/formkrafter-core'
+
+services.uniquenessService = {
+  // field: 'code', or 'items.code' in a data grid; key: 'items[0].code'
+  isTaken: ({ field, value, context }) => api.isTaken(field, value, context?.recordId),
+}
+```
+
+The browser asks when the field is left, and again before it submits. The server
+must ask too: `validateFormData` cannot, so look up what `collectUniqueChecks`
+gives, leaving out the submission being edited.
+
+```ts
+const { errors } = validateFormData(spec, answers, 'en', context)
+for (const { key, field, value, message } of collectUniqueChecks(spec, answers, 'en', context)) {
+  if (await db.isTaken(field, value, { except: recordId })) errors[key] ??= message
+}
+```
+
+Two people can submit the same answer at the same instant: a unique index in the
+database is what settles it.
 
 ## Dates and times
 
@@ -135,6 +184,20 @@ JSON Logic, `round`, `daysBetween`, `monthsBetween` and `yearsBetween` are known
 unknown operation makes the schema fail to compile. In the builder, the check is
 chosen in two lists or written as a [formula](../rules/#calculated-values).
 
+## When errors show
+
+A field shows its error as it is typed in. `configs.validateOn` changes that, on a
+field or on the root of the form for all of them:
+
+| `validateOn` | The error shows |
+|---|---|
+| `change` (default) | as the person types |
+| `blur` | when the field is left, then as it is corrected |
+| `submit` | once the form is submitted |
+
+It moves the display alone: the form is checked in full when it is submitted, and
+each step of a `stepper` before the next one opens (`"validateSteps": false` lets go).
+
 ## Custom validators
 
 When the built-ins are not enough, `custom` runs a snippet in the
@@ -180,6 +243,9 @@ registerValidationMessages('de', {
 })
 ```
 
+In a message, `{label}` is the name of the field: `configs.errorLabel`, or else its
+label (`"{label}: one at least"`).
+
 The `{value}` placeholder is interpolated with the validator's parameter. For
 `earliest` and `latest` it is the date the limit falls on, written as the
 `dateFormat` message says: `YYYY-MM-DD` in English, `DD/MM/YYYY` in French. A date
@@ -211,8 +277,8 @@ submitted payload, and an optional locale:
   </TabItem>
 </Tabs>
 
-A form with [calculated values](../rules/#calculated-values) or fields emptied when
-they are hidden is prepared first, with the same context and clock. The calculation
+A form with [calculated values](../rules/#calculated-values), fields emptied when
+they are hidden or [tidied texts](../bricks/#numbers-and-texts) is prepared first, with the same context and clock. The calculation
 is made again, so a total that was tampered with is replaced:
 
 ```ts
@@ -254,7 +320,7 @@ if (warnings) {
 `warnings` is absent on a healthy spec, so its mere presence is the signal. An
 input carrying `validations` but no `dataType` leaves nothing to build a schema
 from: that warning does not change `valid`, the verdict is just weaker than it
-looks.
+looks. Nor does the one of an `inOptions` whose list is not in the form.
 
 A schema that does not compile is different: an invalid `pattern` regex, a
 `minLength` that is not a number, an unknown `idFormat`, in the spec or in the
@@ -289,6 +355,7 @@ for (const issue of lintSpec(spec)) {
 | `input-without-key` | The value has nowhere to go in the form data |
 | `duplicate-key` | Two bricks write to the same key; one value overwrites the other |
 | `collection-without-children` | A collection with no bricks to repeat |
+| `options-not-in-form` | The value must be in the list, but the form does not contain the list |
 | `content-in-row` | A content brick sits in a row, where it takes a column like a field |
 
 Each issue carries `code`, `path`, `key` and a human-readable `message`. An

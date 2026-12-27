@@ -37,6 +37,8 @@ from formkrafter.spec import (
     iterate_schema_bricks,
     row_scope,
 )
+from formkrafter.texts import labelled
+from formkrafter.unique import collect_unique_checks, repeated_answers
 
 COMPILE_FAILURE_PREFIX = "the validation schema failed to compile, so the data was refused: "
 
@@ -328,10 +330,18 @@ def _validate_level(
         return {}
 
     details: dict[str, ErrorDetail] = {}
+    effects = rule_effects(spec, context.scope, javascript="skip")
     for key, prop in schema["properties"].items():
-        if key not in data:
+        value = data.get(key, UNDEFINED)
+        if (
+            value is UNDEFINED
+            and prop.get("missingIsEmpty")
+            and not effects.required.get(key, key in schema["required"])
+        ):
+            value = []
+        if value is UNDEFINED:
             continue
-        failing = set(_failing_keywords(prop, data[key], patterns))
+        failing = set(_failing_keywords(prop, value, patterns))
         # ajv-errors reports in the order of `errorMessage`; an empty message is dropped like the core does
         for keyword, message in prop["errorMessage"].items():
             if keyword in failing and message:
@@ -339,15 +349,14 @@ def _validate_level(
                 break
         for check in [] if failing else prop.get("checks", []):
             if check["validator"] == "pattern":
-                failed = isinstance(data[key], str) and not patterns[check["value"]].search(data[key])
+                failed = isinstance(value, str) and not patterns[check["value"]].search(value)
                 message = check["message"] if failed else None
             else:
-                message = check_failure(check, data[key], context)
+                message = check_failure(check, value, context)
             if message:
-                value = None if check["validator"] == "calculated" else check["value"]
-                details[key] = ErrorDetail(check["validator"], message, value)
+                rule = None if check["validator"] == "calculated" else check["value"]
+                details[key] = ErrorDetail(check["validator"], message, rule)
                 break
-    effects = rule_effects(spec, context.scope, javascript="skip")
     required_messages = schema.get("errorMessage", {}).get("required", {})
     always = [key for key in schema["required"] if effects.required.get(key) is not False]
     by_rule = [
@@ -355,8 +364,12 @@ def _validate_level(
         for key, required in effects.required.items()
         if required and key not in schema["required"] and key in schema["properties"]
     ]
+    labels = (
+        {configs_of(brick).get("key"): configs_of(brick) for brick in iterate_schema_bricks(spec)} if by_rule else {}
+    )
+    default = default_validation_message("required", locale)
     for key in [*always, *by_rule]:
-        message = required_messages.get(key) if key in always else default_validation_message("required", locale)
+        message = required_messages.get(key) if key in always else labelled(default, labels[key], locale)
         if key not in details and message and _is_missing(schema["properties"][key], data, key):
             details[key] = ErrorDetail("required", message)
     # a field the rules hide is not checked (its rows still are, as in the core)
@@ -390,7 +403,13 @@ def validate_form_data(
     assert_supported(spec)
     assert_schema_compiles(spec, locale)
     present = _strip_empty(data)
-    return _validate(spec, present, locale, {**present, **(rule_scope or {})}, local_now(now, time_zone))
+    result = _validate(spec, present, locale, {**present, **(rule_scope or {})}, local_now(now, time_zone))
+    repeated = repeated_answers(collect_unique_checks(spec, present, locale, rule_scope))
+    missing = {key: message for key, message in repeated.items() if message and key not in result.errors}
+    if not missing:
+        return result
+    details = {**result.details, **{key: ErrorDetail("unique", message) for key, message in missing.items()}}
+    return ValidationResult(False, {**result.errors, **missing}, details, result.warnings)
 
 
 def _validate(

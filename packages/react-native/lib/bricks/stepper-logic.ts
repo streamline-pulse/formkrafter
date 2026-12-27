@@ -1,7 +1,4 @@
-import {
-  iterateSchemaBricks,
-  validateBrickSpecDataDetailed,
-} from '@streamline-pulse/formkrafter-core'
+import { iterateSchemaBricks, partIsValid } from '@streamline-pulse/formkrafter-core'
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
 
 export function stepKeys(step: BrickSpec): string[] {
@@ -24,14 +21,7 @@ const wrap = (step: BrickSpec, index: number): BrickSpec =>
 export function stepValid(
   step: BrickSpec,
   index: number,
-  dataMap: Record<string, unknown> | undefined,
-  locale?: string,
+  form: { dataMap?: Record<string, unknown>; errors?: Record<string, string>; locale?: string },
 ): boolean {
-  const present = Object.fromEntries(
-    Object.entries(dataMap ?? {}).filter(
-      ([, value]) => value !== '' && value !== null && value !== undefined,
-    ),
-  )
-
-  return validateBrickSpecDataDetailed(wrap(step, index), present, locale).valid
+  return partIsValid(wrap(step, index), stepKeys(step), form)
 }

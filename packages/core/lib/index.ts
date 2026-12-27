@@ -14,6 +14,7 @@ export {
     defaultFormData,
     rowScope,
     effectiveValidations,
+    labelled,
     startingValue,
     MOMENT_BRICKS,
 } from "./utils/brick-spec.js";
@@ -50,11 +51,13 @@ export {
     dayName,
     dayOf
 } from "./utils/calendar.js";
-export { CheckContext, DayRules, dayRules } from "./validators/checks.js";
+export { CheckContext, DayRules, dayRules, valueRefusal } from "./validators/checks.js";
 
 // Values that follow the other answers: calculated fields, hidden fields emptied
 export { Calculation, calculate, calculationOf, isCalculated, sameValue } from "./utils/calculate.js";
-export { PrepareOptions, prepareFormData } from "./utils/prepare.js";
+export { PrepareOptions, prepareFormData, tidyText } from "./utils/prepare.js";
+export { UniqueCheck, UniquenessKeeper, collectUniqueChecks, repeatedAnswers } from "./utils/unique.js";
+export { editNumberText, formatNumberText, parseNumberText } from "./utils/number-text.js";
 export { applyLogic, logicProblem, logicScope, roundTo } from "./utils/logic.js";
 export { FormulaError, parseFormula, printFormula } from "./utils/formula.js";
 
@@ -62,7 +65,9 @@ export { FormulaError, parseFormula, printFormula } from "./utils/formula.js";
 export { getBrickData, wrapBrickData } from "./utils/brick-data.js";
 
 // Select option parsing, shared by every renderer
+export { CheckedWhen, checkedWhen, partIsValid } from "./utils/checked-when.js";
 export { SelectOption, normalizeOptions } from "./utils/options.js";
+export { listedOptions } from "./validators/value-checks.js";
 // Lists that follow other answers, shared by every renderer
 export {
     ChoiceKeeper,
@@ -222,6 +227,7 @@ export type {
 } from "./services/spec-source-service.js";
 export { FetchOptionSourceService } from "./services/option-source-service.js";
 export { FilePickOptions, FilePickerService } from "./services/file-picker-service.js";
+export { UniquenessQuestion, UniquenessService } from "./services/uniqueness-service.js";
 export {
   DocumentReading,
   DocumentReadOptions,

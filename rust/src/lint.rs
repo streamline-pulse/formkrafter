@@ -4,6 +4,7 @@
 use serde_json::{Map, Value};
 
 use crate::spec::{configs_of, iterate_bricks, truthy};
+use crate::value_checks::listed_options;
 
 #[derive(Clone, Debug)]
 pub struct SpecIssue {
@@ -79,6 +80,22 @@ pub fn lint_spec(spec: &Value) -> Vec<SpecIssue> {
             }
         }
 
+        let in_options = brick
+            .get("validations")
+            .and_then(Value::as_array)
+            .is_some_and(|all| all.iter().any(|v| v["validator"] == "inOptions"));
+        if has_key && in_options && listed_options(configs_of(brick), None).is_none() {
+            issues.push(SpecIssue {
+                code: "options-not-in-form",
+                path: path.clone(),
+                message: format!(
+                    "\"{}\" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server",
+                    key_string.clone().unwrap_or_default()
+                ),
+                key: key_string.clone(),
+            });
+        }
+
         if has_key && carries_data {
             if let Some(key) = &key_string {
                 if let Some((_, previous)) = seen.iter().find(|(k, _)| k == key) {
@@ -152,7 +169,12 @@ fn has_content(value: &Value) -> bool {
 pub fn validation_warnings(spec: &Value) -> Vec<String> {
     lint_spec(spec)
         .into_iter()
-        .filter(|issue| issue.code == "validations-without-data-type")
+        .filter(|issue| {
+            matches!(
+                issue.code,
+                "validations-without-data-type" | "options-not-in-form"
+            )
+        })
         .map(|issue| issue.message)
         .collect()
 }

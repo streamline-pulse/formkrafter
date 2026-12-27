@@ -148,6 +148,14 @@ export function effectiveValidations(brick: BrickSpec, required: unknown): Valid
         : brick.validations?.filter(({ validator }) => validator !== "required");
 }
 
+/** `{label}` in a message is the name of the field: `configs.errorLabel`, or its label. */
+export function labelled(message: string, brick: Pick<BrickSpec, "configs">, locale?: string): string {
+    if (!message.includes("{label}")) return message;
+    const { errorLabel, label, key } = brick.configs ?? {};
+    const name = [errorLabel, label].map((text) => resolveLocalizedText(text, locale)).find((text) => typeof text === "string" && text);
+    return message.split("{label}").join(String(name ?? key ?? ""));
+}
+
 export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
     if (!brickSpecs) return;
 
@@ -176,6 +184,9 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             type: dataType,
             nullable: !isRequired,
         };
+        // A table that was never opened has no row.
+        if (brick.type === "collection" && brick.validations?.some(({ validator, value }) => validator === "minItems" && value != null))
+            property.missingIsEmpty = true;
         const messages: Record<string, string> = {
             type: defaultValidationMessage("type", locale),
         };
@@ -252,17 +263,21 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
         }
 
         const checks = schemaChecks(brick, dataType, locale);
-        if (checks.length) property.checks = checks;
+        if (checks.length) property.checks = checks.map((check) => ({ ...check, message: labelled(check.message, brick, locale) }));
 
-        property.errorMessage = messages;
+        property.errorMessage = Object.fromEntries(
+            Object.entries(messages).map(([keyword, message]) => [keyword, labelled(message, brick, locale)])
+        );
 
         properties[key] = property;
 
         if (isRequired) {
             required.push(key);
-            requiredErrorMessage[key] =
-                messageOf(isRequired.message) ??
-                defaultValidationMessage("required", locale);
+            requiredErrorMessage[key] = labelled(
+                messageOf(isRequired.message) ?? defaultValidationMessage("required", locale),
+                brick,
+                locale
+            );
         }
     }
 

@@ -18,7 +18,7 @@ the same palette.
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` supports masks and adornments |
 | `email`, `url`, `phone` | string | paired with the matching validators |
-| `number` | number | `min` / `max` / `step` |
+| `number` | number | `min` / `max` / `step`, `thousands` |
 | `date`, `datetime` | string | typed, or picked in a calendar that greys out what the [date checks](../validation/#dates-and-times) refuse |
 | `time` | string | native picker |
 | `select`, `radio` | string | single choice |
@@ -188,8 +188,18 @@ accessible up/down buttons, and errors report as `contacts[0].email`.
 ### Stepper and tabs
 
 Both gate navigation on validation. `stepper` validates the current step before
-advancing and can emit `formSubmit` from a final Submit button. `tabs` offers
+advancing, unless `validateSteps` is `false`, and can emit `formSubmit` from a final Submit button. `tabs` offers
 the same as an option, plus arrow-key navigation between tabs.
+
+### Numbers and texts
+
+`thousands` shows a number with its thousands apart (`1 250 000`) once the field is
+left; it is typed plainly, with a comma or a dot for the decimals, and the answer
+stays a number.
+
+`trim` removes the spaces around a text, and `textCase` (`upper` or `lower`) sets its
+capitals. The text is tidied when the field is left, and again on the server by
+[`prepareFormData`](../validation/#the-same-verdict-on-the-server).
 
 ### Text and phone
 
