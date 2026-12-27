@@ -15,6 +15,8 @@ export interface PrepareOptions {
         before?: Data;
         /** The fields this function emptied, kept from one change to the next: shown again, they start again. */
         cleared: Set<string>;
+        /** True when a field is left or the form is sent: spaces and case wait for the end of the typing. */
+        tidy?: boolean;
     };
 }
 
@@ -29,7 +31,19 @@ type Level = {
     given: Data;
     before?: Data;
     cleared?: Set<string>;
+    tidy: boolean;
 };
+
+/** The text as `configs.trim` and `configs.textCase` (`upper`, `lower`) want it. */
+export const tidyText = (brick: Pick<BrickSpec, "configs">, value: unknown): unknown => {
+    if (typeof value !== "string") return value;
+    const { trim, textCase } = brick.configs ?? {};
+    const text = trim === true ? value.trim() : value;
+    return textCase === "upper" ? text.toUpperCase() : textCase === "lower" ? text.toLowerCase() : text;
+};
+
+const isTidied = (brick: BrickSpec): boolean =>
+    brick.configs?.trim === true || brick.configs?.textCase === "upper" || brick.configs?.textCase === "lower";
 
 const isRow = (value: unknown): value is Data => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -64,6 +78,7 @@ function settle(root: BrickSpec, start: Data, level: Level): Data {
                       outer,
                       clock: level.clock,
                       filling: level.filling,
+                      tidy: level.tidy,
                       clears,
                       given: at(level.given, index) ?? row,
                       before: at(level.before, index),
@@ -90,6 +105,11 @@ function settle(root: BrickSpec, start: Data, level: Level): Data {
                 if (value !== undefined) write(key, value);
             }
             if (level.before && affected?.value !== undefined && !sameValue(data[key], affected.value)) write(key, affected.value);
+
+            if (level.tidy && brick.type === "input") {
+                const text = tidyText(brick, data[key]);
+                if (text !== data[key]) write(key, text === "" ? undefined : text);
+            }
 
             const calculation = calculationOf(brick);
             if (calculation && brick.type === "input") {
@@ -122,14 +142,15 @@ const MAX_PASSES = 50;
 const movingParts = (brick: BrickSpec): number =>
     (brick.configs?.clearWhenHidden === true ? 1 : 0) +
     (calculationOf(brick) ? 1 : 0) +
+    (isTidied(brick) ? 1 : 0) +
     (brick.rules ?? []).filter((rule) => rule.effects?.some((effect) => effect.property?.target === "value")).length +
     (brick.children ?? []).reduce((total, child) => total + movingParts(child), 0);
 
 /**
- * The answers as the form's settings leave them: hidden fields emptied (`configs.clearWhenHidden`)
- * and calculated ones computed (`configs.calculate`), rows of collections included. Forms run it on
- * every change; a server runs it on what it receives, before `validateFormData`. Returns the same
- * object when nothing changes.
+ * The answers as the form's settings leave them: hidden fields emptied (`configs.clearWhenHidden`),
+ * texts tidied (`configs.trim`, `configs.textCase`) and calculated ones computed (`configs.calculate`),
+ * rows of collections included. Forms run it on every change; a server runs it on what it receives,
+ * before `validateFormData`. Returns the same object when nothing changes.
  */
 export function prepareFormData(spec: BrickSpec, data: Data, options: PrepareOptions = {}): Data {
     const parts = movingParts(spec);
@@ -139,6 +160,7 @@ export function prepareFormData(spec: BrickSpec, data: Data, options: PrepareOpt
         host: context,
         clock: clock?.now === undefined ? { ...clock, now: new Date() } : clock,
         filling: filling !== undefined,
+        tidy: filling === undefined || filling.tidy === true,
         given: data,
         before: filling?.before,
         cleared: filling?.cleared,

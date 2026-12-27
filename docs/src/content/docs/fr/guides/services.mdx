@@ -11,7 +11,7 @@ d'options, charger un formulaire référencé — passe par un **service** que v
 pouvez remplacer. Surchargez-le une fois au démarrage de l'application et chaque
 builder et renderer de la page le reprend.
 
-## Les cinq services
+## Les six services
 
 | Service | Par défaut | Remplacez-le quand… |
 |---|---|---|
@@ -20,6 +20,7 @@ builder et renderer de la page le reprend.
 | `fileUploadService` | `Base64FileUploadService` (data URLs) | vous voulez de vrais uploads plutôt que du base64 inliné |
 | `specSourceService` | `FetchSpecSourceService` | les [formulaires imbriqués](../nested-forms/) viennent de votre propre stockage |
 | `optionSourceService` | `FetchOptionSourceService` | les catalogues d'options partagés viennent de votre propre stockage |
+| `uniquenessService` | aucun | un champ exige une réponse [qu'aucune autre soumission n'a](../validation/#réponses-uniques) |
 
 ```ts title="app-startup.ts"
 import { services, UrlFileUploadService } from '@streamline-pulse/formkrafter-core'

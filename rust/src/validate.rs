@@ -14,10 +14,11 @@ use crate::checks::{check_failure, check_problem, CheckContext};
 use crate::identity::{self, parse_mrz};
 use crate::js::{self, Js};
 use crate::lint::validation_warnings;
-use crate::messages::default_validation_message;
+use crate::messages::{default_validation_message, labelled};
 use crate::moments::{self, Moment, MomentKind};
 use crate::rules::{self, JavaScriptMode, RuleError};
 use crate::spec::{self, as_spec, build_validation_schema, configs_of};
+use crate::unique::{collect_unique_checks, repeated_answers};
 
 /// The spec relies on something the Rust port does not check: refused rather than half validated.
 #[derive(Clone, Debug)]
@@ -666,13 +667,27 @@ fn validate_level(
         Some(Value::Object(p)) => p,
         _ => &empty,
     };
+    let required: Vec<&str> = match schema.get("required") {
+        Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    let effects = rules::rule_effects(
+        &Value::Object(spec.clone()),
+        context.scope,
+        JavaScriptMode::Skip,
+    )?;
+    let no_row = Js::Arr(Vec::new());
     for (key, prop) in properties {
-        let value = match data.iter().find(|(k, _)| k == key) {
-            Some((_, v)) => v,
-            None => continue,
-        };
         let prop = match prop.as_object() {
             Some(p) => p,
+            None => continue,
+        };
+        let is_required = effects
+            .required(key)
+            .unwrap_or_else(|| required.contains(&key.as_str()));
+        let value = match data.iter().find(|(k, _)| k == key) {
+            Some((_, v)) => v,
+            None if prop.contains_key("missingIsEmpty") && !is_required => &no_row,
             None => continue,
         };
         let failing = failing_keywords(prop, value, &compiled);
@@ -716,27 +731,29 @@ fn validate_level(
             }
         }
     }
-    let required: Vec<&str> = match schema.get("required") {
-        Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).collect(),
-        _ => Vec::new(),
-    };
     let required_messages = schema
         .get("errorMessage")
         .and_then(Value::as_object)
         .and_then(|e| e.get("required"))
         .and_then(Value::as_object);
-    let effects = rules::rule_effects(
-        &Value::Object(spec.clone()),
-        context.scope,
-        JavaScriptMode::Skip,
-    )?;
-    let default_message = default_validation_message("required", locale, None);
+    let mut bricks = Vec::new();
+    spec::iterate_schema_bricks(spec, &mut bricks);
+    let default_message = |key: &str| {
+        let is_field = |brick: &&&Map<String, Value>| {
+            configs_of(brick).get("key").and_then(Value::as_str) == Some(key)
+        };
+        let message = default_validation_message("required", locale, None);
+        match bricks.iter().rfind(is_field) {
+            Some(brick) => labelled(message, configs_of(brick), locale),
+            None => message,
+        }
+    };
     let always = required
         .iter()
         .filter(|key| effects.required(key) != Some(false))
         .map(|key| {
             let message = required_messages.and_then(|m| m.get(*key));
-            (*key, message.and_then(Value::as_str))
+            (*key, message.and_then(Value::as_str).map(str::to_string))
         });
     let by_rule = effects
         .required
@@ -744,18 +761,18 @@ fn validate_level(
         .filter(|(key, now)| {
             *now && !required.contains(&key.as_str()) && properties.contains_key(key)
         })
-        .map(|(key, _)| (key.as_str(), Some(default_message.as_str())));
+        .map(|(key, _)| (key.as_str(), Some(default_message(key))));
     for (key, message) in always.chain(by_rule) {
         let value = data.iter().find(|(k, _)| k == key).map(|(_, v)| v);
         if is_missing(properties.get(key), value)
             && !details.iter().any(|(k, _)| k == key)
-            && message.is_some_and(|m| !m.is_empty())
+            && message.as_ref().is_some_and(|m| !m.is_empty())
         {
             details.push((
                 key.to_string(),
                 ErrorDetail {
                     validator: "required".to_string(),
-                    message: message.unwrap_or_default().to_string(),
+                    message: message.unwrap_or_default(),
                     value: Value::Null,
                 },
             ));
@@ -823,7 +840,29 @@ pub fn validate_form_data_with(
                 scope: &Js::Obj(scope),
                 now: options.now.unwrap_or_else(Moment::utc_now),
             };
-            validate(spec, &present, options.locale, &context)
+            let mut result = validate(spec, &present, options.locale, &context)?;
+            let unique = collect_unique_checks(
+                &Value::Object(spec.clone()),
+                data,
+                options.locale,
+                options.rule_scope,
+            )?;
+            for (key, message) in repeated_answers(unique) {
+                if message.is_empty() || result.errors.iter().any(|(k, _)| *k == key) {
+                    continue;
+                }
+                result.valid = false;
+                result.errors.push((key.clone(), message.clone()));
+                result.details.push((
+                    key,
+                    ErrorDetail {
+                        validator: "unique".to_string(),
+                        message,
+                        value: Value::Null,
+                    },
+                ));
+            }
+            Ok(result)
         }
         _ => Ok(ValidationResult {
             valid: true,

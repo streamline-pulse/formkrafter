@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from formkrafter._js import UNDEFINED
+from formkrafter._js import UNDEFINED, js_trim
 from formkrafter.calculate import calculate, calculation_of, same_value, without_empty
 from formkrafter.moments import Moment, local_now
 from formkrafter.rules import get_affected_properties
@@ -64,6 +64,10 @@ def _settle(root: BrickSpec, start: Mapping[str, Any], level: _Level) -> Mapping
             if hidden and clears:
                 write(key, UNDEFINED)
                 return
+            if kind == "input" and isinstance(data.get(key), str):
+                text = tidy_text(configs, data[key])
+                if text != data[key]:
+                    write(key, text or UNDEFINED)
             calculation = calculation_of(configs)
             if calculation is not None and kind == "input" and calculation.get("manual") is not True:
                 value = calculate(calculation, brick.get("dataType"), answers(), level.now)
@@ -80,9 +84,21 @@ def _settle(root: BrickSpec, start: Mapping[str, Any], level: _Level) -> Mapping
     return data
 
 
+def tidy_text(configs: Mapping[str, Any], text: str) -> str:
+    """The text as `configs.trim` and `configs.textCase` (`upper`, `lower`) want it."""
+    if configs.get("trim") is True:
+        text = js_trim(text)
+    case = configs.get("textCase")
+    return text.upper() if case == "upper" else text.lower() if case == "lower" else text
+
+
+def _is_tidied(configs: Mapping[str, Any]) -> bool:
+    return configs.get("trim") is True or configs.get("textCase") in ("upper", "lower")
+
+
 def _moving_parts(brick: BrickSpec) -> int:
     configs = configs_of(brick)
-    own = (configs.get("clearWhenHidden") is True) + (calculation_of(configs) is not None)
+    own = (configs.get("clearWhenHidden") is True) + (calculation_of(configs) is not None) + _is_tidied(configs)
     sets_value = sum(
         any((effect.get("property") or {}).get("target") == "value" for effect in rule.get("effects") or [])
         for rule in brick.get("rules") or []
@@ -98,9 +114,10 @@ def prepare_form_data(
     now: datetime | str | None = None,
     time_zone: str | None = None,
 ) -> dict[str, Any]:
-    """The answers with the hidden fields emptied (`configs.clearWhenHidden`) and the calculated ones computed
-    (`configs.calculate`), rows of collections included. Run it on what a form sends, before
-    `validate_form_data`: a calculated value that was tampered with is replaced instead of refused.
+    """The answers with the hidden fields emptied (`configs.clearWhenHidden`), the texts tidied (`configs.trim`,
+    `configs.textCase`) and the calculated fields computed (`configs.calculate`), rows of collections included.
+    Run it on what a form sends, before `validate_form_data`: a calculated value that was tampered with is replaced
+    instead of refused.
 
     A field whose calculation the person can overwrite (`manual`) keeps what was sent. Raises `SpecNotSupported`
     when the spec needs JavaScript.

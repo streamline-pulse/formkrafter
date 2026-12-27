@@ -1,10 +1,8 @@
 import { Component, Element, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import {
-  iterateSchemaBricks,
-  validateBrickSpecDataDetailed,
-} from '@streamline-pulse/formkrafter-core';
+import { iterateSchemaBricks, partIsValid } from '@streamline-pulse/formkrafter-core';
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core';
+import { showRowErrors } from '../../utils/checked-when';
 
 @Component({
   tag: 'fk-tabs',
@@ -19,6 +17,8 @@ export class FkTabs {
   @Prop() spec?: BrickSpec;
   @Prop() dataMap?: Record<string, unknown>;
   @Prop() locale?: string;
+  /** The errors shown in the form, by key. */
+  @Prop() errors?: Record<string, string>;
 
   @Event() stepTouch!: EventEmitter<{ keys: string[] }>;
 
@@ -82,26 +82,23 @@ export class FkTabs {
 
   private tabValid(index: number): boolean {
     const tabSpec = this.tabSpec(index);
-    if (!tabSpec) return true;
-
-    const present = Object.fromEntries(
-      Object.entries(this.dataMap ?? {}).filter(
-        ([, value]) => value !== '' && value !== null && value !== undefined
-      )
-    );
-
-    return validateBrickSpecDataDetailed(tabSpec, present, this.locale).valid;
+    return !tabSpec || partIsValid(tabSpec, this.tabKeys(index), this);
   }
 
   private goToTab(index: number) {
     if (index === this.active) return;
 
     if (!this.editable && this.validateTabs() && !this.tabValid(this.active)) {
-      this.stepTouch.emit({ keys: this.tabKeys(this.active) });
+      this.showErrors(this.active);
       return;
     }
 
     this.active = index;
+  }
+
+  private showErrors(index: number) {
+    this.stepTouch.emit({ keys: this.tabKeys(index) });
+    showRowErrors(this.host.querySelector('.fk-tabs__body')?.children[index]);
   }
 
   render() {

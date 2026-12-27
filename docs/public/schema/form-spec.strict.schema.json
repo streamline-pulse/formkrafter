@@ -1978,24 +1978,32 @@
             "pattern",
             "minItems",
             "maxItems",
+            "step",
+            "decimals",
+            "minWords",
+            "maxWords",
+            "inOptions",
+            "maxFileSize",
+            "fileTypes",
             "email",
             "url",
             "earliest",
             "latest",
             "closedWeekdays",
             "closedDates",
-            "check"
+            "check",
+            "unique"
           ]
         },
         "value": {
           "anyOf": [
             {
               "type": "number",
-              "description": "For min, max, the lengths and the item counts."
+              "description": "For min, max, the lengths, the item and word counts, step, decimals and maxFileSize (in megabytes)."
             },
             {
               "type": "string",
-              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM."
+              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*."
             },
             {
               "$ref": "#/$defs/momentBound"
@@ -2039,7 +2047,7 @@
             },
             {
               "type": "null",
-              "description": "For required, email and url."
+              "description": "For required, email, url, inOptions and unique."
             }
           ]
         },

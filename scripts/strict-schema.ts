@@ -16,7 +16,7 @@ type Schema = Record<string, unknown>;
 
 const TARGET = "packages/core/schema/form-spec.strict.schema.json";
 
-const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "email", "url", "earliest", "latest", "closedWeekdays", "closedDates", "check"];
+const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "step", "decimals", "minWords", "maxWords", "inOptions", "maxFileSize", "fileTypes", "email", "url", "earliest", "latest", "closedWeekdays", "closedDates", "check", "unique"];
 
 // JsonLogic, the part forms need. Every operator takes an array of arguments.
 const OPERATORS: Record<string, string> = {
@@ -118,8 +118,8 @@ export function buildStrictSchema(): Schema {
     validator: { type: "string", enum: VALIDATORS },
     value: {
       anyOf: [
-        { type: "number", description: "For min, max, the lengths and the item counts." },
-        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM." },
+        { type: "number", description: "For min, max, the lengths, the item and word counts, step, decimals and maxFileSize (in megabytes)." },
+        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*." },
         { $ref: "#/$defs/momentBound" },
         { type: "array", description: "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.", items: { type: "integer" } },
         {
@@ -128,7 +128,7 @@ export function buildStrictSchema(): Schema {
           items: { anyOf: [{ type: "string" }, object({ from: { type: "string" }, to: { type: "string" } })] },
         },
         { $ref: "#/$defs/logic" },
-        { type: "null", description: "For required, email and url." },
+        { type: "null", description: "For required, email, url, inOptions and unique." },
       ],
     },
     message: { type: ["string", "null"], description: "Replaces the built-in message. Always give one with check, a logic that must be true: it reads the other answers, and _value for this one." },

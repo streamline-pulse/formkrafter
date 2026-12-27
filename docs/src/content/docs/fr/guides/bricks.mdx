@@ -18,7 +18,7 @@ s'enregistrent de la même façon et apparaissent dans la même palette.
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` accepte les masques et les adornments |
 | `email`, `url`, `phone` | string | à associer aux validateurs correspondants |
-| `number` | number | `min` / `max` / `step` |
+| `number` | number | `min` / `max` / `step`, `thousands` |
 | `date`, `datetime` | string | tapée, ou choisie dans un calendrier qui grise ce que les [contrôles de dates](../validation/#dates-et-heures) refusent |
 | `time` | string | sélecteur natif |
 | `select`, `radio` | string | choix unique |
@@ -192,9 +192,19 @@ sont rapportées sous la forme `contacts[0].email`.
 ### Stepper et tabs
 
 Les deux conditionnent la navigation à la validation. `stepper` valide l'étape
-courante avant d'avancer et peut émettre `formSubmit` depuis un bouton Submit
+courante avant d'avancer, sauf si `validateSteps` vaut `false`, et peut émettre `formSubmit` depuis un bouton Submit
 final. `tabs` propose la même chose en option, plus la navigation aux flèches
 entre onglets.
+
+### Nombres et textes
+
+`thousands` affiche un nombre avec ses milliers séparés (`1 250 000`) une fois le
+champ quitté ; il se tape sans séparateur, avec une virgule ou un point pour les
+décimales, et la réponse reste un nombre.
+
+`trim` retire les espaces autour d'un texte, et `textCase` (`upper` ou `lower`) fixe
+ses majuscules. Le texte est nettoyé quand le champ est quitté, puis à nouveau sur le
+serveur par [`prepareFormData`](../validation/#le-même-verdict-côté-serveur).
 
 ### Text et phone
 

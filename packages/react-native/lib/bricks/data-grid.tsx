@@ -51,31 +51,46 @@ function DataGridControl(props: NativeBrickProps) {
 
   const scopeOf = (row: Row): Row => rowScope(props.spec, props.dataMap, row)
 
-  const rowErrors = (row: Row, id: number): Record<string, string> => {
+  const checked = props.checked === true || props.engine.isChecked(props.spec.configs?.key)
+
+  /** The errors only the form can see: an answer given twice, or already taken. */
+  const fromForm = (index: number): Record<string, string> => {
+    const prefix = `${props.spec.configs?.key}[${index}].`
+    return Object.fromEntries(
+      Object.entries(props.errors ?? {})
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, message]) => [key.slice(prefix.length), message]),
+    )
+  }
+
+  const rowErrors = (row: Row, id: number, index: number): Record<string, string> => {
     const present = Object.fromEntries(
       Object.entries(row).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined,
       ),
     )
-    const all = validateBrickSpecDataDetailed(rowSpec(), present, props.locale, scopeOf(present)).errors
-    if (props.engine.getSnapshot().validationEpoch > 0) return all
+    const all = {
+      ...fromForm(index),
+      ...validateBrickSpecDataDetailed(rowSpec(), present, props.locale, scopeOf(present)).errors,
+    }
+    if (checked) return all
     const rowTouched = touched[id] ?? {}
     return Object.fromEntries(
-      Object.entries(all).filter(([key]) => rowTouched[key]),
+      Object.entries(all).filter(([key]) => rowTouched[key] || key.includes('[')),
     )
   }
 
-  const patchRow = (id: number, patch: Row) => {
+  const touchCells = (id: number, keys: string[]) =>
+    setTouched((current) => ({
+      ...current,
+      [id]: { ...(current[id] ?? {}), ...Object.fromEntries(keys.map((key) => [key, true])) },
+    }))
+
+  const patchRow = (id: number, patch: Row, shows = true) => {
     const { held, ids: at } = heldRows()
     const index = at.indexOf(id)
     if (index < 0) return
-    setTouched((current) => ({
-      ...current,
-      [id]: {
-        ...(current[id] ?? {}),
-        ...Object.fromEntries(Object.keys(patch).map((key) => [key, true])),
-      },
-    }))
+    if (shows) touchCells(id, Object.keys(patch))
     const before = held[index]
     const after = { ...before, ...patch }
     props.onDataChange(held.map((row, i) => (i === index ? after : row)))
@@ -151,7 +166,7 @@ function DataGridControl(props: NativeBrickProps) {
 
         {rows.map((row, index) => {
           const id = ids[index]
-          const errors = rowErrors(row, id)
+          const errors = rowErrors(row, id, index)
           return (
             <View
               key={id}
@@ -190,7 +205,12 @@ function DataGridControl(props: NativeBrickProps) {
                     locale: props.locale,
                     engine: props.engine,
                     disabled: props.disabled,
-                    onValue: (patch) => patchRow(id, patch),
+                    checked,
+                    onValue: (patch, shows) => patchRow(id, patch, shows),
+                    onLeave: (left, shows) => {
+                      if (shows) touchCells(id, [left])
+                      props.engine.leave()
+                    },
                     missingColor: theme.colorDanger,
                   })}
                 </View>

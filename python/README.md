@@ -24,7 +24,8 @@ if not result.valid:
 |---|---|
 | `build_validation_schema(spec, locale)` | `buildValidationSchema`: the same Ajv schema, key for key |
 | `validate_form_data(spec, data, locale, rule_scope)` | `validateFormData`: empty strings and nulls count as missing, collections are validated row by row, fields hidden by rules are not checked. `time_zone` says where "today" is read (the `setFkTimeZone` of the browser), `now` replaces the clock |
-| `prepare_form_data(spec, data, rule_scope)` | `prepareFormData`: empties the hidden fields that ask for it and computes the calculated ones. Run it before `validate_form_data`, with the same `time_zone` or `now` |
+| `prepare_form_data(spec, data, rule_scope)` | `prepareFormData`: empties the hidden fields that ask for it, tidies the texts and computes the calculated ones. Run it before `validate_form_data`, with the same `time_zone` or `now` |
+| `collect_unique_checks(spec, data, locale, rule_scope)` | `collectUniqueChecks`: the answers to look up among the submissions you hold, for the fields that carry `unique`; `validate_form_data` only refuses the ones given twice in the same table |
 | `lint_spec(spec)` | `lintSpec`: keyless inputs, validations without a dataType, duplicate keys, empty collections |
 | `register_validation_messages(locale, messages)` | `registerValidationMessages` |
 | `jsonlogic.apply(logic, data)` | `jsonLogic.apply` from `json-logic-js` 2.0.5, JavaScript coercions included |

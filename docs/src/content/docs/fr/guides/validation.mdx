@@ -24,7 +24,14 @@ ajv-errors et ajv-formats :
 | `pattern` | chaîne | source de regex |
 | `email` / `url` | chaîne | — |
 | `min` / `max` | nombre | nombre |
-| `minItems` / `maxItems` | tableau | nombre |
+| `minItems` / `maxItems` | tableau : choix, fichiers, lignes d'une grille | nombre |
+| `step` | nombre | la valeur en est un multiple |
+| `decimals` | nombre | nombre de décimales au plus, de `0` à `10` |
+| `minWords` / `maxWords` | chaîne | nombre |
+| `inOptions` | choix | — (lit la liste du champ) |
+| `fileTypes` | fichiers | `".pdf, image/*"` |
+| `maxFileSize` | fichiers | mégaoctets, pour chaque fichier |
+| `unique` | tout | — (demande à l'hôte, voir [les réponses uniques](#réponses-uniques)) |
 | `earliest` / `latest` | dates et heures | une limite fixe, ou comptée à partir d'aujourd'hui ou d'une autre réponse — voir [les dates](#dates-et-heures) |
 | `closedWeekdays` | dates | jours de `1` (lundi) à `7` (dimanche) |
 | `closedDates` | dates | des dates, des jours de chaque année, des périodes |
@@ -45,6 +52,48 @@ Un champ peut porter plusieurs `pattern`, chacun avec son message : le premier q
 
 `message` est optionnel et peut être localisé — voir
 [messages et locales](#messages-et-locales) plus bas.
+
+## Choix, fichiers et lignes
+
+`inOptions` refuse une valeur absente de la liste, quoi qu'envoie le client. Il lit
+les `options` écrites dans le formulaire ; une liste qui vient d'ailleurs
+(`optionsSource`) n'y est pas : le contrôle est alors ignoré, et signalé par
+[`warnings` et `lintSpec`](#quand-une-règle-nest-pas-appliquée).
+
+`fileTypes`, `maxFileSize` et `maxItems` refusent un fichier avant son envoi, et
+disent lequel. Le serveur contrôle ce que la réponse dit de chaque fichier (`name`,
+`type`, `size`) et ne mesure le contenu que s'il est inliné en data URL : contrôlez
+le fichier lui-même là où vous le recevez.
+
+`minItems` sur une grille de données compte comme sans ligne un tableau jamais ouvert.
+
+## Réponses uniques
+
+`unique` refuse une réponse déjà donnée par une autre soumission, ou donnée deux fois
+dans le même tableau. Seul l'hôte connaît les autres soumissions : c'est lui qui répond.
+
+```ts
+import { services } from '@streamline-pulse/formkrafter-core'
+
+services.uniquenessService = {
+  // field : 'code', ou 'items.code' dans une grille ; key : 'items[0].code'
+  isTaken: ({ field, value, context }) => api.isTaken(field, value, context?.recordId),
+}
+```
+
+Le navigateur demande quand le champ est quitté, puis avant l'envoi. Le serveur doit
+demander aussi : `validateFormData` ne le peut pas. Cherchez ce que donne
+`collectUniqueChecks`, en écartant la soumission en cours de modification.
+
+```ts
+const { errors } = validateFormData(spec, answers, 'fr', context)
+for (const { key, field, value, message } of collectUniqueChecks(spec, answers, 'fr', context)) {
+  if (await db.isTaken(field, value, { except: recordId })) errors[key] ??= message
+}
+```
+
+Deux personnes peuvent envoyer la même réponse au même instant : c'est un index
+unique en base qui tranche.
 
 ## Dates et heures
 
@@ -137,6 +186,20 @@ sont lus d'abord. En plus des opérations de JSON Logic, `round`, `daysBetween`,
 schéma de compiler. Dans le builder, ce contrôle se choisit dans deux listes ou
 s'écrit comme une [formule](../rules/#valeurs-calculées).
 
+## Quand les erreurs s'affichent
+
+Un champ montre son erreur pendant la saisie. `configs.validateOn` le change, sur un
+champ ou sur la racine du formulaire pour tous :
+
+| `validateOn` | L'erreur s'affiche |
+|---|---|
+| `change` (par défaut) | pendant la saisie |
+| `blur` | quand le champ est quitté, puis pendant la correction |
+| `submit` | une fois le formulaire envoyé |
+
+Seul l'affichage change : le formulaire est contrôlé en entier à l'envoi, et chaque
+étape d'un `stepper` avant d'ouvrir la suivante (`"validateSteps": false` laisse passer).
+
 ## Validateurs personnalisés
 
 Quand les validateurs intégrés ne suffisent pas, `custom` exécute un
@@ -184,6 +247,9 @@ registerValidationMessages('de', {
 })
 ```
 
+Dans un message, `{label}` est le nom du champ : `configs.errorLabel`, sinon son
+libellé (`"{label} : un au moins"`).
+
 Le placeholder `{value}` est interpolé avec le paramètre du validateur. Pour
 `earliest` et `latest`, c'est la date où tombe la limite, écrite comme le dit le
 message `dateFormat` : `YYYY-MM-DD` en anglais, `DD/MM/YYYY` en français. Une date
@@ -215,8 +281,8 @@ payload soumis et une locale optionnelle :
   </TabItem>
 </Tabs>
 
-Un formulaire qui a des [valeurs calculées](../rules/#valeurs-calculées) ou des champs
-vidés quand ils sont masqués se prépare d'abord, avec le même contexte et la même
+Un formulaire qui a des [valeurs calculées](../rules/#valeurs-calculées), des champs
+vidés quand ils sont masqués ou des [textes nettoyés](../bricks/#nombres-et-textes) se prépare d'abord, avec le même contexte et la même
 horloge. Le calcul est refait : un total falsifié est remplacé.
 
 ```ts
@@ -291,6 +357,7 @@ for (const issue of lintSpec(spec)) {
 | `input-without-key` | La valeur n'a nulle part où aller dans les données du formulaire |
 | `duplicate-key` | Deux bricks écrivent sur la même clé ; une valeur écrase l'autre |
 | `collection-without-children` | Une collection sans brick à répéter |
+| `options-not-in-form` | La valeur doit être dans la liste, mais le formulaire ne contient pas cette liste |
 | `content-in-row` | Une brick de contenu dans une ligne, où elle prend une colonne comme un champ |
 
 Chaque problème porte `code`, `path`, `key` et un `message` lisible. Un tableau

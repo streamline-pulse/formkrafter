@@ -346,6 +346,14 @@ export const textareaBrick = createBrick({
     ),
 });
 
+/** What the arrows of a number add: its step, or its smallest decimal. */
+const numberStep = (validations?: Validation[]): string | undefined => {
+  const rule = (name: string) => validations?.find(({ validator }) => validator === name)?.value;
+  const [step, decimals] = [rule('step'), rule('decimals')];
+  if (typeof step === 'number' && step > 0) return String(step);
+  return typeof decimals === 'number' && decimals > 0 ? (10 ** -decimals).toFixed(decimals) : undefined;
+};
+
 export const numberBrick = createBrick({
   type: 'input',
   dataType: 'number',
@@ -359,18 +367,32 @@ export const numberBrick = createBrick({
       'Number',
       adorned(
         props,
-        <input
-        {...invalidAttr(props)}
-        class="fk-field__input fk-adorned__input"
-        type="number"
-        value={props.data == null ? '' : String(props.data)}
-        placeholder={props.configs?.placeholder as string}
-        {...lock(props, true)}
-        onInput={(event) => {
-          const raw = (event.target as HTMLInputElement).value;
-          props.onDataChange?.(raw === '' ? undefined : Number(raw));
-        }}
-        />
+        props.configs?.thousands === true ? (
+          <fk-number-input
+            value={typeof props.data === 'number' ? props.data : undefined}
+            locale={props.locale}
+            placeholder={props.configs?.placeholder as string}
+            {...lockState(props)}
+            onNumberValueChange={(event: CustomEvent<number | undefined>) => {
+              event.stopPropagation();
+              props.onDataChange?.(event.detail);
+            }}
+          />
+        ) : (
+          <input
+            {...invalidAttr(props)}
+            class="fk-field__input fk-adorned__input"
+            type="number"
+            step={numberStep(props.validations)}
+            value={props.data == null ? '' : String(props.data)}
+            placeholder={props.configs?.placeholder as string}
+            {...lock(props, true)}
+            onInput={(event) => {
+              const raw = (event.target as HTMLInputElement).value;
+              props.onDataChange?.(raw === '' ? undefined : Number(raw));
+            }}
+          />
+        )
       )
     ),
 });
@@ -1312,6 +1334,7 @@ export const tabsBrick = createBrick({
         editable={props.editable}
         spec={props.brickSpec}
         dataMap={props.dataMap}
+        errors={props.errors}
         locale={props.locale}
         style={asInlineStyle(props.styles)}
       >
@@ -1419,7 +1442,9 @@ export const fileBrick = createBrick({
       <fk-file-input
         value={props.data as never}
         currentValue={props.currentData}
-        accept={props.configs?.accept as string}
+        validations={props.validations}
+        configs={props.configs}
+        locale={props.locale}
         uploadUrl={props.configs?.uploadUrl as string}
         multiple={props.configs?.multiple === true}
         {...lock(props, false)}
@@ -1462,6 +1487,7 @@ export const dataGridBrick = createBrick({
           locale={props.locale}
           utils={props.utils}
           annotations={props.annotations}
+          errors={props.errors}
           notes={props.notes}
           reviewable={props.reviewable === true}
           editableKeys={props.editableKeys}
@@ -1553,7 +1579,7 @@ export const stepperBrick = createBrick({
   name: 'Stepper',
   category: 'Layout',
   defaultConfigs: {
-    validateSteps: false,
+    validateSteps: true,
     allowStepClick: true,
     showSubmit: false,
   },
@@ -1572,6 +1598,7 @@ export const stepperBrick = createBrick({
         readOnly={props.readOnly === true || props.disabled === true}
         spec={props.brickSpec}
         dataMap={props.dataMap}
+        errors={props.errors}
         locale={props.locale}
         style={asInlineStyle(props.styles)}
       >

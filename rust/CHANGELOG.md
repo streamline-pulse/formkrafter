@@ -12,6 +12,10 @@
 - `prepare_form_data` empties the hidden fields that ask for it and computes the calculated ones, before the validation.
 - `default_form_data_at` reads the dates that start at today. JsonLogic knows `round`, `daysBetween`, `monthsBetween`
   and `yearsBetween`.
+- `step`, `decimals`, `minWords`, `maxWords`, `inOptions`, `fileTypes` and `maxFileSize` are checked, and `minItems`
+  counts a collection that was never opened as empty. `{label}` in a message is the name of the field.
+- `collect_unique_checks` gives the answers to look up for the fields that carry `unique`.
+- `prepare_form_data` tidies the texts (`trim`, `textCase`).
 
 ## 0.1.2
 

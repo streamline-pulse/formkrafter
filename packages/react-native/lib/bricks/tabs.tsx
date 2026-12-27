@@ -22,7 +22,7 @@ function TabsControl(props: NativeBrickProps) {
     if (index === active) return
     if (props.spec.configs?.validateTabs === true) {
       const current = paneSpecs[active]
-      if (current && !stepValid(current, active, props.dataMap, props.locale)) {
+      if (current && !stepValid(current, active, props)) {
         props.engine.touch(stepKeys(current))
         return
       }

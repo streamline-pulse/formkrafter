@@ -20,9 +20,11 @@ from formkrafter.moments import (
     resolve_moment,
     within_limit,
 )
+from formkrafter.texts import labelled
+from formkrafter.value_checks import VALUE_CHECKS, listed_options
 
 _DATE_LIMITS = ("earliest", "latest")
-_CHECKS = (*_DATE_LIMITS, "closedWeekdays", "closedDates", "check", "pattern")
+_CHECKS = (*_DATE_LIMITS, "closedWeekdays", "closedDates", "check", "pattern", *VALUE_CHECKS)
 
 
 @dataclass(frozen=True)
@@ -31,16 +33,18 @@ class CheckContext:
     now: Moment
 
 
-def schema_check(validation: Mapping[str, Any], message: str | None, locale: str | None) -> dict[str, Any] | None:
+def schema_check(
+    validation: Mapping[str, Any], message: str | None, configs: Mapping[str, Any], locale: str | None
+) -> dict[str, Any] | None:
     """The check a validation asks for, as the schema carries it; None for a rule the schema has a keyword for."""
     validator, value = validation.get("validator"), validation.get("value")
+    if validator == "inOptions":
+        value = listed_options(configs, locale)
     if value is None or value == "" or validator not in _CHECKS:
         return None
-    check: dict[str, Any] = {
-        "validator": validator,
-        "value": value,
-        "message": default_validation_message(validator, locale, "{value}") if message is None else message,
-    }
+    if message is None:
+        message = default_validation_message(validator, locale, "{value}" if validator in _DATE_LIMITS else value)
+    check: dict[str, Any] = {"validator": validator, "value": value, "message": labelled(message, configs, locale)}
     if validator in _DATE_LIMITS:
         check["dateFormat"] = default_validation_message("dateFormat", locale)
     return check
@@ -58,13 +62,15 @@ def calculated_check(configs: Mapping[str, Any], data_type: Any, locale: str | N
     return {
         "validator": "calculated",
         "value": value,
-        "message": default_validation_message("calculated", locale),
+        "message": labelled(default_validation_message("calculated", locale), configs, locale),
     }
 
 
 def check_problem(check: Mapping[str, Any]) -> str | None:
     """What is wrong with a check, whatever the data; None when it can run."""
     validator, value = check["validator"], check["value"]
+    if validator in VALUE_CHECKS:
+        return VALUE_CHECKS[validator].problem(value)
     if validator in _DATE_LIMITS:
         return limit_problem(value)
     if validator == "pattern":
@@ -103,6 +109,8 @@ def _moment_failure(check: Mapping[str, Any], moment: Moment, context: CheckCont
 def check_failure(check: Mapping[str, Any], value: Any, context: CheckContext) -> str | None:
     """The message of the check when the value fails it; None when it passes."""
     message: str | None = check["message"]
+    if check["validator"] in VALUE_CHECKS:
+        return None if VALUE_CHECKS[check["validator"]].passes(check["value"], value) else message
     if check["validator"] == "check":
         scope = {**logic_scope(context.scope, context.now), "_value": value}
         return None if apply_logic(check["value"], scope) is True else message

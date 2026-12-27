@@ -132,6 +132,13 @@
         "pattern",
         "minItems",
         "maxItems",
+        "step",
+        "decimals",
+        "minWords",
+        "maxWords",
+        "inOptions",
+        "maxFileSize",
+        "fileTypes",
         "email",
         "url",
         "earliest",
@@ -139,6 +146,7 @@
         "closedWeekdays",
         "closedDates",
         "check",
+        "unique",
         "custom"
       ]
     },
@@ -290,7 +298,12 @@
         "clearWhenHidden": {
           "type": "boolean",
           "description": "Empties the field when a rule hides it. On a panel, for every field inside."
-        }
+        },
+        "trim": { "type": "boolean", "description": "Removes the spaces at both ends of a text once the field is left." },
+        "textCase": { "enum": ["upper", "lower"], "description": "Writes a text in capitals, or without any, once the field is left." },
+        "thousands": { "type": "boolean", "description": "Shows a number with its thousands set apart, the way of the language. The answer stays a number." },
+        "errorLabel": { "$ref": "#/$defs/localizedText", "description": "What {label} becomes in the error messages; the label when absent." },
+        "validateOn": { "enum": ["change", "blur", "submit"], "description": "When the errors of the field show: while it is filled in (default), once it is left, or when the form is sent. On the root, for every field that does not say." }
       },
       "additionalProperties": true
     },

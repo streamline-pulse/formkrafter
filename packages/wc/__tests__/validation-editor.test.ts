@@ -192,3 +192,46 @@ describe('what a field starts with and computes', () => {
     expect(configs.calculate).toBeUndefined();
   });
 });
+
+describe('the checks each kind of field offers', () => {
+  const offered = () => [...panel.querySelectorAll('[data-validator]')].map((node) => node.getAttribute('data-validator'));
+
+  test('numbers, texts, lists, files and tables', async () => {
+    await show(brick('number', [], 'number'));
+    expect(offered()).toEqual(['required', 'min', 'max', 'step', 'decimals', 'unique', 'check', 'custom']);
+    await show(brick('text'));
+    expect(offered()).toContain('minWords');
+    const select = brick('select');
+    await show({ ...select, configs: { ...select.configs, options: 'A\nB', optionsSource: 'static' } });
+    expect(offered()).toContain('inOptions');
+    await show(brick('select', [{ validator: 'inOptions' }]));
+    expect(row('inOptions').querySelector('.fk-props__help')).toBeTruthy();
+    const file = brick('file', [], 'object');
+    await show(file);
+    expect(offered()).toEqual(['required', 'fileTypes', 'maxFileSize', 'check', 'custom']);
+    await show({ ...file, configs: { ...file.configs, multiple: true } });
+    expect(offered()).toContain('maxItems');
+    await show({ ...brick('data-grid', [], 'array'), type: 'collection' });
+    expect(offered()).toEqual(['required', 'minItems', 'maxItems']);
+    await set(row('minItems').querySelector('input[type="checkbox"]'), true);
+    expect(last).toEqual([{ validator: 'minItems', value: 1 }]);
+  });
+
+  test('how the answer is written, and when it is checked', async () => {
+    const patches: unknown[] = [];
+    panel.addEventListener('brickConfigsChange', (event) => patches.push((event as CustomEvent).detail.configs));
+    const setting = async (id: string, dataType: string) => {
+      panel.brick = brick(id, [], dataType);
+      await tick();
+      ([...panel.querySelectorAll('.fk-props__tab')][0] as HTMLElement).click();
+      await tick();
+      return [...panel.querySelectorAll('[data-setting]')].map((node) => node.getAttribute('data-setting'));
+    };
+    expect(await setting('number', 'number')).toEqual(['validateOn']);
+    expect(await setting('text', 'string')).toEqual(['textCase', 'validateOn']);
+    const choose = panel.querySelector('[data-setting="validateOn"]') as HTMLSelectElement;
+    choose.value = 'blur';
+    choose.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(patches).toEqual([{ validateOn: 'blur' }]);
+  });
+});

@@ -62,6 +62,17 @@
               message: { en: 'Less than one night', fr: 'Moins d’une nuit' },
             },
           ], 'number', { calculate: { logic: { '*': [{ var: 'nights' }, { var: 'price' }] }, manual: true, decimals: 2 } }),
+          input('select', 'meal', 'Meal', 'Repas', [{ validator: 'inOptions' }], 'string', { options: { en: 'Breakfast\nDinner', fr: 'Déjeuner\nDîner' }, optionsSource: 'static' }),
+          input('file', 'papers', 'Papers', 'Pièces', [{ validator: 'fileTypes', value: '.pdf, image/*' }, { validator: 'maxFileSize', value: 5 }, { validator: 'maxItems', value: 3 }], 'object', { accept: '', uploadUrl: '', multiple: true }),
+          {
+            type: 'collection',
+            dataType: 'array',
+            id: 'data-grid',
+            name: 'Guests',
+            configs: { uid: 'guests', key: 'guests', label: { en: 'Guests', fr: 'Voyageurs' }, validateOn: 'blur' },
+            validations: [{ validator: 'minItems', value: 1, message: { en: '{label}: one at least', fr: '{label} : un au moins' } }],
+            children: [input('text', 'guest', 'Name', 'Nom')],
+          },
         ],
       }
       builder.addEventListener('specChange', (event) => {

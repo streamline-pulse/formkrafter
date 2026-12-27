@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { buildValidationSchema, type BrickSpec } from "../packages/core/lib/utils/brick-spec.ts";
 import { lintSpec } from "../packages/core/lib/utils/lint-spec.ts";
 import { prepareFormData } from "../packages/core/lib/utils/prepare.ts";
+import { collectUniqueChecks } from "../packages/core/lib/utils/unique.ts";
 import { validateFormData } from "../packages/core/lib/validators/validator.ts";
 import { checkIdentity, formatIban } from "../packages/core/lib/utils/identity.ts";
 import { checkCompanyRegistry, checkPlate, formatCompanyRegistry, formatPlate } from "../packages/core/lib/utils/registries.ts";
@@ -32,6 +33,8 @@ type Case = {
   scope?: Record<string, unknown>;
   /** Records what prepareFormData makes of each sample too. */
   prepare?: boolean;
+  /** Records the answers collectUniqueChecks asks the host to look up. */
+  unique?: boolean;
 };
 
 const root = new URL("../parity/", import.meta.url);
@@ -55,11 +58,12 @@ const core = JSON.parse(readFileSync(new URL("../packages/core/package.json", im
 
 const expected = {
   core: core.version,
-  cases: cases.map(({ name, spec, locales, data, now, scope, prepare }) => ({
+  cases: cases.map(({ name, spec, locales, data, now, scope, prepare, unique }) => ({
     name,
     ...(prepare
       ? { prepared: data.map((sample) => prepareFormData(spec, sample as Record<string, unknown>, { context: scope, clock: { now } })) }
       : {}),
+    ...(unique ? { unique: data.map((sample) => collectUniqueChecks(spec, sample, locales[0] ?? undefined, scope)) } : {}),
     lint: lintSpec(spec),
     locales: locales.map((locale) => ({
       locale,

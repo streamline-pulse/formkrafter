@@ -46,6 +46,7 @@ function MeasureControl(props: NativeBrickProps) {
           placeholder={props.configs.placeholder ? String(props.configs.placeholder) : fkT('measure.value')}
           placeholderTextColor={theme.colorMuted}
           onChangeText={type}
+          onBlur={props.onLeave}
           style={{
             flex: 1,
             borderWidth: 1,
@@ -80,4 +81,4 @@ function MeasureControl(props: NativeBrickProps) {
   )
 }
 
-export const measureBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'measure', render: (props) => <MeasureControl {...props} /> })
+export const measureBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'measure', leaves: true, render: (props) => <MeasureControl {...props} /> })

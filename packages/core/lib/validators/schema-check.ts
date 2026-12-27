@@ -16,6 +16,7 @@ import { linearRegExp, type LinearRegExp } from "./linear-regexp.js";
 type PropertySchema = Record<string, unknown> & {
     type?: string | string[];
     nullable?: boolean;
+    missingIsEmpty?: boolean;
     checks?: SchemaCheck[];
     errorMessage?: Record<string, string | undefined>;
 };
@@ -147,8 +148,10 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
     return (data, context = {}) => {
         const errors: Record<string, string> = {};
         if (!isObject(data)) return errors;
+        const byRule = context.required;
+        const isRequired = (key: string) => byRule?.get(key) ?? required.includes(key);
         for (const [key, property] of entries) {
-            const value = data[key];
+            const value = data[key] === undefined && property.missingIsEmpty === true && !isRequired(key) ? [] : data[key];
             if (value === undefined) continue;
             const failed = failing(property, value);
             // ajv-errors reports in the order of `errorMessage`; an empty message says nothing.
@@ -169,7 +172,6 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
                 }
             }
         }
-        const byRule = context.required;
         const always = required.filter((key) => byRule?.get(key) !== false);
         const now = [...(byRule ?? [])].filter(([key, message]) => message !== false && !required.includes(key) && key in schema.properties);
         for (const [key, message] of [...always.map((key) => [key, requiredMessages[key]] as const), ...now]) {

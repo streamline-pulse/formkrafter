@@ -26,6 +26,7 @@ function NationalIdControl(props: NativeBrickProps) {
         placeholder={props.configs.placeholder ? String(props.configs.placeholder) : undefined}
         placeholderTextColor={theme.colorMuted}
         onChangeText={(text) => props.onDataChange(text === '' ? undefined : text)}
+        onBlur={props.onLeave}
         style={inputStyle(theme, props.error)}
       />
     </Field>
@@ -52,6 +53,7 @@ function MrzControl(props: NativeBrickProps) {
           if (!text.trim()) return props.onDataChange(undefined)
           props.onDataChange(parseMrz(text) ?? { raw: text, valid: false, errors: ['format'] })
         }}
+        onBlur={props.onLeave}
         style={{ ...inputStyle(theme, props.error), minHeight: 72, fontFamily: 'Menlo' }}
       />
       {value && !parsed ? <Text style={{ fontSize: 12, color: theme.colorDanger }}>{fkT('mrz.unreadable')}</Text> : null}
@@ -69,5 +71,5 @@ function MrzControl(props: NativeBrickProps) {
   )
 }
 
-export const nationalIdBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'national-id', render: (props) => <NationalIdControl {...props} /> })
-export const mrzBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'mrz', render: (props) => <MrzControl {...props} /> })
+export const nationalIdBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'national-id', leaves: true, render: (props) => <NationalIdControl {...props} /> })
+export const mrzBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'mrz', leaves: true, render: (props) => <MrzControl {...props} /> })

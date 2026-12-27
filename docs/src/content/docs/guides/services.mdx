@@ -10,7 +10,7 @@ the outside world — uploading a file, fetching a list of options, loading a
 referenced form — goes through a **service** you can replace. Override once at
 app startup and every builder and renderer on the page picks it up.
 
-## The five services
+## The six services
 
 | Service | Default | Replace it when… |
 |---|---|---|
@@ -19,6 +19,7 @@ app startup and every builder and renderer on the page picks it up.
 | `fileUploadService` | `Base64FileUploadService` (data URLs) | you want real uploads instead of inlined base64 |
 | `specSourceService` | `FetchSpecSourceService` | [nested forms](../nested-forms/) come from your own store |
 | `optionSourceService` | `FetchOptionSourceService` | shared option catalogs come from your own store |
+| `uniquenessService` | none | a field must hold an answer [no other submission has](../validation/#unique-answers) |
 
 ```ts title="app-startup.ts"
 import { services, UrlFileUploadService } from '@streamline-pulse/formkrafter-core'

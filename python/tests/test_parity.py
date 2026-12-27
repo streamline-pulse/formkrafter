@@ -8,6 +8,7 @@ when it is stale, so a core change the port does not follow shows up here.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from formkrafter import (
     CORE_VERSION,
     SchemaInvalid,
     build_validation_schema,
+    collect_unique_checks,
     jsonlogic,
     lint_spec,
     prepare_form_data,
@@ -87,6 +89,15 @@ def test_same_preparation(name: str) -> None:
     case = CASES[name]
     for sample, prepared in zip(case["data"], expected, strict=True):
         assert prepare_form_data(case["spec"], sample, case.get("scope"), now=case.get("now")) == prepared
+
+
+@pytest.mark.parametrize("name", [case["name"] for case in EXPECTED["cases"] if "unique" in case])
+def test_same_answers_to_look_up(name: str) -> None:
+    expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["unique"]
+    case = CASES[name]
+    for sample, checks in zip(case["data"], expected, strict=True):
+        found = collect_unique_checks(case["spec"], sample, case["locales"][0], case.get("scope"))
+        assert [asdict(check) for check in found] == checks
 
 
 def _logic_result(value: object) -> object:
