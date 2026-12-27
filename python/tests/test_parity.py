@@ -8,11 +8,21 @@ when it is stale, so a core change the port does not follow shows up here.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
 
-from formkrafter import CORE_VERSION, SchemaInvalid, build_validation_schema, jsonlogic, lint_spec, validate_form_data
+from formkrafter import (
+    CORE_VERSION,
+    SchemaInvalid,
+    build_validation_schema,
+    collect_unique_checks,
+    jsonlogic,
+    lint_spec,
+    prepare_form_data,
+    validate_form_data,
+)
 from formkrafter._js import UNDEFINED
 from formkrafter.identity import (
     check_company_registry,
@@ -23,6 +33,7 @@ from formkrafter.identity import (
     format_plate,
     parse_mrz,
 )
+from formkrafter.moments import format_iso_moment, local_now, resolve_moment
 from formkrafter.testing import as_json, browser_enforced_nothing
 
 PARITY = Path(__file__).parents[2] / "parity"
@@ -56,19 +67,37 @@ def test_same_lint(name: str) -> None:
 @pytest.mark.parametrize(("name", "index"), PARAMS)
 def test_same_verdict(name: str, index: int) -> None:
     expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["locales"][index]
+    options = {"rule_scope": CASES[name].get("scope"), "now": CASES[name].get("now")}
     for sample, verdict in zip(CASES[name]["data"], expected["results"], strict=True):
         if "error" in verdict:  # the core throws (a rule with an unknown operation): so does the port
             with pytest.raises(jsonlogic.JsonLogicError, match=verdict["error"]):
-                validate_form_data(CASES[name]["spec"], sample, expected["locale"])
+                validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options)
             continue
         if browser_enforced_nothing(verdict):
             with pytest.raises(SchemaInvalid):
-                validate_form_data(CASES[name]["spec"], sample, expected["locale"])
+                validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options)
             continue
-        result = validate_form_data(CASES[name]["spec"], sample, expected["locale"]).to_dict()
+        result = validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options).to_dict()
         assert result == verdict, f"data: {json.dumps(sample, ensure_ascii=False)}"
         # first error per field: the keys come out in the core's order too
         assert list(result["errors"]) == list(verdict["errors"])
+
+
+@pytest.mark.parametrize("name", [case["name"] for case in EXPECTED["cases"] if "prepared" in case])
+def test_same_preparation(name: str) -> None:
+    expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["prepared"]
+    case = CASES[name]
+    for sample, prepared in zip(case["data"], expected, strict=True):
+        assert prepare_form_data(case["spec"], sample, case.get("scope"), now=case.get("now")) == prepared
+
+
+@pytest.mark.parametrize("name", [case["name"] for case in EXPECTED["cases"] if "unique" in case])
+def test_same_answers_to_look_up(name: str) -> None:
+    expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["unique"]
+    case = CASES[name]
+    for sample, checks in zip(case["data"], expected, strict=True):
+        found = collect_unique_checks(case["spec"], sample, case["locales"][0], case.get("scope"))
+        assert [asdict(check) for check in found] == checks
 
 
 def _logic_result(value: object) -> object:
@@ -92,6 +121,12 @@ def test_same_identifier_checks() -> None:
     assert [[check_plate(f, v), format_plate(f, v)] for f, v in UTILS["plates"]] == expected["plates"]
     registries = [[check_company_registry(f, v), format_company_registry(f, v)] for f, v in UTILS["registries"]]
     assert registries == expected["registries"]
+
+
+def test_same_limits() -> None:
+    for (limit, scope, now), expected in zip(UTILS["limits"], EXPECTED["utils"]["limits"], strict=True):
+        moment = resolve_moment(limit, scope, local_now(now))
+        assert ([moment.kind, format_iso_moment(moment)] if moment else None) == expected, limit
 
 
 def test_same_mrz_reading() -> None:

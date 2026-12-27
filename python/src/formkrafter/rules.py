@@ -8,6 +8,7 @@ browser's sandbox only: they raise `JavaScriptRule`, unless `javascript="skip"` 
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from formkrafter import jsonlogic
@@ -68,19 +69,29 @@ def get_affected_properties(
     return properties
 
 
-def hidden_keys(spec: Any, data: Any = None, javascript: JavaScriptMode = "raise") -> set[str]:
-    """The keys the rules hide on this data: a hidden panel hides everything under it, collections stop
+@dataclass(frozen=True)
+class RuleEffects:
+    """What the rules make of the fields on this data."""
+
+    hidden: set[str]
+    # The fields a rule requires (True) or frees (False)
+    required: dict[str, bool]
+
+
+def rule_effects(spec: Any, data: Any = None, javascript: JavaScriptMode = "raise") -> RuleEffects:
+    """The fields the rules hide, require and free: a hidden panel hides everything under it, collections stop
     the walk (their rows have their own rules)."""
-    hidden: set[str] = set()
+    effects = RuleEffects(set(), {})
 
     def walk(brick: BrickSpec, parent_hidden: bool) -> None:
         rules = brick.get("rules")
-        is_hidden = parent_hidden or (
-            bool(rules) and get_affected_properties(rules, data, javascript).get("hidden") is True
-        )
-        key = configs_of(brick).get("key")
+        affected = get_affected_properties(rules, data, javascript) if rules else {}
+        is_hidden = parent_hidden or affected.get("hidden") is True
+        key: Any = configs_of(brick).get("key")
         if is_hidden and key:
-            hidden.add(key)
+            effects.hidden.add(key)
+        if key and isinstance(affected.get("required"), bool):
+            effects.required[key] = affected["required"]
         if brick.get("type") == "collection":
             return
         for child in brick.get("children") or []:
@@ -89,18 +100,23 @@ def hidden_keys(spec: Any, data: Any = None, javascript: JavaScriptMode = "raise
     plain = as_spec(spec)
     if plain:
         walk(plain, False)
-    return hidden
+    return effects
 
 
-def javascript_hiding(brick: BrickSpec) -> Iterator[str]:
-    """Names of the brick's rules whose hiding depends on JavaScript."""
+def hidden_keys(spec: Any, data: Any = None, javascript: JavaScriptMode = "raise") -> set[str]:
+    """The keys the rules hide on this data."""
+    return rule_effects(spec, data, javascript).hidden
+
+
+def javascript_deciding(brick: BrickSpec, target: str) -> Iterator[str]:
+    """Names of the brick's rules that set `target` (`hidden`, `required`) through JavaScript."""
     for rule in brick.get("rules") or []:
         if not isinstance(rule, Mapping):
             continue
         effects = [e for e in rule.get("effects") or [] if isinstance(e, Mapping)]
-        hides = [e for e in effects if (e.get("property") or {}).get("target") == "hidden"]
-        if not hides:
+        decides = [e for e in effects if (e.get("property") or {}).get("target") == target]
+        if not decides:
             continue
-        if _is_js_rule(rule) or any((e.get("property") or {}).get("type") == "code" and e.get("code") for e in hides):
+        if _is_js_rule(rule) or any((e.get("property") or {}).get("type") == "code" and e.get("code") for e in decides):
             name = rule.get("name")
             yield "undefined" if name is None else str(name)

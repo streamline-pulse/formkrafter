@@ -23,6 +23,7 @@ function RegistryControl(props: NativeBrickProps & { format: (raw: string) => st
         onBlur={() => {
           const raw = props.data
           if (typeof raw === 'string' && raw.trim()) props.onDataChange(props.format(raw))
+          props.onLeave?.()
         }}
         style={{
           borderWidth: 1,
@@ -40,11 +41,13 @@ function RegistryControl(props: NativeBrickProps & { format: (raw: string) => st
 export const vehiclePlateBrick: NativeBrick = createNativeBrick({
   type: 'input',
   id: 'vehicle-plate',
+  leaves: true,
   render: (props) => <RegistryControl {...props} format={(raw) => formatPlate(String(props.configs.plateFormat ?? 'generic'), raw)} />,
 })
 
 export const companyRegistryBrick: NativeBrick = createNativeBrick({
   type: 'input',
   id: 'company-registry',
+  leaves: true,
   render: (props) => <RegistryControl {...props} format={(raw) => formatCompanyRegistry(String(props.configs.registryFormat ?? 'generic'), raw)} />,
 })

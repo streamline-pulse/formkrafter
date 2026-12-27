@@ -39,6 +39,11 @@ export interface FormRendererHandle {
    * could not be read. To wait for before `submit` when a list may have been read offline.
    */
   settleChoices: () => Promise<void>
+  /**
+   * Waits for the host (`services.uniquenessService`) to say which unique answers are already taken.
+   * To wait for before `submit` when the form holds some.
+   */
+  settleUnique: () => Promise<void>
 }
 
 export const FormRenderer = forwardRef<FormRendererHandle, FormRendererProps>(
@@ -52,6 +57,7 @@ export const FormRenderer = forwardRef<FormRendererHandle, FormRendererProps>(
       validate: () => engine.validate(),
       submit: () => engine.submit(),
       settleChoices: () => engine.settleChoices(),
+      settleUnique: () => engine.settleUnique(),
     }), [engine])
 
     if (!spec) return null

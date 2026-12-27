@@ -9,6 +9,9 @@ import { safeHtml } from '../utils/html';
 import { fkT, fkTOr } from '../i18n/i18n';
 import {
   collectRecapItems,
+  dayRules,
+  defaultValidationMessage,
+  parseMoment,
   resolveLocalizedText, parseMrz, formatIban,
   parseDocumentFields,
   parseDocumentFills,
@@ -20,7 +23,7 @@ import {
   formatCompanyRegistry,
 } from '@streamline-pulse/formkrafter-core';
 import type { SlotRules } from '@streamline-pulse/formkrafter-core';
-import type { BrickSpec, RecapItem } from '@streamline-pulse/formkrafter-core';
+import type { BrickSpec, RecapItem, Validation } from '@streamline-pulse/formkrafter-core';
 import type { WcBrickProps } from './create-brick';
 import type { UnitAmount } from '../components/fk-unit-input/fk-unit-input';
 
@@ -343,6 +346,14 @@ export const textareaBrick = createBrick({
     ),
 });
 
+/** What the arrows of a number add: its step, or its smallest decimal. */
+const numberStep = (validations?: Validation[]): string | undefined => {
+  const rule = (name: string) => validations?.find(({ validator }) => validator === name)?.value;
+  const [step, decimals] = [rule('step'), rule('decimals')];
+  if (typeof step === 'number' && step > 0) return String(step);
+  return typeof decimals === 'number' && decimals > 0 ? (10 ** -decimals).toFixed(decimals) : undefined;
+};
+
 export const numberBrick = createBrick({
   type: 'input',
   dataType: 'number',
@@ -356,21 +367,61 @@ export const numberBrick = createBrick({
       'Number',
       adorned(
         props,
-        <input
-        {...invalidAttr(props)}
-        class="fk-field__input fk-adorned__input"
-        type="number"
-        value={props.data == null ? '' : String(props.data)}
-        placeholder={props.configs?.placeholder as string}
-        {...lock(props, true)}
-        onInput={(event) => {
-          const raw = (event.target as HTMLInputElement).value;
-          props.onDataChange?.(raw === '' ? undefined : Number(raw));
-        }}
-        />
+        props.configs?.thousands === true ? (
+          <fk-number-input
+            value={typeof props.data === 'number' ? props.data : undefined}
+            locale={props.locale}
+            placeholder={props.configs?.placeholder as string}
+            {...lockState(props)}
+            onNumberValueChange={(event: CustomEvent<number | undefined>) => {
+              event.stopPropagation();
+              props.onDataChange?.(event.detail);
+            }}
+          />
+        ) : (
+          <input
+            {...invalidAttr(props)}
+            class="fk-field__input fk-adorned__input"
+            type="number"
+            step={numberStep(props.validations)}
+            value={props.data == null ? '' : String(props.data)}
+            placeholder={props.configs?.placeholder as string}
+            {...lock(props, true)}
+            onInput={(event) => {
+              const raw = (event.target as HTMLInputElement).value;
+              props.onDataChange?.(raw === '' ? undefined : Number(raw));
+            }}
+          />
+        )
       )
     ),
 });
+
+const dateInput = (
+  props: WcBrickProps,
+  input: {
+    kind?: 'date' | 'datetime';
+    value: unknown;
+    label: string;
+    validations?: Validation[];
+    onChange: (value: string | undefined) => void;
+  }
+): VNode => (
+  <fk-date-input
+    kind={input.kind ?? 'date'}
+    value={typeof input.value === 'string' ? input.value : undefined}
+    validations={input.validations ?? props.validations}
+    dataMap={props.dataMap}
+    locale={props.locale}
+    placeholder={props.configs?.placeholder as string}
+    accessibleLabel={input.label}
+    {...lockState(props)}
+    onDateValueChange={(event: CustomEvent<string | undefined>) => {
+      event.stopPropagation();
+      input.onChange(event.detail);
+    }}
+  />
+);
 
 export const dateBrick = createBrick({
   type: 'input',
@@ -380,20 +431,14 @@ export const dateBrick = createBrick({
   category: 'Inputs',
   defaultConfigs: { label: 'Date' },
   render: (props) =>
-    field(
+    fieldBlock(
       props,
       'Date',
-      <input
-        {...invalidAttr(props)}
-        class="fk-field__input"
-        type="date"
-        value={(props.data as string) ?? ''}
-        {...lock(props, true)}
-        onInput={(event) => {
-          const raw = (event.target as HTMLInputElement).value;
-          props.onDataChange?.(raw === '' ? undefined : raw);
-        }}
-      />
+      dateInput(props, {
+        value: props.data,
+        label: labelOf(props, 'Date'),
+        onChange: (value) => props.onDataChange?.(value),
+      })
     ),
 });
 
@@ -465,15 +510,49 @@ export const multiSelectBrick = createBrick({
     ),
 });
 
-export const timeBrick = createTextVariant({
+export const timeBrick = createBrick({
+  type: 'input',
+  dataType: 'string',
   id: 'time',
   name: 'Time',
-  inputType: 'time',
+  category: 'Inputs',
+  defaultConfigs: { label: 'Time' },
+  render: (props) => {
+    const { min, max } = dayRules(props.validations, 'time', { scope: props.dataMap }, props.locale);
+    return field(
+      props,
+      'Time',
+      <input
+        {...invalidAttr(props)}
+        class="fk-field__input"
+        type="time"
+        min={min}
+        max={max}
+        value={textValue(props.data)}
+        {...lock(props, true)}
+        onInput={(event) => props.onDataChange?.((event.target as HTMLInputElement).value || undefined)}
+      />
+    );
+  },
 });
-export const datetimeBrick = createTextVariant({
+export const datetimeBrick = createBrick({
+  type: 'input',
+  dataType: 'string',
   id: 'datetime',
   name: 'Date / Time',
-  inputType: 'datetime-local',
+  category: 'Inputs',
+  defaultConfigs: { label: 'Date / Time' },
+  render: (props) =>
+    fieldBlock(
+      props,
+      'Date / Time',
+      dateInput(props, {
+        kind: 'datetime',
+        value: props.data,
+        label: labelOf(props, 'Date / Time'),
+        onChange: (value) => props.onDataChange?.(value),
+      })
+    ),
 });
 
 const staticOptions = (props: {
@@ -1205,27 +1284,30 @@ export const dateRangeBrick = createBrick({
       if (!next.from && !next.to) return props.onDataChange?.(undefined);
       props.onDataChange?.(next);
     };
-    const dateInput = (key: 'from' | 'to', label: string) => (
-      <label class="fk-range__part">
+    const part = (key: 'from' | 'to', label: string) => (
+      <div class="fk-range__part">
         <span>{label}</span>
-        <input
-          {...invalidAttr(props)}
-          class="fk-field__input"
-          type="date"
-          value={value[key] ?? ''}
-          {...(key === 'to' && value.from ? { min: value.from } : {})}
-          {...(key === 'from' && value.to ? { max: value.to } : {})}
-          {...lock(props, true)}
-          onInput={(event) => update({ [key]: (event.target as HTMLInputElement).value || undefined })}
-        />
-      </label>
+        {dateInput(props, {
+          value: value[key],
+          label: `${labelOf(props, 'Period')}, ${label}`,
+          // The end never comes before the start: the days it leaves are not to be chosen.
+          validations:
+            key === 'to' && parseMoment(value.from)
+              ? [
+                  ...(props.validations ?? []),
+                  { validator: 'earliest', value: value.from, message: defaultValidationMessage('dateRange', props.locale) },
+                ]
+              : props.validations,
+          onChange: (next) => update({ [key]: next }),
+        })}
+      </div>
     );
     return fieldBlock(
       props,
       'Period',
       <div class="fk-range">
-        {dateInput('from', fkT('range.from'))}
-        {dateInput('to', fkT('range.to'))}
+        {part('from', fkT('range.from'))}
+        {part('to', fkT('range.to'))}
       </div>
     );
   },
@@ -1252,6 +1334,7 @@ export const tabsBrick = createBrick({
         editable={props.editable}
         spec={props.brickSpec}
         dataMap={props.dataMap}
+        errors={props.errors}
         locale={props.locale}
         style={asInlineStyle(props.styles)}
       >
@@ -1359,7 +1442,9 @@ export const fileBrick = createBrick({
       <fk-file-input
         value={props.data as never}
         currentValue={props.currentData}
-        accept={props.configs?.accept as string}
+        validations={props.validations}
+        configs={props.configs}
+        locale={props.locale}
         uploadUrl={props.configs?.uploadUrl as string}
         multiple={props.configs?.multiple === true}
         {...lock(props, false)}
@@ -1402,6 +1487,7 @@ export const dataGridBrick = createBrick({
           locale={props.locale}
           utils={props.utils}
           annotations={props.annotations}
+          errors={props.errors}
           notes={props.notes}
           reviewable={props.reviewable === true}
           editableKeys={props.editableKeys}
@@ -1493,7 +1579,7 @@ export const stepperBrick = createBrick({
   name: 'Stepper',
   category: 'Layout',
   defaultConfigs: {
-    validateSteps: false,
+    validateSteps: true,
     allowStepClick: true,
     showSubmit: false,
   },
@@ -1512,6 +1598,7 @@ export const stepperBrick = createBrick({
         readOnly={props.readOnly === true || props.disabled === true}
         spec={props.brickSpec}
         dataMap={props.dataMap}
+        errors={props.errors}
         locale={props.locale}
         style={asInlineStyle(props.styles)}
       >

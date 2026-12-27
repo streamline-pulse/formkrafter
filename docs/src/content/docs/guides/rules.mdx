@@ -31,7 +31,7 @@ Each effect targets one property of the brick:
 |---|---|---|
 | `hidden` | boolean | removes the field from view **and from validation** |
 | `disabled` | boolean | renders it read-only |
-| `required` | boolean | makes it mandatory conditionally |
+| `required` | boolean | makes it mandatory, or optional with `false`, in the browser and on the server |
 | `value` | computed | overwrites the field's value |
 
 ## Two ways to write the trigger
@@ -107,6 +107,54 @@ services.jsRunnerService = new UnsafeEvalJsRunnerService()
 This uses real `eval`. Only do it when every spec on the page is authored by
 someone you trust as much as your own source code.
 </Aside>
+
+## Calculated values
+
+`configs.calculate` computes a field from the others. The field is read-only and
+follows every change:
+
+```json title="A total, rounded to the cent"
+{
+  "type": "input", "dataType": "number", "id": "number", "name": "Total",
+  "configs": {
+    "key": "total",
+    "label": "Total",
+    "calculate": {
+      "logic": { "*": [{ "var": "quantity" }, { "var": "price" }] },
+      "decimals": 2
+    }
+  }
+}
+```
+
+- `manual: true` lets the person write another value. The calculation then fills the
+  field while it is empty or still holds the former result.
+- The result stays empty until every answer it needs is there. `{ "var": ["discount", 0] }`
+  gives a missing answer a value instead.
+- In a data grid, a calculated field reads its own row first, and a field of the form
+  can add up a column.
+
+Authors do not write JSON Logic: the builder shows the calculation as a formula, and
+keeps the expression in the spec.
+
+| Formula | Meaning |
+|---|---|
+| `(price - discount) * quantity` | `+ - * / %` and parentheses, with the keys of the fields; `[a-key]` for a key that is not a plain word |
+| `round(total * 0.18, 2)` | also `min(…)` and `max(…)` |
+| `years(birth, today) >= 18` | also `days`, `months` and `now`; `=`, `!=`, `<`, `<=`, `>`, `>=` |
+| `if(total > 1000, 0, 25)` | also `and`, `or`, `not`, `empty(field)`, `contains(field, "text")` |
+| `sum(items.amount)`, `sum(items, quantity * price)`, `count(items)` | the rows of a data grid |
+| `default(discount, 0)` | another value while the answer is missing |
+| `first_name & " " & name` | texts put together |
+
+`parseFormula` and `printFormula` do the translation in your own tools.
+
+## Emptying what is hidden
+
+A hidden field is not validated, but it keeps its answer by default, so that it comes
+back when the field is shown again. `"clearWhenHidden": true` in its `configs` empties
+it instead. Set on a panel, it holds for every field inside, except those that say
+`false`. A field that is shown again starts with its default value.
 
 ## Rules and validation
 

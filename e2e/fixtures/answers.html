@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FormKrafter — the checks of the answers</title>
+    <link rel="stylesheet" href="/dist/formkrafter-wc.css" />
+    <style>
+      body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: #f6f8f9; }
+      body.dark { background: #0b1319; }
+      main { max-width: 30rem; margin: 0 auto; padding: 24px 16px; }
+      pre { color: #64748b; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <fk-form-render id="renderer" show-submit></fk-form-render>
+      <pre data-testid="data">—</pre>
+    </main>
+
+    <!-- ?locale=fr&theme=dark. -->
+    <script type="module">
+      import '/dist/formkrafter-wc.esm.js'
+      import { frFkTranslations, setFkLocale, setFkTranslations } from '/dist/index.esm.js'
+
+      const params = new URLSearchParams(location.search)
+      const locale = params.get('locale') ?? 'en'
+      document.documentElement.lang = locale
+      document.body.classList.toggle('dark', params.get('theme') === 'dark')
+      if (locale === 'fr') setFkTranslations(frFkTranslations)
+      setFkLocale(locale)
+
+      // The host holds the other submissions; the page has no bundler to import `services` from the core.
+      const services = globalThis[Symbol.for('formkrafter.core.services')]
+      services.uniquenessService = { isTaken: async ({ field, value }) => field === 'plate' && value === 'TG 1234 AB' }
+
+      const text = (en, fr) => ({ en, fr })
+      const input = (id, key, label, dataType = 'string', configs = {}, rest = {}) => ({
+        type: 'input',
+        dataType,
+        id,
+        name: label.en,
+        configs: { key, label, ...configs },
+        ...rest,
+      })
+
+      const renderer = document.getElementById('renderer')
+      renderer.locale = locale
+      renderer.spec = {
+        type: 'panel',
+        id: 'column',
+        name: 'Form',
+        configs: { key: 'form' },
+        children: [
+          input('text', 'plate', text('Plate', 'Plaque'), 'string', { trim: true, textCase: 'upper', placeholder: 'tg 1234 ab' }, {
+            validations: [
+              { validator: 'pattern', value: '^[A-Z]{2} ', message: text('{label}: start with the country', '{label} : commencez par le pays') },
+              { validator: 'unique', message: text('{label} already registered', '{label} déjà enregistrée') },
+            ],
+          }),
+          input('number', 'value', text('Declared value', 'Valeur déclarée'), 'number', { thousands: true, suffix: 'FCFA' }, {
+            validations: [{ validator: 'step', value: 500 }],
+          }),
+          input('textarea', 'reason', text('Reason', 'Motif'), 'string', { validateOn: 'blur' }, {
+            validations: [{ validator: 'minWords', value: 3 }],
+          }),
+          input('file', 'papers', text('Papers', 'Pièces'), 'object', { multiple: true }, {
+            validations: [
+              { validator: 'fileTypes', value: '.pdf, image/*' },
+              { validator: 'maxFileSize', value: 0.01 },
+              { validator: 'maxItems', value: 2 },
+            ],
+          }),
+          {
+            type: 'collection',
+            dataType: 'array',
+            id: 'data-grid',
+            name: 'Owners',
+            configs: { key: 'owners', label: text('Owners', 'Propriétaires') },
+            validations: [{ validator: 'minItems', value: 1, message: text('{label}: one at least', '{label} : un au moins') }],
+            children: [
+              input('text', 'name', text('Name', 'Nom'), 'string', { trim: true }, { validations: [{ validator: 'required' }] }),
+              input('text', 'card', text('Card', 'Carte'), 'string', {}, { validations: [{ validator: 'unique' }] }),
+            ],
+          },
+        ],
+      }
+      renderer.addEventListener('formDataChange', (event) => {
+        document.querySelector('[data-testid="data"]').textContent = JSON.stringify(event.detail.data)
+      })
+    </script>
+  </body>
+</html>

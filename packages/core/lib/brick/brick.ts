@@ -50,6 +50,8 @@ export interface BrickProps<DataType, Configs extends BrickBaseConfigs, Styles>
   notes?: Record<string, FieldAnnotation>;
   reviewable?: boolean;
   editableKeys?: string[];
+  /** The errors shown in the form, by key; those of a row are keyed `items[0].code`. */
+  errors?: Record<string, string>;
   locale?: string;
   children?: unknown;
   brickSpec?: BrickSpec;

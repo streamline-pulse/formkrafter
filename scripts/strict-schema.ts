@@ -16,7 +16,7 @@ type Schema = Record<string, unknown>;
 
 const TARGET = "packages/core/schema/form-spec.strict.schema.json";
 
-const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "email", "url"];
+const VALIDATORS = ["required", "minLength", "maxLength", "min", "max", "pattern", "minItems", "maxItems", "step", "decimals", "minWords", "maxWords", "inOptions", "maxFileSize", "fileTypes", "email", "url", "earliest", "latest", "closedWeekdays", "closedDates", "check", "unique"];
 
 // JsonLogic, the part forms need. Every operator takes an array of arguments.
 const OPERATORS: Record<string, string> = {
@@ -31,6 +31,12 @@ const OPERATORS: Record<string, string> = {
   and: "all arguments true",
   or: "at least one argument true",
   "+": "sum",
+  "-": "difference",
+  "*": "product",
+  "/": "division",
+  round: "[number, decimals]",
+  daysBetween: "days from the first date to the second",
+  yearsBetween: "whole years from the first date to the second: an age, with _today second",
   if: "[condition, then, else]",
 };
 
@@ -54,7 +60,10 @@ const configSchema = (config: CatalogConfig): Schema => {
 
 const VALUE_TYPES = { string: "string", number: "number", boolean: "boolean" } as const;
 
+const DATED = ["date", "datetime", "time"];
+
 const defaultValue = (brick: CatalogBrick): Schema | undefined => {
+  if (DATED.includes(brick.id)) return { anyOf: [{ type: "string", description: "The answer at the start." }, { $ref: "#/$defs/momentBound" }, { type: "null" }] };
   if (brick.dataType === "array") return nullable({ type: "array", description: "Values ticked or chosen at the start.", items: { type: "string" } });
   if (brick.dataType in VALUE_TYPES) return { type: [VALUE_TYPES[brick.dataType as keyof typeof VALUE_TYPES], "null"], description: "The answer at the start." };
   return undefined;
@@ -73,6 +82,7 @@ const brickSchema = (brick: CatalogBrick): Schema => {
   }
   const start = defaultValue(brick);
   if (start && brick.type === "input") configs.defaultValue = start;
+  if (brick.id === "number") configs.calculate = nullable({ $ref: "#/$defs/calculation" });
 
   const properties: Record<string, Schema> = {
     id: { type: "string", enum: [brick.id], description: brick.description },
@@ -80,7 +90,10 @@ const brickSchema = (brick: CatalogBrick): Schema => {
   if (Object.keys(configs).length) properties.configs = object(configs);
   if (brick.field) properties.validations = nullable({ type: "array", items: { $ref: "#/$defs/validation" } });
   properties.hiddenWhen = nullable({ $ref: "#/$defs/logic" });
-  if (brick.field) properties.disabledWhen = nullable({ $ref: "#/$defs/logic" });
+  if (brick.field) {
+    properties.disabledWhen = nullable({ $ref: "#/$defs/logic" });
+    properties.requiredWhen = nullable({ $ref: "#/$defs/logic" });
+  }
   if (brick.id === "row") {
     properties.layout = nullable(
       object({ columns: { type: ["integer", "null"], minimum: 1, maximum: 12, description: "Equal columns, so a field alone keeps its share." } }),
@@ -103,12 +116,47 @@ export function buildStrictSchema(): Schema {
   defs.option = object({ label: { type: "string" }, value: { type: "string" } });
   defs.validation = object({
     validator: { type: "string", enum: VALIDATORS },
-    value: { type: ["number", "string", "null"], description: "A number for min/max and the lengths, a regular expression for pattern, null otherwise." },
-    message: { type: ["string", "null"], description: "Replaces the built-in message." },
+    value: {
+      anyOf: [
+        { type: "number", description: "For min, max, the lengths, the item and word counts, step, decimals and maxFileSize (in megabytes)." },
+        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*." },
+        { $ref: "#/$defs/momentBound" },
+        { type: "array", description: "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.", items: { type: "integer" } },
+        {
+          type: "array",
+          description: "For closedDates: a date (YYYY-MM-DD), a day of every year (MM-DD), or a period.",
+          items: { anyOf: [{ type: "string" }, object({ from: { type: "string" }, to: { type: "string" } })] },
+        },
+        { $ref: "#/$defs/logic" },
+        { type: "null", description: "For required, email, url, inOptions and unique." },
+      ],
+    },
+    message: { type: ["string", "null"], description: "Replaces the built-in message. Always give one with check, a logic that must be true: it reads the other answers, and _value for this one." },
   });
+  const gap = (unit: string): Schema => ({ type: ["integer", "null"], description: `${unit} added; negative to go back.` });
+  defs.momentBound = object(
+    {
+      base: { type: "string", enum: ["today", "now", "field"] },
+      field: { type: ["string", "null"], description: "With base field: the key of the date the limit follows." },
+      years: gap("Years"),
+      months: gap("Months"),
+      days: gap("Days"),
+      hours: gap("Hours"),
+      minutes: gap("Minutes"),
+    },
+    "For earliest, latest and the first answer of a date: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
+  );
+  defs.calculation = object(
+    {
+      logic: { $ref: "#/$defs/logic" },
+      manual: { type: ["boolean", "null"], description: "True lets the person write another value." },
+      decimals: { type: ["integer", "null"], description: "Rounds the result." },
+    },
+    "The value computed from the other answers: an amount, a duration, what is left to pay.",
+  );
   defs.logic = {
     anyOf: [
-      object({ var: { type: "string", description: "The key of a field: its answer." } }),
+      object({ var: { type: "string", description: "The key of a field: its answer. _today and _now in check and calculate." } }),
       ...Object.entries(OPERATORS).map(([operator, meaning]) =>
         object({ [operator]: { type: "array", description: meaning, items: { $ref: "#/$defs/logicArgument" } } }),
       ),

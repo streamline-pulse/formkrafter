@@ -195,7 +195,7 @@ export class FkRulesEditor {
         >
           {OPERATORS.map((operator) => (
             <option value={operator.id} selected={operator.id === condition.operator}>
-              {operator.label}
+              {fkT(`rules.op.${operator.id}`)}
             </option>
           ))}
         </select>
@@ -217,47 +217,55 @@ export class FkRulesEditor {
 
   private renderEffect(ruleIndex: number, effect: Effect, effectIndex: number) {
     const target = effect.property?.target ?? 'hidden';
-    const type = effect.property?.type ?? 'boolean';
+    // Only a value is written as a text: the other effects are on or off.
+    const type = target === 'value' ? (effect.property?.type ?? 'string') : 'boolean';
+    const kindOf = (next: 'boolean' | 'string', property: string): Effect => ({
+      property: { target: property, type: next },
+      ...(next === 'boolean' ? { boolean: true } : { string: '' }),
+    });
 
     return (
       <div class="fk-rule__effect">
         <select
           class="fk-rule__control"
-          onChange={(event) =>
-            this.updateEffect(ruleIndex, effectIndex, {
-              ...effect,
-              property: {
-                target: (event.target as HTMLSelectElement).value,
-                type: type as 'boolean' | 'string',
-              },
-            })
-          }
+          aria-label={fkT('rules.effect')}
+          data-effect-target=""
+          onChange={(event) => {
+            const next = (event.target as HTMLSelectElement).value;
+            const nextType = next === 'value' ? 'string' : 'boolean';
+            this.updateEffect(
+              ruleIndex,
+              effectIndex,
+              nextType === type ? { ...effect, property: { target: next, type } } : kindOf(nextType, next)
+            );
+          }}
         >
           {EFFECT_TARGETS.map((candidate) => (
             <option value={candidate} selected={candidate === target}>
-              {candidate}
+              {fkT(`rules.effect.${candidate}`)}
             </option>
           ))}
         </select>
-        <select
-          class="fk-rule__control"
-          onChange={(event) => {
-            const nextType = (event.target as HTMLSelectElement).value as
-              | 'boolean'
-              | 'string';
-            this.updateEffect(ruleIndex, effectIndex, {
-              property: { target, type: nextType },
-              ...(nextType === 'boolean' ? { boolean: true } : { string: '' }),
-            });
-          }}
-        >
-          <option value="boolean" selected={type === 'boolean'}>
-            boolean
-          </option>
-          <option value="string" selected={type === 'string'}>
-            string
-          </option>
-        </select>
+        {target === 'value' ? (
+          <select
+            class="fk-rule__control"
+            aria-label={fkT('rules.valueType')}
+            onChange={(event) =>
+              this.updateEffect(
+                ruleIndex,
+                effectIndex,
+                kindOf((event.target as HTMLSelectElement).value as 'boolean' | 'string', target)
+              )
+            }
+          >
+            <option value="string" selected={type === 'string'}>
+              {fkT('rules.valueType.string')}
+            </option>
+            <option value="boolean" selected={type === 'boolean'}>
+              {fkT('rules.valueType.boolean')}
+            </option>
+          </select>
+        ) : null}
         {type === 'boolean' ? (
           <select
             class="fk-rule__control"
@@ -269,10 +277,10 @@ export class FkRulesEditor {
             }
           >
             <option value="true" selected={effect.boolean !== false}>
-              true
+              {fkT('rules.yes')}
             </option>
             <option value="false" selected={effect.boolean === false}>
-              false
+              {fkT('rules.no')}
             </option>
           </select>
         ) : (

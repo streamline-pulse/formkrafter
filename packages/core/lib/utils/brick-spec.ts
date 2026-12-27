@@ -1,12 +1,14 @@
 import type { JSONSchemaType } from "../validators/json-schema-type.js";
 import { resolveLocalizedText } from "./localized-text.js";
 import { defaultValidationMessage } from "../validators/default-messages.js";
+import { schemaChecks } from "../validators/checks.js";
 import type { Validator } from "../validators/validator.js";
 import type { Validation } from "../validators/validation.js";
 import type { Rule } from "../rules/rule.js";
 import type { BrickType } from "./brick-type.js";
 import type { BrickBaseConfigs } from "./common-brick-props.js";
 import type { BrickStyles } from "../utils/brick-styles.js";
+import { alignLimit, formatIsoMoment, resolveMoment, type FormClock, type MomentBound, type MomentKind } from "./moments.js";
 
 /** One column of a row: `auto`, `min-content`, `max-content`, `2fr`, `12rem`, `30%`, or `minmax(a, b)` of those. */
 export type RowTrack = string;
@@ -76,20 +78,82 @@ export function* iterateSchemaBricks(spec?: BrickSpec): Generator<BrickSpec> {
     }
 }
 
+/**
+ * What the rules and the checks of a collection's row read: the row, then the answers around it.
+ * A field of the row hides the outer answer of the same key, even while it is empty.
+ */
+export function rowScope(
+    collection: BrickSpec,
+    outer: Record<string, unknown> | undefined,
+    row: Record<string, unknown> | undefined
+): Record<string, unknown> {
+    const scope = { ...outer };
+    for (const child of collection.children ?? []) {
+        for (const brick of iterateSchemaBricks(child)) {
+            if (brick.configs?.key) delete scope[brick.configs.key];
+        }
+    }
+    return { ...scope, ...row };
+}
+
+/** The bricks whose value is a date or an hour, with the format it must have. */
+export const MOMENT_BRICKS: Readonly<Record<string, "date" | "datetime" | "time">> = {
+    date: "date",
+    datetime: "datetime",
+    time: "time",
+};
+
+const startingMoment = (value: unknown, kind: MomentKind, clock?: FormClock): unknown => {
+    if (typeof value !== "object" || value === null || !("base" in value)) return value;
+    const moment = resolveMoment(value as MomentBound, undefined, clock);
+    const aligned = moment && alignLimit(kind, moment);
+    return aligned && formatIsoMoment({ kind, at: aligned.at });
+};
+
+/** The `defaultValue` of a brick; a date can start at today, at now, or some days away (`{ base: "today", days: 1 }`). */
+export function startingValue(brick: BrickSpec, clock?: FormClock): unknown {
+    const value = brick.configs?.defaultValue;
+    const kind = Object.prototype.hasOwnProperty.call(MOMENT_BRICKS, brick.id) ? MOMENT_BRICKS[brick.id] : undefined;
+    if (kind) return startingMoment(value, kind, clock);
+    if (brick.id !== "date-range" || typeof value !== "object" || value === null) return value;
+    return Object.fromEntries(Object.entries(value).map(([end, at]) => [end, startingMoment(at, "date", clock)]));
+}
+
 export function defaultFormData(
-    spec?: BrickSpec
+    spec?: BrickSpec,
+    clock?: FormClock
 ): Record<string, unknown> {
     const defaults: Record<string, unknown> = {};
 
     for (const brick of iterateSchemaBricks(spec)) {
         const key = brick.configs?.key;
-        const value = brick.configs?.defaultValue;
-        if (key && value !== undefined && !(key in defaults)) {
-            defaults[key] = value;
-        }
+        if (!key || key in defaults || brick.configs?.defaultValue === undefined) continue;
+        const value = startingValue(brick, clock);
+        if (value !== undefined) defaults[key] = value;
     }
 
     return defaults;
+}
+
+/**
+ * The validations that hold on these answers: a rule that sets `required` adds it or takes it away.
+ * Renderers read them to mark the fields that must be answered.
+ */
+export function effectiveValidations(brick: BrickSpec, required: unknown): Validation[] | undefined {
+    if (typeof required !== "boolean") return brick.validations;
+    const own = brick.validations?.some(({ validator }) => validator === "required") === true;
+    if (required === own) return brick.validations;
+    return required
+        ? [...(brick.validations ?? []), { validator: "required" }]
+        : brick.validations?.filter(({ validator }) => validator !== "required");
+}
+
+/** `{label}` in a message is the name of the field: `configs.errorLabel`, or its label. */
+export function labelled(message: string, brick: Pick<BrickSpec, "configs">, locale?: string): string {
+    if (!message.includes("{label}")) return message;
+    const { errorLabel, label, key } = brick.configs ?? {};
+    const name = [errorLabel, label].map((text) => resolveLocalizedText(text, locale)).find((text) => typeof text === "string" && text);
+    return message.split("{label}").join(String(name ?? key ?? ""));
 }
 
 export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
@@ -120,6 +184,9 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             type: dataType,
             nullable: !isRequired,
         };
+        // A table that was never opened has no row.
+        if (brick.type === "collection" && brick.validations?.some(({ validator, value }) => validator === "minItems" && value != null))
+            property.missingIsEmpty = true;
         const messages: Record<string, string> = {
             type: defaultValidationMessage("type", locale),
         };
@@ -142,7 +209,7 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             } else if (validator === "max" && value != null) {
                 property.maximum = Number(value);
                 messages.maximum = message;
-            } else if (validator === "pattern" && typeof value === "string" && value) {
+            } else if (validator === "pattern" && typeof value === "string" && value && property.pattern === undefined) {
                 property.pattern = value;
                 messages.pattern = message;
             } else if (validator === "minItems" && value != null) {
@@ -169,7 +236,14 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             property.format = `identity-${brick.configs.idFormat}`;
             messages.format = defaultValidationMessage("identity", locale);
         }
+        const moment = Object.prototype.hasOwnProperty.call(MOMENT_BRICKS, brick.id) ? MOMENT_BRICKS[brick.id] : undefined;
+        if (moment && dataType === "string") {
+            property.format = moment;
+            messages.format = defaultValidationMessage(moment, locale);
+        }
         if (brick.id === "date-range") {
+            property.rangeDates = true;
+            messages.rangeDates = defaultValidationMessage("date", locale);
             property.dateRange = true;
             messages.dateRange = defaultValidationMessage("dateRange", locale);
         }
@@ -188,15 +262,22 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             messages.mrzValid = defaultValidationMessage("mrz", locale);
         }
 
-        property.errorMessage = messages;
+        const checks = schemaChecks(brick, dataType, locale);
+        if (checks.length) property.checks = checks.map((check) => ({ ...check, message: labelled(check.message, brick, locale) }));
+
+        property.errorMessage = Object.fromEntries(
+            Object.entries(messages).map(([keyword, message]) => [keyword, labelled(message, brick, locale)])
+        );
 
         properties[key] = property;
 
         if (isRequired) {
             required.push(key);
-            requiredErrorMessage[key] =
-                messageOf(isRequired.message) ??
-                defaultValidationMessage("required", locale);
+            requiredErrorMessage[key] = labelled(
+                messageOf(isRequired.message) ?? defaultValidationMessage("required", locale),
+                brick,
+                locale
+            );
         }
     }
 

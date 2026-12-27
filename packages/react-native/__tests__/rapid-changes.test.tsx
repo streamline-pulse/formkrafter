@@ -130,12 +130,19 @@ describe('two changes before a render', () => {
 
   test('both ends of a period', () => {
     mount([input('date-range', 'object', 'period')])
-    const [from, to] = inputs()
+    for (const end of buttons().filter((node) => String(node.props.accessibilityLabel).startsWith('period, '))) {
+      act(() => end.props.onPress())
+    }
+    // Both calendars are open on this month.
+    const days = buttons().filter((node) => node.props.testID)
+    const [from] = days.filter((node) => node.props.testID.endsWith('-05'))
+    const to = days.filter((node) => node.props.testID.endsWith('-09'))[1]
+    const chosen = { from: from.props.testID, to: to.props.testID }
     act(() => {
-      type(from, '2026-01-05')
-      type(to, '2026-01-09')
+      from.props.onPress()
+      to.props.onPress()
     })
-    expect(last?.period).toEqual({ from: '2026-01-05', to: '2026-01-09' })
+    expect(last?.period).toEqual(chosen)
   })
 
   test('boxes, tags and several choices', () => {

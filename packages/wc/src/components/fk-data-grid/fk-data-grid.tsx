@@ -1,6 +1,6 @@
 import { Component, Element, Event, Listen, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { ChoiceKeeper, iterateSchemaBricks, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
+import { ChoiceKeeper, checkedWhen, iterateSchemaBricks, rowScope, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
   FieldAnnotations,
@@ -8,6 +8,7 @@ import type {
   ValidationResult,
 } from '@streamline-pulse/formkrafter-core';
 import { fkT, fkTOr } from '../../i18n/i18n';
+import { fieldLeft, whenReleased } from '../../utils/checked-when';
 import type { BrickReviewChangeDetail } from '../../utils/events';
 
 @Component({
@@ -29,9 +30,11 @@ export class FkDataGrid {
   /** Review maps keyed `grid[index].field`, scoped to each row. */
   @Prop() annotations?: FieldAnnotations;
   @Prop() notes?: FieldAnnotations;
+  /** The errors that only the form can see, keyed `grid[index].field`: an answer given twice, or already taken. */
+  @Prop() errors?: Record<string, string>;
   @Prop() reviewable = false;
   @Prop() editableKeys?: string[];
-  /** Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells. */
+  /** Data map of the enclosing form: the rules and the checks of a row read its answers too. */
   @Prop() dataMap?: Record<string, unknown>;
 
   @Event() gridValueChange!: EventEmitter<
@@ -43,10 +46,10 @@ export class FkDataGrid {
     return this.spec.configs?.key ?? 'grid';
   }
 
-  private rowScoped(map: FieldAnnotations | undefined, index: number): FieldAnnotations | undefined {
+  private rowScoped<T>(map: Record<string, T> | undefined, index: number): Record<string, T> | undefined {
     if (!map) return undefined;
     const prefix = `${this.gridKey()}[${index}].`;
-    const scoped: FieldAnnotations = {};
+    const scoped: Record<string, T> = {};
     for (const [key, value] of Object.entries(map)) {
       if (key.startsWith(prefix)) scoped[key.slice(prefix.length)] = value;
     }
@@ -137,23 +140,25 @@ export class FkDataGrid {
     return this.rowSpecCache.rowSpec;
   }
 
-  private rowErrors(row: Record<string, unknown>): Record<string, string> {
+  private rowErrors(row: Record<string, unknown>, index: number): Record<string, string> {
     const present = Object.fromEntries(
       Object.entries(row).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined
       )
     );
 
-    return validateBrickSpecDataDetailed(this.rowSpec(), present, this.locale)
-      .errors;
+    return {
+      ...this.rowScoped(this.errors, index),
+      ...validateBrickSpecDataDetailed(this.rowSpec(), present, this.locale, this.scopeOf(present)).errors,
+    };
   }
 
-  private visibleRowErrors(id: number, row: Record<string, unknown>): Record<string, string> {
+  private visibleRowErrors(id: number, row: Record<string, unknown>, index: number): Record<string, string> {
     const touched = this.touched[id] ?? {};
     const errors: Record<string, string> = {};
 
-    for (const [key, message] of Object.entries(this.rowErrors(row))) {
-      if (touched[key]) errors[key] = message;
+    for (const [key, message] of Object.entries(this.rowErrors(row, index))) {
+      if (touched[key] || key.includes('[')) errors[key] = message;
     }
 
     return errors;
@@ -167,11 +172,39 @@ export class FkDataGrid {
     const index = this.ids.indexOf(id);
     if (index < 0) return;
 
-    const rowTouched = { ...(this.touched[id] ?? {}) };
-    for (const key of Object.keys(event.detail)) rowTouched[key] = true;
-    this.touched = { ...this.touched, [id]: rowTouched };
+    const written = Object.keys(event.detail);
+    this.touch(
+      id,
+      this.cells()
+        .filter((cell) => written.includes(cell.configs!.key!) && checkedWhen(cell, this.formSpec()) === 'change')
+        .map((cell) => cell.configs!.key!)
+    );
 
     this.writeRow(id, event.detail);
+  }
+
+  @Listen('focusout')
+  handleCellLeft(event: FocusEvent) {
+    const left = fieldLeft(event);
+    if (!left || left.element.closest('fk-data-grid') !== this.host) return;
+    if (checkedWhen(left.spec, this.formSpec()) !== 'blur') return;
+    const id = this.idFrom(event);
+    whenReleased(() => this.touch(id, [left.spec.configs!.key!]));
+  }
+
+  private touch(id: number, keys: string[]) {
+    if (id < 0 || !keys.length) return;
+    const touched = Object.fromEntries(keys.map((key) => [key, true]));
+    this.touched = { ...this.touched, [id]: { ...this.touched[id], ...touched } };
+  }
+
+  /** The fields of a row, those in its groups included. */
+  private cells(): BrickSpec[] {
+    return [...iterateSchemaBricks(this.rowSpec())].filter((brick) => brick.type !== 'panel' && brick.configs?.key);
+  }
+
+  private formSpec(): BrickSpec | undefined {
+    return (this.host.closest('fk-form-render') as HTMLFkFormRenderElement | null)?.spec;
   }
 
   private writeRow(id: number, patch: Record<string, unknown>) {
@@ -183,8 +216,8 @@ export class FkDataGrid {
       this.rows().map((row, i) => (i === index ? after : row))
     );
     this.choices.changed(
-      { ...this.contextMap(), ...before },
-      { ...this.contextMap(), ...after },
+      this.scopeOf(before),
+      this.scopeOf(after),
       String(id)
     );
   }
@@ -193,7 +226,7 @@ export class FkDataGrid {
     bricks: () => iterateSchemaBricks(this.rowSpec()),
     scope: (id) => {
       const row = this.rows()[this.ids.indexOf(Number(id))];
-      return row && { ...this.contextMap(), ...row };
+      return row && this.scopeOf(row);
     },
     write: (patch, id) => this.writeRow(Number(id), patch),
   });
@@ -213,13 +246,9 @@ export class FkDataGrid {
     const errors: Record<string, string> = {};
 
     rows.forEach((row, index) => {
-      const rowTouched: Record<string, boolean> = {};
-      for (const child of this.spec.children ?? []) {
-        if (child.configs?.key) rowTouched[child.configs.key] = true;
-      }
-      allTouched[this.ids[index]] = rowTouched;
+      allTouched[this.ids[index]] = Object.fromEntries(this.cells().map((cell) => [cell.configs!.key!, true]));
 
-      for (const [key, message] of Object.entries(this.rowErrors(row))) {
+      for (const [key, message] of Object.entries(this.rowErrors(row, index))) {
         errors[`${gridKey}[${index}].${key}`] = message;
       }
     });
@@ -272,8 +301,8 @@ export class FkDataGrid {
     next?.focus();
   }
 
-  private contextMap(): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(this.dataMap ?? {}).filter(([key]) => key.startsWith('_')));
+  private scopeOf(row: Record<string, unknown>): Record<string, unknown> {
+    return rowScope(this.spec, this.dataMap, row);
   }
 
   render() {
@@ -296,8 +325,8 @@ export class FkDataGrid {
                   brickSpec={child}
                   data={row}
                   readData={this.rowReader(id)}
-                  dataMap={{ ...this.contextMap(), ...row }}
-                  errors={this.visibleRowErrors(id, row)}
+                  dataMap={this.scopeOf(row)}
+                  errors={this.visibleRowErrors(id, row, index)}
                   annotations={this.rowScoped(this.annotations, index)}
                   notes={this.rowScoped(this.notes, index)}
                   reviewable={this.reviewable}

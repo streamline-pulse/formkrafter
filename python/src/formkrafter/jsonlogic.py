@@ -1,7 +1,8 @@
 """JsonLogic, as `json-logic-js` 2.0.5 evaluates it in the browser: JavaScript coercions included.
 
 `{"==": [1, "1"]}` is true, `{"+": ["1", 2]}` is 3, `{"<": [[2], 10]}` compares "2" with 10, `[]` is falsy.
-Rules written for the renderers give the same answer here.
+Rules written for the renderers give the same answer here. `round`, `daysBetween`, `monthsBetween` and
+`yearsBetween` are FormKrafter's own.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from formkrafter._js import (
     strict_equals,
     to_number,
 )
+from formkrafter.moments import add_months, parse_moment
 
 
 class JsonLogicError(ValueError):
@@ -214,6 +216,40 @@ def _merge(*values: Any) -> list[Any]:
     return out
 
 
+def round_to(value: float, decimals: float = 0) -> int | float:
+    """Half away from zero, the way amounts are rounded (`roundTo`)."""
+    places = 0 if math.isnan(decimals) else int(min(max(decimals, 0), 10))
+    factor = 10**places
+    scaled = abs(value) * factor
+    if not scaled < 1e15:
+        return value
+    rounded = math.floor(scaled + scaled * 4.4e-16 + 0.5) / factor
+    return _number(0 - rounded if value < 0 else rounded)
+
+
+def _round(value: Any = UNDEFINED, decimals: Any = UNDEFINED, *_: Any) -> int | float:
+    number = math.nan if value is None else float(to_number(value))
+    return _number(round_to(number, 0 if decimals is None or decimals is UNDEFINED else float(to_number(decimals))))
+
+
+def _whole_months(start: int, end: int) -> int:
+    # No month is longer than 31 days, so this never counts one too many.
+    months = (end - start) // 31
+    while add_months(start, months + 1) <= end:
+        months += 1
+    return months
+
+
+def _elapsed(count: Callable[[int, int], int]) -> Callable[..., int | float]:
+    def op(start: Any = UNDEFINED, end: Any = UNDEFINED, *_: Any) -> int | float:
+        first, last = parse_moment(start), parse_moment(end)
+        if first is None or last is None or "time" in (first.kind, last.kind):
+            return math.nan
+        return count(first.day, last.day) if first.day <= last.day else -count(last.day, first.day)
+
+    return op
+
+
 def _between(compare: Callable[[Any, Any], bool]) -> Callable[..., bool]:
     def op(a: Any = UNDEFINED, b: Any = UNDEFINED, c: Any = UNDEFINED) -> bool:
         if c is UNDEFINED:
@@ -246,6 +282,10 @@ _OPERATIONS: dict[str, Callable[..., Any]] = {
     "min": lambda *values: _extreme(lambda n, r: n < r, math.inf, *values),
     "max": lambda *values: _extreme(lambda n, r: n > r, -math.inf, *values),
     "merge": _merge,
+    "round": _round,
+    "daysBetween": _elapsed(lambda start, end: end - start),
+    "monthsBetween": _elapsed(_whole_months),
+    "yearsBetween": _elapsed(lambda start, end: _whole_months(start, end) // 12),
 }
 
 

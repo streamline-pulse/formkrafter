@@ -9,11 +9,13 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import lru_cache, partial
 from typing import Any
 
 from formkrafter._js import FORMATS, UNDEFINED, compile_pattern, js_compare, js_truthy
 from formkrafter._linear import LinearPattern
+from formkrafter.checks import CheckContext, check_failure, check_problem
 from formkrafter.identity import (
     PLATE_FORMATS,
     REGISTRY_FORMATS,
@@ -23,7 +25,9 @@ from formkrafter.identity import (
     parse_mrz,
 )
 from formkrafter.lint import validation_warnings
-from formkrafter.rules import hidden_keys, javascript_hiding
+from formkrafter.messages import default_validation_message
+from formkrafter.moments import Moment, local_now, parse_moment
+from formkrafter.rules import javascript_deciding, rule_effects
 from formkrafter.spec import (
     BrickSpec,
     as_spec,
@@ -31,7 +35,10 @@ from formkrafter.spec import (
     configs_of,
     iterate_bricks,
     iterate_schema_bricks,
+    row_scope,
 )
+from formkrafter.texts import labelled
+from formkrafter.unique import collect_unique_checks, repeated_answers
 
 COMPILE_FAILURE_PREFIX = "the validation schema failed to compile, so the data was refused: "
 
@@ -83,16 +90,32 @@ _VALIDATOR_OF = {
     "maxItems": "maxItems",
     "dateRange": "dateRange",
     "mrzValid": "mrz",
+    "rangeDates": "date",
 }
-_FORMAT_VALIDATOR = {"email": "email", "uri": "url", "identity-iban": "iban"}
+_FORMAT_VALIDATOR = {
+    "email": "email",
+    "uri": "url",
+    "identity-iban": "iban",
+    "date": "date",
+    "datetime": "datetime",
+    "time": "time",
+}
 _COUNTS = ("minLength", "maxLength", "minItems", "maxItems")
 
 # The formats the core registers on Ajv (validators/validator.ts); any other one fails the compilation.
 _IDENTITY_FORMATS = ["fr-nir", "bj-npi", "fr-siren", "fr-siret", "bj-ifu", "iban"] + [
     f"digits-{n}" for n in range(1, 21)
 ]
+
+
+def _is_moment(kind: str, value: Any) -> bool:
+    moment = parse_moment(value)
+    return moment is not None and moment.kind == kind
+
+
 _FORMAT_CHECKS: dict[str, Callable[[str], bool]] = {
     **FORMATS,
+    **{kind: partial(_is_moment, kind) for kind in ("date", "datetime", "time")},
     **{f"identity-{name}": partial(check_identity, name) for name in _IDENTITY_FORMATS},
     **{f"plate-{rule.id}": partial(check_plate, rule.id) for rule in PLATE_FORMATS},
     **{f"registry-{rule.id}": partial(check_company_registry, rule.id) for rule in REGISTRY_FORMATS},
@@ -141,6 +164,10 @@ def _failing_keywords(prop: Mapping[str, Any], value: Any, patterns: Mapping[str
             yield "minItems"
         if "maxItems" in prop and len(value) > prop["maxItems"]:
             yield "maxItems"
+    if prop.get("rangeDates") and isinstance(value, Mapping):
+        ends = (value.get("from", UNDEFINED), value.get("to", UNDEFINED))
+        if any(js_truthy(end) and not _is_moment("date", end) for end in ends):
+            yield "rangeDates"
     if prop.get("dateRange") and isinstance(value, Mapping):
         start, end = value.get("from", UNDEFINED), value.get("to", UNDEFINED)
         if js_truthy(start) and js_truthy(end) and js_compare(start, end) not in (-1, 0):
@@ -180,11 +207,18 @@ def _compile(schema: Mapping[str, Any]) -> dict[str, Any]:
         for keyword in ("minimum", "maximum"):
             if keyword in prop and (not _is_number(prop[keyword]) or not math.isfinite(prop[keyword])):
                 raise ValueError(f"schema is invalid: data/properties/{key}/{keyword} must be number")
-        if "pattern" in prop and prop["pattern"] not in patterns:
+        for index, check in enumerate(prop.get("checks", [])):
+            problem = check_problem(check)
+            if problem:
+                raise ValueError(
+                    f"schema is invalid: data/properties/{key}/checks/{index} ({check['validator']}) {problem}"
+                )
+        more = [check["value"] for check in prop.get("checks", []) if check["validator"] == "pattern"]
+        for pattern in [prop["pattern"], *more] if "pattern" in prop else []:
             try:
-                patterns[prop["pattern"]] = _linear_pattern(prop["pattern"])
+                patterns[pattern] = _linear_pattern(pattern)
             except Exception as error:  # re.error, or regex.error with the optional module
-                raise ValueError(f"Invalid regular expression: /{prop['pattern']}/: {error}") from error
+                raise ValueError(f"Invalid regular expression: /{pattern}/: {error}") from error
     return patterns
 
 
@@ -197,7 +231,7 @@ def _detail(keyword: str, prop: Mapping[str, Any], message: str) -> ErrorDetail:
         return ErrorDetail(family, message, variant)
     if keyword == "type":
         return ErrorDetail("type", message, prop.get("type"))
-    if keyword in ("dateRange", "mrzValid"):
+    if keyword in ("dateRange", "rangeDates", "mrzValid"):
         return ErrorDetail(_VALIDATOR_OF[keyword], message)
     return ErrorDetail(_VALIDATOR_OF[keyword], message, prop.get(keyword))
 
@@ -233,9 +267,9 @@ def _has_key(brick: BrickSpec) -> bool:
 def assert_supported(spec: Any) -> None:
     """Raise `SpecNotSupported` when validating the spec needs JavaScript, which the server does not run.
 
-    Refused: custom validators (`validator: "custom"`) and rules whose hiding of a data-carrying brick is
-    decided by JavaScript. JsonLogic rules are evaluated; JavaScript rules that do not hide fields cannot
-    change the verdict and are accepted.
+    Refused: custom validators (`validator: "custom"`) and rules that hide or require a data-carrying brick
+    through JavaScript. JsonLogic rules are evaluated; the other JavaScript rules cannot change the verdict and
+    are accepted.
     """
     spec = as_spec(spec)
     if not spec:
@@ -250,12 +284,13 @@ def assert_supported(spec: Any) -> None:
                 raise SpecNotSupported(
                     f"{path} ({brick.get('name')}): JavaScript custom validators do not run server-side"
                 )
-        rules = list(javascript_hiding(brick))
-        if rules and _has_key(brick):
-            raise SpecNotSupported(
-                f"{path} ({brick.get('name')}): rule {rules[0]!r} hides fields with JavaScript, "
-                "which does not run server-side"
-            )
+        for target, does in (("hidden", "hides"), ("required", "requires")):
+            rules = list(javascript_deciding(brick, target))
+            if rules and _has_key(brick):
+                raise SpecNotSupported(
+                    f"{path} ({brick.get('name')}): rule {rules[0]!r} {does} fields with JavaScript, "
+                    "which does not run server-side"
+                )
 
 
 def _compiled(spec: BrickSpec, locale: str | None) -> tuple[Mapping[str, Any] | None, dict[str, Any]]:
@@ -279,58 +314,110 @@ def assert_schema_compiles(spec: Any, locale: str | None = None) -> None:
             _compiled(level, locale)
 
 
+def _is_missing(prop: Mapping[str, Any], data: Mapping[str, Any], key: str) -> bool:
+    if key not in data:
+        return True
+    value = data[key]
+    # A period with one end is a period not given yet.
+    return bool(prop.get("dateRange")) and isinstance(value, Mapping) and not (value.get("from") and value.get("to"))
+
+
 def _validate_level(
-    spec: BrickSpec, data: dict[str, Any], locale: str | None, scope: Mapping[str, Any]
+    spec: BrickSpec, data: dict[str, Any], locale: str | None, context: CheckContext
 ) -> dict[str, ErrorDetail]:
     schema, patterns = _compiled(spec, locale)
     if not schema:
         return {}
 
     details: dict[str, ErrorDetail] = {}
+    effects = rule_effects(spec, context.scope, javascript="skip")
     for key, prop in schema["properties"].items():
-        if key not in data:
+        value = data.get(key, UNDEFINED)
+        if (
+            value is UNDEFINED
+            and prop.get("missingIsEmpty")
+            and not effects.required.get(key, key in schema["required"])
+        ):
+            value = []
+        if value is UNDEFINED:
             continue
-        failing = set(_failing_keywords(prop, data[key], patterns))
+        failing = set(_failing_keywords(prop, value, patterns))
         # ajv-errors reports in the order of `errorMessage`; an empty message is dropped like the core does
         for keyword, message in prop["errorMessage"].items():
             if keyword in failing and message:
                 details[key] = _detail(keyword, prop, message)
                 break
+        for check in [] if failing else prop.get("checks", []):
+            if check["validator"] == "pattern":
+                failed = isinstance(value, str) and not patterns[check["value"]].search(value)
+                message = check["message"] if failed else None
+            else:
+                message = check_failure(check, value, context)
+            if message:
+                rule = None if check["validator"] == "calculated" else check["value"]
+                details[key] = ErrorDetail(check["validator"], message, rule)
+                break
     required_messages = schema.get("errorMessage", {}).get("required", {})
-    for key in schema["required"]:
-        message = required_messages.get(key)
-        if key not in data and key not in details and message:
+    always = [key for key in schema["required"] if effects.required.get(key) is not False]
+    by_rule = [
+        key
+        for key, required in effects.required.items()
+        if required and key not in schema["required"] and key in schema["properties"]
+    ]
+    labels = (
+        {configs_of(brick).get("key"): configs_of(brick) for brick in iterate_schema_bricks(spec)} if by_rule else {}
+    )
+    default = default_validation_message("required", locale)
+    for key in [*always, *by_rule]:
+        message = required_messages.get(key) if key in always else labelled(default, labels[key], locale)
+        if key not in details and message and _is_missing(schema["properties"][key], data, key):
             details[key] = ErrorDetail("required", message)
     # a field the rules hide is not checked (its rows still are, as in the core)
-    for key in hidden_keys(spec, scope, javascript="skip"):
+    for key in effects.hidden:
         details.pop(key, None)
     return details
 
 
 def validate_form_data(
-    spec: Any, data: Any, locale: str | None = None, rule_scope: Mapping[str, Any] | None = None
+    spec: Any,
+    data: Any,
+    locale: str | None = None,
+    rule_scope: Mapping[str, Any] | None = None,
+    *,
+    now: datetime | str | None = None,
+    time_zone: str | None = None,
 ) -> ValidationResult:
     """Validate submitted data against a spec, as `validateFormData` does in the browser.
 
     Empty strings and nulls count as missing; collections are validated row by row, their errors keyed
     `items[0].field`; fields hidden by rules are not checked. `rule_scope` adds variables the rules read
-    (merged over the data, as the core does). Raises `SpecNotSupported` when the spec needs JavaScript, and
-    `SchemaInvalid` when the schema of the spec or of a collection's row template does not compile.
+    (merged over the data, as the core does).
+
+    `time_zone` (`Africa/Lome`) is where "today" is read, by the limits that follow it: give the one the browser
+    has (`setFkTimeZone`); `now` replaces the system's clock.
+
+    Raises `SpecNotSupported` when the spec needs JavaScript, and `SchemaInvalid` when the schema of the spec or of
+    a collection's row template does not compile.
     """
     spec = as_spec(spec)
     assert_supported(spec)
     assert_schema_compiles(spec, locale)
-    return _validate(spec, data, locale, rule_scope)
+    present = _strip_empty(data)
+    result = _validate(spec, present, locale, {**present, **(rule_scope or {})}, local_now(now, time_zone))
+    repeated = repeated_answers(collect_unique_checks(spec, present, locale, rule_scope))
+    missing = {key: message for key, message in repeated.items() if message and key not in result.errors}
+    if not missing:
+        return result
+    details = {**result.details, **{key: ErrorDetail("unique", message) for key, message in missing.items()}}
+    return ValidationResult(False, {**result.errors, **missing}, details, result.warnings)
 
 
 def _validate(
-    spec: BrickSpec | None, data: Any, locale: str | None, rule_scope: Mapping[str, Any] | None = None
+    spec: BrickSpec | None, present: dict[str, Any], locale: str | None, scope: Mapping[str, Any], now: Moment
 ) -> ValidationResult:
     if not spec:
         return ValidationResult(True, {})
-    present = _strip_empty(data)
-    scope = {**present, **rule_scope} if rule_scope else present
-    details = _validate_level(spec, present, locale, scope)
+    details = _validate_level(spec, present, locale, CheckContext(scope, now))
 
     for brick in iterate_schema_bricks(spec):
         key: Any = configs_of(brick).get("key")
@@ -338,7 +425,9 @@ def _validate(
             continue
         row_spec = _row_spec(brick)
         for index, row in enumerate(present[key]):
-            for field_key, detail in _validate(row_spec, row, locale).details.items():
+            cells = _strip_empty(row)
+            row_details = _validate(row_spec, cells, locale, row_scope(brick, scope, cells), now).details
+            for field_key, detail in row_details.items():
                 details.setdefault(f"{key}[{index}].{field_key}", detail)
 
     warnings = validation_warnings(spec)

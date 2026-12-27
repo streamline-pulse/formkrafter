@@ -1,10 +1,8 @@
 import { Component, Element, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import {
-  iterateSchemaBricks,
-  validateBrickSpecDataDetailed,
-} from '@streamline-pulse/formkrafter-core';
+import { iterateSchemaBricks, partIsValid } from '@streamline-pulse/formkrafter-core';
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core';
+import { showRowErrors } from '../../utils/checked-when';
 import { fkT } from '../../i18n/i18n';
 
 @Component({
@@ -21,6 +19,8 @@ export class FkStepper {
   @Prop() spec?: BrickSpec;
   @Prop() dataMap?: Record<string, unknown>;
   @Prop() locale?: string;
+  /** The errors shown in the form, by key. */
+  @Prop() errors?: Record<string, string>;
 
   @Event() stepTouch!: EventEmitter<{ keys: string[] }>;
   @Event() stepperSubmit!: EventEmitter<void>;
@@ -91,15 +91,7 @@ export class FkStepper {
 
   private stepValid(index: number): boolean {
     const stepSpec = this.stepSpec(index);
-    if (!stepSpec) return true;
-
-    const present = Object.fromEntries(
-      Object.entries(this.dataMap ?? {}).filter(
-        ([, value]) => value !== '' && value !== null && value !== undefined
-      )
-    );
-
-    return validateBrickSpecDataDetailed(stepSpec, present, this.locale).valid;
+    return !stepSpec || partIsValid(stepSpec, this.stepKeys(index), this);
   }
 
   private next = (event: MouseEvent) => {
@@ -107,10 +99,10 @@ export class FkStepper {
 
     if (
       !this.readOnly &&
-      this.config('validateSteps', false) &&
+      this.config('validateSteps', true) &&
       !this.stepValid(this.active)
     ) {
-      this.stepTouch.emit({ keys: this.stepKeys(this.active) });
+      this.showErrors(this.active);
       return;
     }
 
@@ -127,10 +119,10 @@ export class FkStepper {
 
     if (
       !this.readOnly &&
-      this.config('validateSteps', false) &&
+      this.config('validateSteps', true) &&
       !this.stepValid(this.active)
     ) {
-      this.stepTouch.emit({ keys: this.stepKeys(this.active) });
+      this.showErrors(this.active);
       return;
     }
 
@@ -145,17 +137,22 @@ export class FkStepper {
 
     if (!this.config('allowStepClick', true)) return;
 
-    if (this.config('validateSteps', false)) {
+    if (this.config('validateSteps', true)) {
       for (let i = this.active; i < index; i++) {
         if (!this.stepValid(i)) {
           this.active = i;
-          this.stepTouch.emit({ keys: this.stepKeys(i) });
+          this.showErrors(i);
           return;
         }
       }
     }
 
     this.active = index;
+  }
+
+  private showErrors(index: number) {
+    this.stepTouch.emit({ keys: this.stepKeys(index) });
+    showRowErrors(this.host.querySelector('.fk-stepper__body')?.children[index]);
   }
 
   render() {

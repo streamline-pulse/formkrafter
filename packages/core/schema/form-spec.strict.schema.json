@@ -103,6 +103,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -110,7 +120,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -198,6 +209,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -205,7 +226,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -293,6 +315,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -300,7 +332,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -388,6 +421,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -395,7 +438,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -491,6 +535,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -498,7 +552,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -557,6 +612,16 @@
                 "null"
               ],
               "description": "The answer at the start."
+            },
+            "calculate": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/calculation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -566,7 +631,8 @@
             "placeholder",
             "prefix",
             "suffix",
-            "defaultValue"
+            "defaultValue",
+            "calculate"
           ],
           "additionalProperties": false
         },
@@ -602,6 +668,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -609,7 +685,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -621,7 +698,7 @@
           "enum": [
             "date"
           ],
-          "description": "A date, stored as YYYY-MM-DD."
+          "description": "A date, stored as YYYY-MM-DD. Say which dates make sense: a date of birth is not after today, the end of a stay not before its start."
         },
         "configs": {
           "type": "object",
@@ -642,11 +719,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -689,6 +773,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -696,7 +790,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -708,7 +803,7 @@
           "enum": [
             "time"
           ],
-          "description": "A time of day, stored as HH:MM."
+          "description": "A time of day, stored as HH:MM. Limit it with earliest and latest when hours are closed."
         },
         "configs": {
           "type": "object",
@@ -729,11 +824,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -776,6 +878,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -783,7 +895,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -795,7 +908,7 @@
           "enum": [
             "datetime"
           ],
-          "description": "A date and a time."
+          "description": "A date and a time, stored as YYYY-MM-DDTHH:MM. The same limits as a date apply."
         },
         "configs": {
           "type": "object",
@@ -816,11 +929,18 @@
               "description": "Help shown under the question."
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "The answer at the start."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The answer at the start."
+                },
+                {
+                  "$ref": "#/$defs/momentBound"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -863,6 +983,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -870,7 +1000,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -950,6 +1081,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -957,7 +1098,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1053,6 +1195,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1060,7 +1212,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1148,6 +1301,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1155,7 +1318,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1258,6 +1422,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1265,7 +1439,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1360,6 +1535,16 @@
               "type": "null"
             }
           ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1367,7 +1552,8 @@
         "configs",
         "validations",
         "hiddenWhen",
-        "disabledWhen"
+        "disabledWhen",
+        "requiredWhen"
       ],
       "additionalProperties": false
     },
@@ -1440,6 +1626,16 @@
             }
           ]
         },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "children": {
           "type": "array",
           "description": "The fields of one row.",
@@ -1454,6 +1650,7 @@
         "validations",
         "hiddenWhen",
         "disabledWhen",
+        "requiredWhen",
         "children"
       ],
       "additionalProperties": false
@@ -1781,30 +1978,186 @@
             "pattern",
             "minItems",
             "maxItems",
+            "step",
+            "decimals",
+            "minWords",
+            "maxWords",
+            "inOptions",
+            "maxFileSize",
+            "fileTypes",
             "email",
-            "url"
+            "url",
+            "earliest",
+            "latest",
+            "closedWeekdays",
+            "closedDates",
+            "check",
+            "unique"
           ]
         },
         "value": {
-          "type": [
-            "number",
-            "string",
-            "null"
-          ],
-          "description": "A number for min/max and the lengths, a regular expression for pattern, null otherwise."
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "For min, max, the lengths, the item and word counts, step, decimals and maxFileSize (in megabytes)."
+            },
+            {
+              "type": "string",
+              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*."
+            },
+            {
+              "$ref": "#/$defs/momentBound"
+            },
+            {
+              "type": "array",
+              "description": "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.",
+              "items": {
+                "type": "integer"
+              }
+            },
+            {
+              "type": "array",
+              "description": "For closedDates: a date (YYYY-MM-DD), a day of every year (MM-DD), or a period.",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null",
+              "description": "For required, email, url, inOptions and unique."
+            }
+          ]
         },
         "message": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Replaces the built-in message."
+          "description": "Replaces the built-in message. Always give one with check, a logic that must be true: it reads the other answers, and _value for this one."
         }
       },
       "required": [
         "validator",
         "value",
         "message"
+      ],
+      "additionalProperties": false
+    },
+    "momentBound": {
+      "type": "object",
+      "description": "For earliest, latest and the first answer of a date: a limit counted from today, now or another answer. Born 18 years ago or more: latest, base today, years -18.",
+      "properties": {
+        "base": {
+          "type": "string",
+          "enum": [
+            "today",
+            "now",
+            "field"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "With base field: the key of the date the limit follows."
+        },
+        "years": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Years added; negative to go back."
+        },
+        "months": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Months added; negative to go back."
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Days added; negative to go back."
+        },
+        "hours": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Hours added; negative to go back."
+        },
+        "minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Minutes added; negative to go back."
+        }
+      },
+      "required": [
+        "base",
+        "field",
+        "years",
+        "months",
+        "days",
+        "hours",
+        "minutes"
+      ],
+      "additionalProperties": false
+    },
+    "calculation": {
+      "type": "object",
+      "description": "The value computed from the other answers: an amount, a duration, what is left to pay.",
+      "properties": {
+        "logic": {
+          "$ref": "#/$defs/logic"
+        },
+        "manual": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True lets the person write another value."
+        },
+        "decimals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Rounds the result."
+        }
+      },
+      "required": [
+        "logic",
+        "manual",
+        "decimals"
       ],
       "additionalProperties": false
     },
@@ -1815,7 +2168,7 @@
           "properties": {
             "var": {
               "type": "string",
-              "description": "The key of a field: its answer."
+              "description": "The key of a field: its answer. _today and _now in check and calculate."
             }
           },
           "required": [
@@ -1996,6 +2349,102 @@
           },
           "required": [
             "+"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "-": {
+              "type": "array",
+              "description": "difference",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "-"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "*": {
+              "type": "array",
+              "description": "product",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "*"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "/": {
+              "type": "array",
+              "description": "division",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "/"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "round": {
+              "type": "array",
+              "description": "[number, decimals]",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "round"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "daysBetween": {
+              "type": "array",
+              "description": "days from the first date to the second",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "daysBetween"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "yearsBetween": {
+              "type": "array",
+              "description": "whole years from the first date to the second: an age, with _today second",
+              "items": {
+                "$ref": "#/$defs/logicArgument"
+              }
+            }
+          },
+          "required": [
+            "yearsBetween"
           ],
           "additionalProperties": false
         },

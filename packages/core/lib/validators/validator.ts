@@ -1,10 +1,13 @@
 import type { BrickSpec } from "../utils/brick-spec.js";
-import { buildValidationSchema, iterateSchemaBricks } from "../utils/brick-spec.js";
+import { buildValidationSchema, iterateSchemaBricks, labelled } from "../utils/brick-spec.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
 import { evalBrickCode, getAffectedProperties } from "../brick/utils.js";
 import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
+import type { FormClock } from "../utils/moments.js";
+import { rowScope } from "../utils/brick-spec.js";
+import { collectUniqueChecks, repeatedAnswers } from "../utils/unique.js";
 
 const validatorCache = new WeakMap<BrickSpec, Map<string, Compiled>>();
 
@@ -17,8 +20,21 @@ export type Validator =
     | "pattern"
     | "minItems"
     | "maxItems"
+    | "step"
+    | "decimals"
+    | "minWords"
+    | "maxWords"
+    | "inOptions"
+    | "maxFileSize"
+    | "fileTypes"
     | "email"
     | "url"
+    | "earliest"
+    | "latest"
+    | "closedWeekdays"
+    | "closedDates"
+    | "check"
+    | "unique"
     | "custom";
 
 export type ValidationResult = {
@@ -107,10 +123,8 @@ const customErrors = (
             else if (result instanceof Error) errors[key] = result.message;
             else {
                 const resolved = resolveLocalizedText(validation.message, locale);
-                errors[key] =
-                    typeof resolved === "string"
-                        ? resolved
-                        : defaultValidationMessage("custom", locale);
+                const message = typeof resolved === "string" ? resolved : defaultValidationMessage("custom", locale);
+                errors[key] = labelled(message, brick, locale);
             }
         }
     }
@@ -118,52 +132,61 @@ const customErrors = (
     return errors;
 };
 
-const hiddenKeys = (
+type RuleEffects = {
+    hidden: Set<string>;
+    /** The fields a rule requires, with the message, or frees. */
+    required: Map<string, string | false>;
+};
+
+const ruleEffects = (
     brickSpec: BrickSpec,
-    dataMap: Record<string, unknown> | undefined
-): Set<string> => {
+    dataMap: Record<string, unknown> | undefined,
+    locale?: string
+): RuleEffects => {
     const hidden = new Set<string>();
+    const required: RuleEffects["required"] = new Map();
 
     const walk = (brick: BrickSpec, parentHidden: boolean) => {
-        const isHidden =
-            parentHidden ||
-            (brick.rules?.length
-                ? getAffectedProperties(brick.rules, dataMap).hidden === true
-                : false);
+        const affected = brick.rules?.length ? getAffectedProperties(brick.rules, dataMap) : undefined;
+        const isHidden = parentHidden || affected?.hidden === true;
 
         const key = brick.configs?.key;
         if (isHidden && key) hidden.add(key);
+        if (key && affected?.required === false) required.set(key, false);
+        if (key && affected?.required === true) required.set(key, labelled(defaultValidationMessage("required", locale), brick, locale));
 
         if (brick.type === "collection") return;
         for (const child of brick.children ?? []) walk(child, isHidden);
     };
 
     walk(brickSpec, false);
-    return hidden;
+    return { hidden, required };
 };
 
 export const validateBrickSpecDataDetailed = (
     brickSpec: BrickSpec,
     data: unknown,
     locale?: string,
-    ruleScope?: Record<string, unknown>
+    ruleScope?: Record<string, unknown>,
+    clock?: FormClock
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
     const { validate } = compiledValidator(brickSpec, locale);
-
-    const errors: Record<string, string> = validate ? validate(data) : {};
-
-    for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
-        if (!(key in errors)) errors[key] = message;
-    }
 
     const dataMap =
         ruleScope ??
         (typeof data === "object" && data !== null
             ? (data as Record<string, unknown>)
             : undefined);
-    for (const key of hiddenKeys(brickSpec, dataMap)) {
+    const { hidden, required } = ruleEffects(brickSpec, dataMap, locale);
+    const errors: Record<string, string> = validate ? validate(data, { scope: dataMap, clock, required }) : {};
+
+    for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
+        if (!(key in errors)) errors[key] = message;
+    }
+
+    for (const key of hidden) {
         delete errors[key];
     }
 
@@ -205,19 +228,41 @@ const rowSpecOf = (collection: BrickSpec): BrickSpec => {
     return rowSpec;
 };
 
+/**
+ * Validates submitted data against its spec: the rows of each collection too, their errors keyed
+ * `items[0].field`. `ruleScope` adds the answers the host gives beside the form; `clock` says what
+ * "today" is, for the limits that follow it.
+ */
 export const validateFormData = (
     brickSpec: BrickSpec,
     data: unknown,
     locale?: string,
-    ruleScope?: Record<string, unknown>
+    ruleScope?: Record<string, unknown>,
+    clock?: FormClock
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
 
     const present = stripEmpty(data);
-    const scope = ruleScope ? { ...present, ...ruleScope } : undefined;
+    // Every check of a submission reads the same instant.
+    const instant: FormClock = clock?.now === undefined ? { ...clock, now: new Date() } : clock;
+    const result = validateLevel(brickSpec, present, locale, { ...present, ...ruleScope }, instant);
+    const repeated = repeatedAnswers(collectUniqueChecks(brickSpec, present, locale, ruleScope));
+    for (const [key, message] of Object.entries(repeated)) {
+        if (!(key in result.errors) && message) result.errors[key] = message;
+    }
+    return { ...result, valid: Object.keys(result.errors).length === 0 };
+};
+
+const validateLevel = (
+    brickSpec: BrickSpec,
+    present: Record<string, unknown>,
+    locale: string | undefined,
+    scope: Record<string, unknown>,
+    clock: FormClock
+): ValidationResult => {
     const errors = {
-        ...validateBrickSpecDataDetailed(brickSpec, present, locale, scope).errors,
+        ...validateBrickSpecDataDetailed(brickSpec, present, locale, scope, clock).errors,
     };
 
     for (const brick of iterateSchemaBricks(brickSpec)) {
@@ -231,7 +276,8 @@ export const validateFormData = (
 
         const rowSpec = rowSpecOf(brick);
         rows.forEach((row, index) => {
-            const rowResult = validateFormData(rowSpec, row, locale);
+            const cells = stripEmpty(row);
+            const rowResult = validateLevel(rowSpec, cells, locale, rowScope(brick, scope, cells), clock);
             for (const [field, message] of Object.entries(rowResult.errors)) {
                 const prefixed = `${key}[${index}].${field}`;
                 if (!(prefixed in errors)) errors[prefixed] = message;

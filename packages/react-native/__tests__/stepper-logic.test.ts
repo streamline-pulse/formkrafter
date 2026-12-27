@@ -34,10 +34,10 @@ describe('stepper logic', () => {
 
   test('an incomplete step blocks, a complete one passes', () => {
     expect(stepValid(step, 0, {})).toBe(false)
-    expect(stepValid(step, 0, { fullName: 'Ada', email: 'ada@example.com' })).toBe(true)
+    expect(stepValid(step, 0, { dataMap: { fullName: 'Ada', email: 'ada@example.com' } })).toBe(true)
   })
 
   test('empty strings do not count as present data', () => {
-    expect(stepValid(step, 0, { fullName: '' })).toBe(false)
+    expect(stepValid(step, 0, { dataMap: { fullName: '' } })).toBe(false)
   })
 })

@@ -2,8 +2,10 @@
 
 use serde_json::{Map, Value};
 
-use crate::js;
-use crate::messages::default_validation_message;
+use crate::checks::{calculated_check, schema_check};
+use crate::js::{self, Js};
+use crate::messages::{default_validation_message, labelled};
+use crate::moments::{align_limit, resolve_moment, Moment, MomentKind};
 
 /// The spec as a JSON object; `None` when it is not one.
 pub fn as_spec(spec: &Value) -> Option<&Map<String, Value>> {
@@ -89,8 +91,40 @@ pub fn resolve_localized_text<'a>(value: &'a Value, locale: Option<&str>) -> &'a
     map.values().next().expect("non-empty")
 }
 
+fn starting_moment(value: &Value, kind: MomentKind, now: Moment) -> Option<Value> {
+    if value.get("base").is_none() {
+        return Some(value.clone());
+    }
+    let limit = resolve_moment(value, &Js::Undefined, now)?;
+    let at = align_limit(kind, limit)?.at;
+    Some(Value::String(Moment { kind, at }.to_iso()))
+}
+
+fn starting_value(brick: &Map<String, Value>, value: &Value, now: Moment) -> Option<Value> {
+    match (brick.get("id").and_then(Value::as_str), value) {
+        (Some("date"), _) => starting_moment(value, MomentKind::Date, now),
+        (Some("datetime"), _) => starting_moment(value, MomentKind::DateTime, now),
+        (Some("time"), _) => starting_moment(value, MomentKind::Time, now),
+        (Some("date-range"), Value::Object(ends)) => {
+            let ends = ends.iter().filter_map(|(end, at)| {
+                Some((end.clone(), starting_moment(at, MomentKind::Date, now)?))
+            });
+            Some(Value::Object(ends.collect()))
+        }
+        _ => Some(value.clone()),
+    }
+}
+
 /// The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`).
+///
+/// A date can start at today, at now or some days away (`{"base": "today", "days": 1}`), read in
+/// UTC; `default_form_data_at` takes the organisation's clock.
 pub fn default_form_data(spec: &Map<String, Value>) -> Map<String, Value> {
+    default_form_data_at(spec, Moment::utc_now())
+}
+
+/// `default_form_data`, with the clock the dates that start at today are read on.
+pub fn default_form_data_at(spec: &Map<String, Value>, now: Moment) -> Map<String, Value> {
     let mut defaults = Map::new();
     let mut bricks = Vec::new();
     iterate_schema_bricks(spec, &mut bricks);
@@ -101,14 +135,43 @@ pub fn default_form_data(spec: &Map<String, Value>) -> Map<String, Value> {
         if let (Some(key), Some(value)) = (key, value) {
             if truthy(key) {
                 if let Some(key) = key.as_str() {
-                    defaults
-                        .entry(key.to_string())
-                        .or_insert_with(|| value.clone());
+                    if defaults.contains_key(key) {
+                        continue;
+                    }
+                    if let Some(value) = starting_value(brick, value, now) {
+                        defaults.insert(key.to_string(), value);
+                    }
                 }
             }
         }
     }
     defaults
+}
+
+/// What the rules and the checks of a collection's row read: the row, then the answers around it.
+///
+/// A field of the row hides the outer answer of the same key, even while it is empty (`rowScope`).
+pub fn row_scope(collection: &Map<String, Value>, outer: &Js, row: &[(String, Js)]) -> Js {
+    let mut bricks = Vec::new();
+    if let Some(Value::Array(children)) = collection.get("children") {
+        for child in children.iter().filter_map(Value::as_object) {
+            iterate_schema_bricks(child, &mut bricks);
+        }
+    }
+    let own: Vec<&str> = bricks
+        .iter()
+        .filter_map(|brick| configs_of(brick).get("key").and_then(Value::as_str))
+        .collect();
+    let mut scope: Vec<(String, Js)> = match outer {
+        Js::Obj(entries) => entries
+            .iter()
+            .filter(|(key, _)| !own.contains(&key.as_str()) && !row.iter().any(|(k, _)| k == key))
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    };
+    scope.extend(row.iter().cloned());
+    Js::Obj(scope)
 }
 
 fn message_of(raw: Option<&Value>, locale: Option<&str>) -> Option<String> {
@@ -173,13 +236,24 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             .find(|v| v.get("validator").and_then(Value::as_str) == Some("required"));
 
         let mut prop = Map::new();
-        prop.insert("type".to_string(), data_type);
+        prop.insert("type".to_string(), data_type.clone());
         prop.insert("nullable".to_string(), Value::Bool(is_required.is_none()));
+        // A table that was never opened has no row.
+        let counts_rows = |validation: &&Map<String, Value>| {
+            validation.get("validator").and_then(Value::as_str) == Some("minItems")
+                && validation.get("value").is_some_and(|v| !v.is_null())
+        };
+        if brick.get("type").and_then(Value::as_str) == Some("collection")
+            && validations.iter().any(counts_rows)
+        {
+            prop.insert("missingIsEmpty".to_string(), Value::Bool(true));
+        }
         let mut messages = Map::new();
         messages.insert(
             "type".to_string(),
             Value::String(default_validation_message("type", locale, None)),
         );
+        let mut checks: Vec<Value> = Vec::new();
 
         for validation in &validations {
             let validator = validation.get("validator").and_then(Value::as_str);
@@ -206,12 +280,12 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                     );
                     messages.insert(keyword.to_string(), Value::String(message));
                 }
-            } else if validator == "pattern" {
-                if let Some(Value::String(pattern)) = value {
-                    if !pattern.is_empty() {
-                        prop.insert("pattern".to_string(), Value::String(pattern.clone()));
-                        messages.insert("pattern".to_string(), Value::String(message));
-                    }
+            } else if let ("pattern", Some(Value::String(pattern)), false) =
+                (validator, value, prop.contains_key("pattern"))
+            {
+                if !pattern.is_empty() {
+                    prop.insert("pattern".to_string(), Value::String(pattern.clone()));
+                    messages.insert("pattern".to_string(), Value::String(message));
                 }
             } else if validator == "email" {
                 prop.insert("format".to_string(), Value::String("email".to_string()));
@@ -219,6 +293,13 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             } else if validator == "url" {
                 prop.insert("format".to_string(), Value::String("uri".to_string()));
                 messages.insert("format".to_string(), Value::String(message));
+            } else if let Some(check) = schema_check(
+                validation,
+                message_of(validation.get("message"), locale),
+                configs,
+                locale,
+            ) {
+                checks.push(check);
             }
         }
 
@@ -249,7 +330,21 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                     }
                 }
             }
+            Some(moment @ ("date" | "datetime" | "time"))
+                if prop.get("type").and_then(Value::as_str) == Some("string") =>
+            {
+                prop.insert("format".to_string(), Value::String(moment.to_string()));
+                messages.insert(
+                    "format".to_string(),
+                    Value::String(default_validation_message(moment, locale, None)),
+                );
+            }
             Some("date-range") => {
+                prop.insert("rangeDates".to_string(), Value::Bool(true));
+                messages.insert(
+                    "rangeDates".to_string(),
+                    Value::String(default_validation_message("date", locale, None)),
+                );
                 prop.insert("dateRange".to_string(), Value::Bool(true));
                 messages.insert(
                     "dateRange".to_string(),
@@ -296,17 +391,34 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
             _ => {}
         }
 
-        prop.insert("errorMessage".to_string(), Value::Object(messages));
+        checks.extend(calculated_check(configs, &data_type, locale));
+        if !checks.is_empty() {
+            prop.insert("checks".to_string(), Value::Array(checks));
+        }
+        let messages = messages
+            .into_iter()
+            .map(|(keyword, message)| match message {
+                Value::String(text) => (keyword, Value::String(labelled(text, configs, locale))),
+                other => (keyword, other),
+            });
+        prop.insert(
+            "errorMessage".to_string(),
+            Value::Object(messages.collect()),
+        );
         properties.insert(key.clone(), Value::Object(prop));
 
         if let Some(required_validation) = is_required {
             required.push(Value::String(key.clone()));
             required_messages.insert(
                 key,
-                Value::String(message_or_default(
-                    required_validation.get("message"),
-                    "required",
-                    None,
+                Value::String(labelled(
+                    message_or_default(
+                        required_validation.get("message"),
+                        "required",
+                        None,
+                        locale,
+                    ),
+                    configs,
                     locale,
                 )),
             );

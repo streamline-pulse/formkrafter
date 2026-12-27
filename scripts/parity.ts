@@ -12,14 +12,30 @@ import { readFileSync, writeFileSync } from "node:fs";
 // Modules, not the index: the index re-exports types as values, which bun cannot load from source.
 import { buildValidationSchema, type BrickSpec } from "../packages/core/lib/utils/brick-spec.ts";
 import { lintSpec } from "../packages/core/lib/utils/lint-spec.ts";
+import { prepareFormData } from "../packages/core/lib/utils/prepare.ts";
+import { collectUniqueChecks } from "../packages/core/lib/utils/unique.ts";
 import { validateFormData } from "../packages/core/lib/validators/validator.ts";
 import { checkIdentity, formatIban } from "../packages/core/lib/utils/identity.ts";
 import { checkCompanyRegistry, checkPlate, formatCompanyRegistry, formatPlate } from "../packages/core/lib/utils/registries.ts";
+import { formatIsoMoment, resolveMoment, type MomentLimit } from "../packages/core/lib/utils/moments.ts";
 import { parseMrz } from "../packages/core/lib/utils/mrz.ts";
 // the core's own copy: workspaces install dependencies per package
 import jsonLogic from "../packages/core/node_modules/json-logic-js/logic.js";
 
-type Case = { name: string; spec: BrickSpec; locales: (string | null)[]; data: unknown[] };
+type Case = {
+  name: string;
+  spec: BrickSpec;
+  locales: (string | null)[];
+  data: unknown[];
+  /** The local date and time read as now; needed by a case with a limit that follows today. */
+  now?: string;
+  /** Answers the host gives beside the form. */
+  scope?: Record<string, unknown>;
+  /** Records what prepareFormData makes of each sample too. */
+  prepare?: boolean;
+  /** Records the answers collectUniqueChecks asks the host to look up. */
+  unique?: boolean;
+};
 
 const root = new URL("../parity/", import.meta.url);
 const cases = JSON.parse(readFileSync(new URL("cases.json", root), "utf8")) as Case[];
@@ -42,15 +58,19 @@ const core = JSON.parse(readFileSync(new URL("../packages/core/package.json", im
 
 const expected = {
   core: core.version,
-  cases: cases.map(({ name, spec, locales, data }) => ({
+  cases: cases.map(({ name, spec, locales, data, now, scope, prepare, unique }) => ({
     name,
+    ...(prepare
+      ? { prepared: data.map((sample) => prepareFormData(spec, sample as Record<string, unknown>, { context: scope, clock: { now } })) }
+      : {}),
+    ...(unique ? { unique: data.map((sample) => collectUniqueChecks(spec, sample, locales[0] ?? undefined, scope)) } : {}),
     lint: lintSpec(spec),
     locales: locales.map((locale) => ({
       locale,
       schema: buildValidationSchema(spec, locale ?? undefined),
       results: data.map((sample) => {
         try {
-          return validateFormData(spec, sample, locale ?? undefined);
+          return validateFormData(spec, sample, locale ?? undefined, scope, { now });
         } catch (error) {
           return { error: error instanceof Error ? error.message : String(error) };
         }
@@ -66,6 +86,10 @@ const expected = {
       checkCompanyRegistry(format, value),
       formatCompanyRegistry(format, value),
     ]),
+    limits: (utils.limits as [MomentLimit, Record<string, unknown>, string][]).map(([limit, scope, now]) => {
+      const moment = resolveMoment(limit, scope, { now });
+      return moment ? [moment.kind, formatIsoMoment(moment)] : null;
+    }),
     mrz: (utils.mrz as string[]).map((text) => parseMrz(text)),
   },
 };

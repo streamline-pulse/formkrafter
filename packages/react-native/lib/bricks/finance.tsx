@@ -33,6 +33,7 @@ function TextControl(props: NativeBrickProps & { numeric?: boolean; upper?: bool
         onChangeText={(text) => props.onDataChange(text === '' ? undefined : props.upper ? text.toUpperCase() : text)}
         onBlur={() => {
           if (props.onBlurFormat && value) props.onDataChange(props.onBlurFormat(value))
+          props.onLeave?.()
         }}
         style={inputStyle(theme, props.error)}
       />
@@ -66,6 +67,7 @@ function MoneyControl(props: NativeBrickProps) {
             const amount = Number(text)
             if (!Number.isNaN(amount)) props.onDataChange({ amount, currency: currency.current() })
           }}
+          onBlur={props.onLeave}
           style={{ ...inputStyle(theme, props.error), flex: 1 }}
         />
         <TextInput
@@ -89,6 +91,6 @@ function MoneyControl(props: NativeBrickProps) {
   )
 }
 
-export const taxIdBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'tax-id', render: (props) => <TextControl {...props} numeric /> })
-export const ibanBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'iban', render: (props) => <TextControl {...props} upper onBlurFormat={formatIban} /> })
-export const moneyBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'money', render: (props) => <MoneyControl {...props} /> })
+export const taxIdBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'tax-id', leaves: true, render: (props) => <TextControl {...props} numeric /> })
+export const ibanBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'iban', leaves: true, render: (props) => <TextControl {...props} upper onBlurFormat={formatIban} /> })
+export const moneyBrick: NativeBrick = createNativeBrick({ type: 'input', id: 'money', leaves: true, render: (props) => <MoneyControl {...props} /> })

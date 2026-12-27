@@ -12,13 +12,62 @@ export {
     iterateBricks,
     iterateSchemaBricks,
     defaultFormData,
+    rowScope,
+    effectiveValidations,
+    labelled,
+    startingValue,
+    MOMENT_BRICKS,
 } from "./utils/brick-spec.js";
+
+// Dates and times: the limits a field sets, and what "today" is
+export {
+    ClosedDate,
+    FormClock,
+    Moment,
+    MomentBound,
+    MomentKind,
+    MomentLimit,
+    addMonths,
+    civilFromDays,
+    dayNumber,
+    daysFromCivil,
+    daysInMonth,
+    fkTimeZone,
+    formatIsoMoment,
+    formatMoment,
+    isoDay,
+    isoWeekday,
+    localNow,
+    parseMoment,
+    parseTypedDate,
+    resolveMoment,
+    setFkTimeZone
+} from "./utils/moments.js";
+export {
+    CalendarMonth,
+    calendarMonth,
+    calendarYears,
+    dayBounds,
+    dayName,
+    dayOf
+} from "./utils/calendar.js";
+export { CheckContext, DayRules, dayRules, valueRefusal } from "./validators/checks.js";
+
+// Values that follow the other answers: calculated fields, hidden fields emptied
+export { Calculation, calculate, calculationOf, isCalculated, sameValue } from "./utils/calculate.js";
+export { PrepareOptions, prepareFormData, tidyText } from "./utils/prepare.js";
+export { UniqueCheck, UniquenessKeeper, collectUniqueChecks, repeatedAnswers } from "./utils/unique.js";
+export { editNumberText, formatNumberText, parseNumberText } from "./utils/number-text.js";
+export { applyLogic, logicProblem, logicScope, roundTo } from "./utils/logic.js";
+export { FormulaError, parseFormula, printFormula } from "./utils/formula.js";
 
 // Per-brick data plumbing, shared by every renderer
 export { getBrickData, wrapBrickData } from "./utils/brick-data.js";
 
 // Select option parsing, shared by every renderer
+export { CheckedWhen, checkedWhen, partIsValid } from "./utils/checked-when.js";
 export { SelectOption, normalizeOptions } from "./utils/options.js";
+export { listedOptions } from "./validators/value-checks.js";
 // Lists that follow other answers, shared by every renderer
 export {
     ChoiceKeeper,
@@ -139,6 +188,7 @@ export {
     enFkTranslations,
     registerFkTranslations,
     setFkLocale,
+    fkLocale,
     fkLocaleFallbacks,
     setFkContentLocales,
     fkContentLocales,
@@ -177,6 +227,7 @@ export type {
 } from "./services/spec-source-service.js";
 export { FetchOptionSourceService } from "./services/option-source-service.js";
 export { FilePickOptions, FilePickerService } from "./services/file-picker-service.js";
+export { UniquenessQuestion, UniquenessService } from "./services/uniqueness-service.js";
 export {
   DocumentReading,
   DocumentReadOptions,

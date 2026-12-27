@@ -1,7 +1,9 @@
 import { Component, Event, Host, Prop, h } from '@stencil/core';
 import type { EventEmitter, VNode } from '@stencil/core';
 import {
+  effectiveValidations,
   getAffectedProperties,
+  isCalculated,
   resolveLocalizedRecord,
 } from '@streamline-pulse/formkrafter-core';
 import type {
@@ -146,9 +148,10 @@ export class FkBrickRender {
       currentData: this.currentData,
       dataMap: this.dataMap,
       rootSpec: this.rootSpec ?? this.brickSpec,
+      errors: this.errors,
       error: spec.configs?.key ? this.errors[spec.configs.key] : undefined,
       disabled: editing ? false : this.disabled || affected.disabled === true,
-      readOnly: editing ? false : this.readOnly || lockedByKeys,
+      readOnly: editing ? false : this.readOnly || lockedByKeys || isCalculated(spec),
       annotation,
       note,
       review,
@@ -159,7 +162,7 @@ export class FkBrickRender {
       path: this.path,
       editable: editing,
       children: childNodes,
-      validations: spec.validations,
+      validations: editing ? spec.validations : effectiveValidations(spec, affected.required),
       rules: spec.rules,
       utils: this.utils,
       onDataChange: (value) => {

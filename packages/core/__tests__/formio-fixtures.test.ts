@@ -22,7 +22,7 @@ const brickByKey = (spec: BrickSpec, key: string): BrickSpec => {
 };
 
 const EXPECTED_WARNING_PATTERNS = [
-    "converted automatically",
+    "is checked once the field is filled",
     "configure services.fileUploadService",
     "button",
     "skipped — only",

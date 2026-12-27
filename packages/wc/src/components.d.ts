@@ -7,7 +7,7 @@
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressFeature } from "./components/fk-address-search/fk-address-search";
 import { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
-import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
+import { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, Validation, ValidationResult } from "@streamline-pulse/formkrafter-core";
 import { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 import { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 import { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -18,7 +18,7 @@ import { UnitAmount, UnitOption } from "./components/fk-unit-input/fk-unit-input
 import { FkVariable } from "./components/fk-variable-picker/fk-variable-picker";
 export { AddressFeature } from "./components/fk-address-search/fk-address-search";
 export { BrickAddDetail, BrickConfigsChangeDetail, BrickDropDetail, BrickPathDetail, BrickReviewChangeDetail, BrickRulesChangeDetail, BrickStepDetail, BrickStylesChangeDetail, BrickValidationsChangeDetail, DataChangeDetail, ReviewChangeDetail, SpecChangeDetail, ValidityChangeDetail } from "./utils/events";
-export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, ValidationResult } from "@streamline-pulse/formkrafter-core";
+export { BrickMold, BrickSpec, DocumentField, FieldAnnotations, SlotRules, UploadedFile, Utils, Validation, ValidationResult } from "@streamline-pulse/formkrafter-core";
 export { DocumentValue } from "./components/fk-document-reader/fk-document-reader";
 export { FormAnswer } from "./components/fk-property-panel/fk-property-panel";
 export { GeoGeometry, GeoMode, GeoZone } from "./components/fk-geo-map/fk-geo-map";
@@ -143,7 +143,7 @@ export namespace Components {
          */
         "currentValue"?: () => unknown;
         /**
-          * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
+          * Data map of the enclosing form: the rules and the checks of a row read its answers too.
          */
         "dataMap"?: Record<string, unknown>;
         /**
@@ -151,6 +151,10 @@ export namespace Components {
          */
         "disabled": boolean;
         "editableKeys"?: string[];
+        /**
+          * The errors that only the form can see, keyed `grid[index].field`: an answer given twice, or already taken.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "notes"?: FieldAnnotations;
         /**
@@ -169,6 +173,44 @@ export namespace Components {
         "utils": Utils;
         "validateRows": () => Promise<ValidationResult>;
         "value"?: unknown;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface FkDateInput {
+        "accessibleLabel"?: string;
+        /**
+          * The answers its limits follow.
+         */
+        "dataMap"?: Record<string, unknown>;
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        /**
+          * @default 'date'
+         */
+        "kind": 'date' | 'datetime';
+        "locale"?: string;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        /**
+          * The checks of the field: its limits and its closed days.
+         */
+        "validations"?: Validation[];
+        "value"?: string;
     }
     /**
      * Picks a document (file or camera on mobile), sends it to the host's
@@ -227,7 +269,7 @@ export namespace Components {
     interface FkEmptyForm {
     }
     interface FkFileInput {
-        "accept"?: string;
+        "configs"?: Record<string, unknown>;
         /**
           * Reads the value the form holds now, ahead of `value` until the next render.
          */
@@ -236,11 +278,13 @@ export namespace Components {
           * @default false
          */
         "disabled": boolean;
+        "locale"?: string;
         /**
           * @default false
          */
         "multiple": boolean;
         "uploadUrl"?: string;
+        "validations"?: Validation[];
         "value"?: UploadedFile | UploadedFile[];
     }
     interface FkFormBuilder {
@@ -413,6 +457,30 @@ export namespace Components {
          */
         "variables": { name: string; label?: string }[];
     }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface FkNumberInput {
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        "locale"?: string;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        "value"?: number;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -510,6 +578,10 @@ export namespace Components {
           * @default false
          */
         "editable": boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         /**
           * @default false
@@ -527,6 +599,10 @@ export namespace Components {
           * @default false
          */
         "editable": boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "spec"?: BrickSpec;
         /**
@@ -630,6 +706,10 @@ export interface FkDataGridCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkDataGridElement;
 }
+export interface FkDateInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkDateInputElement;
+}
 export interface FkDocumentReaderCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkDocumentReaderElement;
@@ -661,6 +741,10 @@ export interface FkGeoMapCustomEvent<T> extends CustomEvent<T> {
 export interface FkKeyValueCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkKeyValueElement;
+}
+export interface FkNumberInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkNumberInputElement;
 }
 export interface FkPropertyPanelCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -835,6 +919,27 @@ declare global {
         prototype: HTMLFkDataGridElement;
         new (): HTMLFkDataGridElement;
     };
+    interface HTMLFkDateInputElementEventMap {
+        "dateValueChange": string | undefined;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface HTMLFkDateInputElement extends Components.FkDateInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkDateInputElementEventMap>(type: K, listener: (this: HTMLFkDateInputElement, ev: FkDateInputCustomEvent<HTMLFkDateInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkDateInputElementEventMap>(type: K, listener: (this: HTMLFkDateInputElement, ev: FkDateInputCustomEvent<HTMLFkDateInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkDateInputElement: {
+        prototype: HTMLFkDateInputElement;
+        new (): HTMLFkDateInputElement;
+    };
     interface HTMLFkDocumentReaderElementEventMap {
         "documentChange": DocumentValue | undefined;
     }
@@ -999,6 +1104,26 @@ declare global {
     var HTMLFkKeyValueElement: {
         prototype: HTMLFkKeyValueElement;
         new (): HTMLFkKeyValueElement;
+    };
+    interface HTMLFkNumberInputElementEventMap {
+        "numberValueChange": number | undefined;
+    }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface HTMLFkNumberInputElement extends Components.FkNumberInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkNumberInputElementEventMap>(type: K, listener: (this: HTMLFkNumberInputElement, ev: FkNumberInputCustomEvent<HTMLFkNumberInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkNumberInputElementEventMap>(type: K, listener: (this: HTMLFkNumberInputElement, ev: FkNumberInputCustomEvent<HTMLFkNumberInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkNumberInputElement: {
+        prototype: HTMLFkNumberInputElement;
+        new (): HTMLFkNumberInputElement;
     };
     interface HTMLFkPropertyPanelElementEventMap {
         "brickConfigsChange": BrickConfigsChangeDetail;
@@ -1206,6 +1331,7 @@ declare global {
         "fk-brick-render": HTMLFkBrickRenderElement;
         "fk-code-editor": HTMLFkCodeEditorElement;
         "fk-data-grid": HTMLFkDataGridElement;
+        "fk-date-input": HTMLFkDateInputElement;
         "fk-document-reader": HTMLFkDocumentReaderElement;
         "fk-drop-area": HTMLFkDropAreaElement;
         "fk-empty-form": HTMLFkEmptyFormElement;
@@ -1215,6 +1341,7 @@ declare global {
         "fk-form-review": HTMLFkFormReviewElement;
         "fk-geo-map": HTMLFkGeoMapElement;
         "fk-key-value": HTMLFkKeyValueElement;
+        "fk-number-input": HTMLFkNumberInputElement;
         "fk-property-panel": HTMLFkPropertyPanelElement;
         "fk-rules-editor": HTMLFkRulesEditorElement;
         "fk-select-input": HTMLFkSelectInputElement;
@@ -1364,7 +1491,7 @@ declare namespace LocalJSX {
          */
         "currentValue"?: () => unknown;
         /**
-          * Data map of the enclosing form: its `_`-prefixed context (variables, API base…) reaches the cells.
+          * Data map of the enclosing form: the rules and the checks of a row read its answers too.
          */
         "dataMap"?: Record<string, unknown>;
         /**
@@ -1372,6 +1499,10 @@ declare namespace LocalJSX {
          */
         "disabled"?: boolean;
         "editableKeys"?: string[];
+        /**
+          * The errors that only the form can see, keyed `grid[index].field`: an answer given twice, or already taken.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "notes"?: FieldAnnotations;
         "onBrickReviewChange"?: (event: FkDataGridCustomEvent<BrickReviewChangeDetail>) => void;
@@ -1387,6 +1518,45 @@ declare namespace LocalJSX {
         "spec": BrickSpec;
         "utils": Utils;
         "value"?: unknown;
+    }
+    /**
+     * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+     * checks of the field refuse and says why; it works with the keyboard and by touch.
+     */
+    interface FkDateInput {
+        "accessibleLabel"?: string;
+        /**
+          * The answers its limits follow.
+         */
+        "dataMap"?: Record<string, unknown>;
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        /**
+          * @default 'date'
+         */
+        "kind"?: 'date' | 'datetime';
+        "locale"?: string;
+        "onDateValueChange"?: (event: FkDateInputCustomEvent<string | undefined>) => void;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        /**
+          * The checks of the field: its limits and its closed days.
+         */
+        "validations"?: Validation[];
+        "value"?: string;
     }
     /**
      * Picks a document (file or camera on mobile), sends it to the host's
@@ -1447,7 +1617,7 @@ declare namespace LocalJSX {
     interface FkEmptyForm {
     }
     interface FkFileInput {
-        "accept"?: string;
+        "configs"?: Record<string, unknown>;
         /**
           * Reads the value the form holds now, ahead of `value` until the next render.
          */
@@ -1456,12 +1626,14 @@ declare namespace LocalJSX {
           * @default false
          */
         "disabled"?: boolean;
+        "locale"?: string;
         /**
           * @default false
          */
         "multiple"?: boolean;
         "onFileValueChange"?: (event: FkFileInputCustomEvent<UploadedFile | UploadedFile[] | undefined>) => void;
         "uploadUrl"?: string;
+        "validations"?: Validation[];
         "value"?: UploadedFile | UploadedFile[];
     }
     interface FkFormBuilder {
@@ -1651,6 +1823,31 @@ declare namespace LocalJSX {
          */
         "variables"?: { name: string; label?: string }[];
     }
+    /**
+     * A number written the way of the language, its thousands apart once the field is left.
+     */
+    interface FkNumberInput {
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        "locale"?: string;
+        "onNumberValueChange"?: (event: FkNumberInputCustomEvent<number | undefined>) => void;
+        "placeholder"?: string;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        "value"?: number;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -1755,6 +1952,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "editable"?: boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "onStepTouch"?: (event: FkStepperCustomEvent<{ keys: string[] }>) => void;
         "onStepperSubmit"?: (event: FkStepperCustomEvent<void>) => void;
@@ -1774,6 +1975,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "editable"?: boolean;
+        /**
+          * The errors shown in the form, by key.
+         */
+        "errors"?: Record<string, string>;
         "locale"?: string;
         "onStepTouch"?: (event: FkTabsCustomEvent<{ keys: string[] }>) => void;
         "spec"?: BrickSpec;
@@ -1894,6 +2099,17 @@ declare namespace LocalJSX {
         "locale": string;
         "reviewable": boolean;
     }
+    interface FkDateInputAttributes {
+        "kind": 'date' | 'datetime';
+        "value": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
+        "locale": string;
+        "placeholder": string;
+        "accessibleLabel": string;
+    }
     interface FkDocumentReaderAttributes {
         "accept": string;
         "capture": boolean;
@@ -1910,7 +2126,7 @@ declare namespace LocalJSX {
     }
     interface FkFileInputAttributes {
         "disabled": boolean;
-        "accept": string;
+        "locale": string;
         "uploadUrl": string;
         "multiple": boolean;
     }
@@ -1949,6 +2165,15 @@ declare namespace LocalJSX {
         "valueLabel": string;
         "disabled": boolean;
         "readOnly": boolean;
+    }
+    interface FkNumberInputAttributes {
+        "value": number;
+        "locale": string;
+        "placeholder": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
     }
     interface FkPropertyPanelAttributes {
         "path": string;
@@ -2016,6 +2241,7 @@ declare namespace LocalJSX {
         "fk-brick-render": Omit<FkBrickRender, keyof FkBrickRenderAttributes> & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes]?: FkBrickRender[K] } & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes as `attr:${K}`]?: FkBrickRenderAttributes[K] } & { [K in keyof FkBrickRender & keyof FkBrickRenderAttributes as `prop:${K}`]?: FkBrickRender[K] };
         "fk-code-editor": Omit<FkCodeEditor, keyof FkCodeEditorAttributes> & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes]?: FkCodeEditor[K] } & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes as `attr:${K}`]?: FkCodeEditorAttributes[K] } & { [K in keyof FkCodeEditor & keyof FkCodeEditorAttributes as `prop:${K}`]?: FkCodeEditor[K] };
         "fk-data-grid": Omit<FkDataGrid, keyof FkDataGridAttributes> & { [K in keyof FkDataGrid & keyof FkDataGridAttributes]?: FkDataGrid[K] } & { [K in keyof FkDataGrid & keyof FkDataGridAttributes as `attr:${K}`]?: FkDataGridAttributes[K] } & { [K in keyof FkDataGrid & keyof FkDataGridAttributes as `prop:${K}`]?: FkDataGrid[K] };
+        "fk-date-input": Omit<FkDateInput, keyof FkDateInputAttributes> & { [K in keyof FkDateInput & keyof FkDateInputAttributes]?: FkDateInput[K] } & { [K in keyof FkDateInput & keyof FkDateInputAttributes as `attr:${K}`]?: FkDateInputAttributes[K] } & { [K in keyof FkDateInput & keyof FkDateInputAttributes as `prop:${K}`]?: FkDateInput[K] };
         "fk-document-reader": Omit<FkDocumentReader, keyof FkDocumentReaderAttributes> & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes]?: FkDocumentReader[K] } & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes as `attr:${K}`]?: FkDocumentReaderAttributes[K] } & { [K in keyof FkDocumentReader & keyof FkDocumentReaderAttributes as `prop:${K}`]?: FkDocumentReader[K] };
         "fk-drop-area": Omit<FkDropArea, keyof FkDropAreaAttributes> & { [K in keyof FkDropArea & keyof FkDropAreaAttributes]?: FkDropArea[K] } & { [K in keyof FkDropArea & keyof FkDropAreaAttributes as `attr:${K}`]?: FkDropAreaAttributes[K] } & { [K in keyof FkDropArea & keyof FkDropAreaAttributes as `prop:${K}`]?: FkDropArea[K] } & OneOf<"path", FkDropArea["path"], FkDropAreaAttributes["path"]>;
         "fk-empty-form": FkEmptyForm;
@@ -2025,6 +2251,7 @@ declare namespace LocalJSX {
         "fk-form-review": Omit<FkFormReview, keyof FkFormReviewAttributes> & { [K in keyof FkFormReview & keyof FkFormReviewAttributes]?: FkFormReview[K] } & { [K in keyof FkFormReview & keyof FkFormReviewAttributes as `attr:${K}`]?: FkFormReviewAttributes[K] } & { [K in keyof FkFormReview & keyof FkFormReviewAttributes as `prop:${K}`]?: FkFormReview[K] };
         "fk-geo-map": Omit<FkGeoMap, keyof FkGeoMapAttributes> & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes]?: FkGeoMap[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `attr:${K}`]?: FkGeoMapAttributes[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `prop:${K}`]?: FkGeoMap[K] };
         "fk-key-value": Omit<FkKeyValue, keyof FkKeyValueAttributes> & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes]?: FkKeyValue[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `attr:${K}`]?: FkKeyValueAttributes[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `prop:${K}`]?: FkKeyValue[K] };
+        "fk-number-input": Omit<FkNumberInput, keyof FkNumberInputAttributes> & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes]?: FkNumberInput[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `attr:${K}`]?: FkNumberInputAttributes[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `prop:${K}`]?: FkNumberInput[K] };
         "fk-property-panel": Omit<FkPropertyPanel, keyof FkPropertyPanelAttributes> & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes]?: FkPropertyPanel[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `attr:${K}`]?: FkPropertyPanelAttributes[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `prop:${K}`]?: FkPropertyPanel[K] };
         "fk-rules-editor": Omit<FkRulesEditor, keyof FkRulesEditorAttributes> & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes]?: FkRulesEditor[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `attr:${K}`]?: FkRulesEditorAttributes[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `prop:${K}`]?: FkRulesEditor[K] };
         "fk-select-input": Omit<FkSelectInput, keyof FkSelectInputAttributes> & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes]?: FkSelectInput[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `attr:${K}`]?: FkSelectInputAttributes[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `prop:${K}`]?: FkSelectInput[K] };
@@ -2056,6 +2283,11 @@ declare module "@stencil/core" {
             "fk-code-editor": LocalJSX.IntrinsicElements["fk-code-editor"] & JSXBase.HTMLAttributes<HTMLFkCodeEditorElement>;
             "fk-data-grid": LocalJSX.IntrinsicElements["fk-data-grid"] & JSXBase.HTMLAttributes<HTMLFkDataGridElement>;
             /**
+             * A date to type or to pick, and its hour for a date and time. The calendar greys out what the
+             * checks of the field refuse and says why; it works with the keyboard and by touch.
+             */
+            "fk-date-input": LocalJSX.IntrinsicElements["fk-date-input"] & JSXBase.HTMLAttributes<HTMLFkDateInputElement>;
+            /**
              * Picks a document (file or camera on mobile), sends it to the host's
              * document reader, then shows the text and the requested fields, which the
              * user can correct before the form is submitted.
@@ -2084,6 +2316,10 @@ declare module "@stencil/core" {
              * local until named; values accept template variables through the picker.
              */
             "fk-key-value": LocalJSX.IntrinsicElements["fk-key-value"] & JSXBase.HTMLAttributes<HTMLFkKeyValueElement>;
+            /**
+             * A number written the way of the language, its thousands apart once the field is left.
+             */
+            "fk-number-input": LocalJSX.IntrinsicElements["fk-number-input"] & JSXBase.HTMLAttributes<HTMLFkNumberInputElement>;
             "fk-property-panel": LocalJSX.IntrinsicElements["fk-property-panel"] & JSXBase.HTMLAttributes<HTMLFkPropertyPanelElement>;
             "fk-rules-editor": LocalJSX.IntrinsicElements["fk-rules-editor"] & JSXBase.HTMLAttributes<HTMLFkRulesEditorElement>;
             "fk-select-input": LocalJSX.IntrinsicElements["fk-select-input"] & JSXBase.HTMLAttributes<HTMLFkSelectInputElement>;

@@ -244,7 +244,7 @@
             "declared_value": 1
           }
         ],
-        "containers": 3.0,
+        "containers": 3,
         "unknown": 1
       },
       {
@@ -2633,6 +2633,3945 @@
       {
         "origin": "TG"
       }
+    ]
+  },
+  {
+    "name": "date-formats",
+    "locales": [
+      "en",
+      "fr",
+      null
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Dates",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "at",
+          "dataType": "string",
+          "configs": {
+            "key": "at"
+          }
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          }
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "day": "2026-02-28",
+        "at": "2026-02-28T08:00",
+        "hour": "08:00",
+        "stay": {
+          "from": "2026-01-01",
+          "to": "2026-01-02"
+        }
+      },
+      {
+        "day": "abc",
+        "at": "abc",
+        "hour": "abc",
+        "stay": {
+          "from": "abc",
+          "to": "abd"
+        }
+      },
+      {
+        "day": "2026-02-29",
+        "at": "2026-02-28T24:00",
+        "hour": "8:00",
+        "stay": {
+          "from": "2026-02-29"
+        }
+      },
+      {
+        "day": "2024-02-29",
+        "at": "2026-02-28T08:00:59",
+        "hour": "23:59:59",
+        "stay": {
+          "from": "2026-01-02",
+          "to": "2026-01-01"
+        }
+      },
+      {
+        "day": "31/12/2026",
+        "at": "2026-02-28",
+        "hour": "24:00",
+        "stay": {
+          "from": "",
+          "to": "2026-01-01"
+        }
+      },
+      {
+        "day": "2026-02-28T08:00",
+        "at": "2026-02-28T08:00Z",
+        "hour": "08:00:60",
+        "stay": {}
+      },
+      {
+        "day": "2026-02-28\n",
+        "at": "2026-02-28 08:00",
+        "hour": "T08:00",
+        "stay": {
+          "from": 20260101,
+          "to": true
+        }
+      },
+      {
+        "day": "0000-01-01",
+        "at": "2026-02-28T08:00:00.123",
+        "hour": "08:00:00.5"
+      },
+      {
+        "day": 20260228,
+        "at": null,
+        "hour": ""
+      },
+      {
+        "day": "٢٠٢٦-٠٢-٢٨"
+      }
+    ]
+  },
+  {
+    "name": "date-limits-today",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Today",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "birth",
+          "dataType": "string",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "years": -18
+              },
+              "message": {
+                "en": "You must be 18: born by {value}",
+                "fr": "Il faut avoir 18 ans : né au plus tard le {value}"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date",
+          "name": "visit",
+          "dataType": "string",
+          "configs": {
+            "key": "visit"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "today",
+                "days": 1
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "months": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "call",
+          "dataType": "string",
+          "configs": {
+            "key": "call"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "now",
+                "hours": 2
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": 7
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": "08:00"
+            },
+            {
+              "validator": "latest",
+              "value": "17:30"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "today"
+              }
+            },
+            {
+              "validator": "latest",
+              "value": "2026-12-31"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "birth": "2008-03-31",
+        "visit": "2026-04-01",
+        "call": "2026-03-31T12:30",
+        "hour": "08:00",
+        "stay": {
+          "from": "2026-03-31",
+          "to": "2026-12-31"
+        }
+      },
+      {
+        "birth": "2008-04-01",
+        "visit": "2026-03-31",
+        "call": "2026-03-31T12:29",
+        "hour": "07:59",
+        "stay": {
+          "from": "2026-03-30",
+          "to": "2026-12-31"
+        }
+      },
+      {
+        "birth": "1990-01-01",
+        "visit": "2026-04-30",
+        "call": "2026-04-07T23:59:59",
+        "hour": "17:30",
+        "stay": {
+          "from": "2026-04-01",
+          "to": "2027-01-01"
+        }
+      },
+      {
+        "birth": "1990-01-01",
+        "visit": "2026-05-01",
+        "call": "2026-04-08T00:00",
+        "hour": "17:30:01",
+        "stay": {
+          "to": "2026-03-01"
+        }
+      },
+      {
+        "birth": "",
+        "visit": "nope",
+        "hour": 12
+      }
+    ]
+  },
+  {
+    "name": "date-limits-other-field",
+    "locales": [
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "scope": {
+      "opening": "2026-02-01"
+    },
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Fields",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "start",
+          "dataType": "string",
+          "configs": {
+            "key": "start"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "opening"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date",
+          "name": "end",
+          "dataType": "string",
+          "configs": {
+            "key": "end"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "start",
+                "days": 1
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field",
+                "field": "start",
+                "months": 1
+              },
+              "message": "Un mois au plus, jusqu’au {value}"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "from",
+          "dataType": "string",
+          "configs": {
+            "key": "from"
+          }
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "to",
+          "dataType": "string",
+          "configs": {
+            "key": "to"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "from",
+                "minutes": 30
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          }
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "arrival",
+          "dataType": "string",
+          "configs": {
+            "key": "arrival"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": {
+                "base": "field",
+                "field": "stay.from"
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field",
+                "field": "stay.to"
+              }
+            },
+            {
+              "validator": "earliest",
+              "value": "08:00"
+            },
+            {
+              "validator": "latest",
+              "value": "18:00"
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "id": "data-grid",
+          "name": "Trips",
+          "dataType": "array",
+          "configs": {
+            "key": "trips"
+          },
+          "children": [
+            {
+              "type": "input",
+              "id": "date",
+              "name": "start",
+              "dataType": "string",
+              "configs": {
+                "key": "start"
+              }
+            },
+            {
+              "type": "input",
+              "id": "date",
+              "name": "back",
+              "dataType": "string",
+              "configs": {
+                "key": "back"
+              },
+              "validations": [
+                {
+                  "validator": "earliest",
+                  "value": {
+                    "base": "field",
+                    "field": "start"
+                  }
+                },
+                {
+                  "validator": "latest",
+                  "value": {
+                    "base": "field",
+                    "field": "end"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "start": "2026-02-01",
+        "end": "2026-02-02",
+        "from": "08:00",
+        "to": "08:30",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-02-03T18:00",
+        "trips": [
+          {
+            "start": "2026-02-01",
+            "back": "2026-02-02"
+          }
+        ]
+      },
+      {
+        "start": "2026-01-31",
+        "end": "2026-01-31",
+        "from": "08:00",
+        "to": "08:29",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-01-31T09:00",
+        "trips": [
+          {
+            "start": "2026-02-02",
+            "back": "2026-02-01"
+          },
+          {
+            "back": "2026-01-31"
+          },
+          {
+            "back": "2026-03-01"
+          }
+        ]
+      },
+      {
+        "start": "2026-02-28",
+        "end": "2026-03-29",
+        "from": "23:50",
+        "to": "23:59",
+        "stay": {
+          "from": "2026-02-01",
+          "to": "2026-02-03"
+        },
+        "arrival": "2026-02-02T07:59"
+      },
+      {
+        "end": "2026-01-01",
+        "to": "00:00",
+        "arrival": "2026-02-02T18:01"
+      },
+      {
+        "start": "bad",
+        "end": "2026-01-01",
+        "stay": "bad",
+        "arrival": "2026-02-04T08:00"
+      }
+    ]
+  },
+  {
+    "name": "closed-days",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "now": "2026-03-31T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Closed",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                6,
+                7
+              ]
+            },
+            {
+              "validator": "closedDates",
+              "value": [
+                "2026-05-01",
+                "12-25",
+                "02-29",
+                {
+                  "from": "2026-08-01",
+                  "to": "2026-08-15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "datetime",
+          "name": "at",
+          "dataType": "string",
+          "configs": {
+            "key": "at"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                7
+              ],
+              "message": {
+                "fr": "Fermé le dimanche"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "date-range",
+          "name": "stay",
+          "dataType": "object",
+          "configs": {
+            "key": "stay"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-08-01",
+                  "to": "2026-08-15"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "time",
+          "name": "hour",
+          "dataType": "string",
+          "configs": {
+            "key": "hour"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "id": "text",
+          "name": "label",
+          "dataType": "string",
+          "configs": {
+            "key": "label"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": []
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "day": "2026-03-31",
+        "at": "2026-03-28T10:00",
+        "stay": {
+          "from": "2026-07-31",
+          "to": "2026-08-16"
+        },
+        "hour": "08:00",
+        "label": "x"
+      },
+      {
+        "day": "2026-03-28",
+        "at": "2026-03-29T10:00",
+        "stay": {
+          "from": "2026-08-01",
+          "to": "2026-08-16"
+        }
+      },
+      {
+        "day": "2026-05-01",
+        "stay": {
+          "from": "2026-07-31",
+          "to": "2026-08-15"
+        }
+      },
+      {
+        "day": "2028-12-25"
+      },
+      {
+        "day": "2024-02-29"
+      },
+      {
+        "day": "2026-08-15"
+      },
+      {
+        "day": "1969-12-29"
+      },
+      {
+        "day": "1600-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-0",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": "31/12/2026"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-1",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "earliest",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-2",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "tomorrow"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-3",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "field"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-4",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": 1.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-5",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "days": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-6",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": [
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-7",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedWeekdays",
+              "value": "7"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-8",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                "2026-13-01"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-9",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                "13-01"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-10",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-02-02",
+                  "to": "2026-02-01"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "bad-date-check-11",
+    "locales": [
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "panel",
+      "name": "Bad",
+      "children": [
+        {
+          "type": "input",
+          "id": "date",
+          "name": "day",
+          "dataType": "string",
+          "configs": {
+            "key": "day"
+          },
+          "validations": [
+            {
+              "validator": "closedDates",
+              "value": [
+                {
+                  "from": "2026-02-02"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "day": "2026-01-01"
+      }
+    ]
+  },
+  {
+    "name": "a rule requires a field, another frees one",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kind",
+          "configs": {
+            "key": "kind"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "siret",
+          "configs": {
+            "key": "siret"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": {
+                "en": "Birth?",
+                "fr": "Naissance ?"
+              }
+            }
+          ],
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "both",
+          "configs": {
+            "key": "both"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Always"
+            }
+          ],
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "date-range",
+          "name": "stay",
+          "configs": {
+            "key": "stay"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "stay"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "ghost",
+          "configs": {
+            "key": "ghost"
+          },
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            },
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "company"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "why",
+              "configs": {
+                "key": "why"
+              },
+              "rules": [
+                {
+                  "name": "required",
+                  "type": "jsonLogic",
+                  "logic": {
+                    ">": [
+                      {
+                        "var": "cost"
+                      },
+                      100
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "property": {
+                        "target": "required",
+                        "type": "boolean"
+                      },
+                      "boolean": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "cost",
+              "configs": {
+                "key": "cost"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {},
+      {
+        "kind": "company"
+      },
+      {
+        "kind": "company",
+        "siret": "1",
+        "both": "x"
+      },
+      {
+        "kind": "stay",
+        "stay": {
+          "from": "2026-01-01"
+        },
+        "birth": "a",
+        "both": "b"
+      },
+      {
+        "kind": "x",
+        "birth": "a",
+        "both": "b",
+        "items": [
+          {
+            "cost": 101
+          },
+          {
+            "cost": 99
+          },
+          {
+            "cost": 101,
+            "why": "y"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "checks between fields",
+    "now": "2026-12-27T10:30",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "min",
+          "configs": {
+            "key": "min"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "max",
+          "configs": {
+            "key": "max"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "!!": [
+                      {
+                        "missing": [
+                          "min"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    ">=": [
+                      {
+                        "var": "_value"
+                      },
+                      {
+                        "var": "min"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "message": {
+                "en": "Below the minimum",
+                "fr": "Sous le minimum"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                ">=": [
+                  {
+                    "yearsBetween": [
+                      {
+                        "var": "_value"
+                      },
+                      {
+                        "var": "_today"
+                      }
+                    ]
+                  },
+                  18
+                ]
+              }
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "truthy",
+          "configs": {
+            "key": "truthy"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "var": "_value"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "late",
+          "configs": {
+            "key": "late"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "<": [
+                  {
+                    "var": "_now"
+                  },
+                  {
+                    "var": "_value"
+                  }
+                ]
+              },
+              "message": "Past"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {},
+      {
+        "min": 5,
+        "max": 4
+      },
+      {
+        "min": 5,
+        "max": 5
+      },
+      {
+        "max": -3
+      },
+      {
+        "birth": "2008-12-27"
+      },
+      {
+        "birth": "2008-12-28"
+      },
+      {
+        "birth": "2026-12-28"
+      },
+      {
+        "truthy": "yes"
+      },
+      {
+        "late": "2026-12-27T10:30"
+      },
+      {
+        "late": "2026-12-27T10:31"
+      }
+    ]
+  },
+  {
+    "name": "a check that cannot run refuses the form",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "a",
+          "configs": {
+            "key": "a"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "sqrt": [
+                  4
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {
+        "a": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "a check must be an expression",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "a",
+          "configs": {
+            "key": "a"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": "a > 1"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {
+        "a": 1
+      }
+    ]
+  },
+  {
+    "name": "every pattern counts",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "code",
+          "configs": {
+            "key": "code"
+          },
+          "validations": [
+            {
+              "validator": "pattern",
+              "value": "^[A-Z]",
+              "message": "Letter first"
+            },
+            {
+              "validator": "pattern",
+              "value": "[0-9]$"
+            },
+            {
+              "validator": "pattern",
+              "value": "^.{2,4}$",
+              "message": "2 to 4"
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {
+        "code": "a1"
+      },
+      {
+        "code": "AB"
+      },
+      {
+        "code": "A1"
+      },
+      {
+        "code": "A12345"
+      },
+      {
+        "code": ""
+      }
+    ]
+  },
+  {
+    "name": "calculated fields and hidden ones emptied",
+    "now": "2026-12-27T10:30",
+    "prepare": true,
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "clearWhenHidden": true
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "total",
+          "configs": {
+            "key": "total",
+            "calculate": {
+              "logic": {
+                "+": [
+                  {
+                    "reduce": [
+                      {
+                        "var": "items"
+                      },
+                      {
+                        "+": [
+                          {
+                            "var": "accumulator"
+                          },
+                          {
+                            "var": [
+                              "current.line",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "var": [
+                      "fees",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "decimals": 2
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "left",
+          "configs": {
+            "key": "left",
+            "calculate": {
+              "logic": {
+                "-": [
+                  {
+                    "var": "total"
+                  },
+                  {
+                    "var": "paid"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "paid",
+          "configs": {
+            "key": "paid"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "fees",
+          "configs": {
+            "key": "fees"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "rate",
+          "configs": {
+            "key": "rate"
+          }
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "qty",
+              "configs": {
+                "key": "qty"
+              }
+            },
+            {
+              "type": "input",
+              "dataType": "number",
+              "id": "number",
+              "name": "line",
+              "configs": {
+                "key": "line",
+                "calculate": {
+                  "logic": {
+                    "*": [
+                      {
+                        "var": "qty"
+                      },
+                      {
+                        "var": "rate"
+                      }
+                    ]
+                  },
+                  "decimals": 1
+                }
+              }
+            },
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "note",
+              "configs": {
+                "key": "note"
+              },
+              "rules": [
+                {
+                  "name": "hidden",
+                  "type": "jsonLogic",
+                  "logic": {
+                    "<": [
+                      {
+                        "var": "qty"
+                      },
+                      2
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "property": {
+                        "target": "hidden",
+                        "type": "boolean"
+                      },
+                      "boolean": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "nights",
+          "configs": {
+            "key": "nights",
+            "calculate": {
+              "logic": {
+                "daysBetween": [
+                  {
+                    "var": "stay.from"
+                  },
+                  {
+                    "var": "stay.to"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "date-range",
+          "name": "stay",
+          "configs": {
+            "key": "stay"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "label",
+          "configs": {
+            "key": "label",
+            "calculate": {
+              "logic": {
+                "cat": [
+                  {
+                    "var": "nights"
+                  },
+                  " nights"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "age",
+          "configs": {
+            "key": "age",
+            "calculate": {
+              "logic": {
+                "yearsBetween": [
+                  {
+                    "var": "birth"
+                  },
+                  {
+                    "var": "_today"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "birth",
+          "configs": {
+            "key": "birth"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "text",
+          "name": "adult",
+          "configs": {
+            "key": "adult",
+            "calculate": {
+              "logic": {
+                ">=": [
+                  {
+                    "var": "age"
+                  },
+                  18
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "guess",
+          "configs": {
+            "key": "guess",
+            "calculate": {
+              "logic": {
+                "*": [
+                  {
+                    "var": "fees"
+                  },
+                  2
+                ]
+              },
+              "manual": true
+            }
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "minor",
+          "configs": {
+            "key": "minor"
+          },
+          "rules": [
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "adult"
+                  },
+                  true
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kept",
+          "configs": {
+            "key": "kept",
+            "clearWhenHidden": false
+          },
+          "rules": [
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "adult"
+                  },
+                  true
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {},
+      {
+        "fees": 10,
+        "paid": 3,
+        "total": 99,
+        "guess": 7
+      },
+      {
+        "rate": 1.25,
+        "paid": 2,
+        "items": [
+          {
+            "qty": 3
+          },
+          {
+            "qty": 1,
+            "note": "gone"
+          },
+          {
+            "qty": "",
+            "note": "kept"
+          },
+          {
+            "qty": 2,
+            "line": 2.5
+          }
+        ]
+      },
+      {
+        "stay": {
+          "from": "2026-12-30",
+          "to": "2027-01-02"
+        },
+        "birth": "2000-02-29",
+        "minor": "m",
+        "kept": "k"
+      },
+      {
+        "birth": "2020-02-29",
+        "minor": "m",
+        "kept": "k",
+        "left": 5
+      },
+      {
+        "stay": {
+          "from": "2026-13-30",
+          "to": "x"
+        },
+        "nights": 4,
+        "age": "x"
+      },
+      {
+        "total": 0,
+        "label": " nights",
+        "adult": false
+      },
+      {
+        "total": 1e-10,
+        "fees": 0
+      }
+    ]
+  },
+  {
+    "name": "numbers, words and lists",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "quarter",
+          "configs": {
+            "key": "quarter"
+          },
+          "validations": [
+            {
+              "validator": "step",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "dozens",
+          "configs": {
+            "key": "dozens"
+          },
+          "validations": [
+            {
+              "validator": "min",
+              "value": 0
+            },
+            {
+              "validator": "step",
+              "value": 12,
+              "message": {
+                "en": "By the dozen",
+                "fr": "À la douzaine"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "amount",
+          "configs": {
+            "key": "amount"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "whole",
+          "configs": {
+            "key": "whole"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "textarea",
+          "name": "summary",
+          "configs": {
+            "key": "summary"
+          },
+          "validations": [
+            {
+              "validator": "minWords",
+              "value": 2
+            },
+            {
+              "validator": "maxWords",
+              "value": 4
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "city",
+          "configs": {
+            "key": "city",
+            "options": "Lomé\nTsévié\n  Kara "
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "country",
+          "configs": {
+            "key": "country",
+            "options": [
+              {
+                "label": "Togo",
+                "value": "tg"
+              },
+              {
+                "label": "Ghana",
+                "value": "gh"
+              }
+            ],
+            "optionsSource": "static"
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "array",
+          "id": "multi-select",
+          "name": "codes",
+          "configs": {
+            "key": "codes",
+            "options": [
+              {
+                "name": "One",
+                "id": 1
+              },
+              {
+                "name": "Two",
+                "id": 2
+              },
+              {
+                "name": "Half",
+                "id": 0.5
+              }
+            ],
+            "labelKey": "name",
+            "valueKey": "id"
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            },
+            {
+              "validator": "maxItems",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "radio",
+          "name": "answer",
+          "configs": {
+            "key": "answer",
+            "options": {
+              "en": "Yes\nNo",
+              "fr": "Oui\nNon"
+            }
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "remote",
+          "configs": {
+            "key": "remote",
+            "optionsSource": "remote",
+            "options": ""
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "empty",
+          "configs": {
+            "key": "empty",
+            "options": ""
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "quarter": 1.75,
+        "dozens": 24,
+        "amount": 19.99,
+        "whole": 3,
+        "summary": "two words",
+        "city": "Kara",
+        "country": "tg",
+        "codes": [
+          "1",
+          "2"
+        ],
+        "answer": "Yes",
+        "remote": "x",
+        "empty": "x"
+      },
+      {
+        "quarter": 1.8,
+        "dozens": 25,
+        "amount": 19.999,
+        "whole": 3.5,
+        "summary": "one",
+        "city": "kara",
+        "country": "Togo",
+        "codes": [
+          "1",
+          "3"
+        ],
+        "answer": "Oui"
+      },
+      {
+        "quarter": -0.25,
+        "dozens": -12,
+        "amount": -0.1,
+        "whole": -2,
+        "summary": " a b\tc\n d ",
+        "codes": [
+          1,
+          2
+        ],
+        "answer": "Non"
+      },
+      {
+        "quarter": 0,
+        "dozens": 0,
+        "amount": 0.07,
+        "whole": 0,
+        "summary": "a b c d e",
+        "codes": [
+          "1",
+          "2",
+          "0.5"
+        ],
+        "answer": true
+      },
+      {
+        "quarter": 0.3,
+        "amount": 1234567.89,
+        "whole": 100000000000000000000,
+        "codes": [
+          0.5
+        ],
+        "country": [
+          "tg"
+        ]
+      },
+      {
+        "quarter": 1e-12,
+        "amount": 1.005,
+        "codes": [
+          {
+            "id": 1
+          }
+        ],
+        "summary": "﻿un deux"
+      },
+      {
+        "quarter": "1",
+        "amount": "1.234",
+        "summary": 3,
+        "codes": "1"
+      }
+    ]
+  },
+  {
+    "name": "files",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "file",
+          "name": "photo",
+          "configs": {
+            "key": "photo",
+            "label": "Photo"
+          },
+          "validations": [
+            {
+              "validator": "fileTypes",
+              "value": "image/*, .PDF"
+            },
+            {
+              "validator": "maxFileSize",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "object",
+          "id": "file",
+          "name": "papers",
+          "configs": {
+            "key": "papers",
+            "multiple": true
+          },
+          "validations": [
+            {
+              "validator": "fileTypes",
+              "value": ".pdf",
+              "message": {
+                "en": "Only PDF",
+                "fr": "Seulement des PDF"
+              }
+            },
+            {
+              "validator": "minItems",
+              "value": 2
+            },
+            {
+              "validator": "maxItems",
+              "value": 3
+            },
+            {
+              "validator": "maxFileSize",
+              "value": 0.0001
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "photo": {
+          "name": "a.png",
+          "type": "image/png",
+          "size": 1048576,
+          "url": "https://files.example/a"
+        },
+        "papers": [
+          {
+            "name": "a.pdf",
+            "type": "application/pdf",
+            "size": 10,
+            "url": "u"
+          },
+          {
+            "name": "B.PDF",
+            "type": "",
+            "size": 104,
+            "url": "u"
+          }
+        ]
+      },
+      {
+        "photo": {
+          "name": "a.png",
+          "type": "image/png",
+          "size": 1048577,
+          "url": "https://files.example/a"
+        },
+        "papers": [
+          {
+            "name": "a.pdf",
+            "type": "application/pdf",
+            "size": 10,
+            "url": "u"
+          }
+        ]
+      },
+      {
+        "photo": {
+          "name": "scan.pdf",
+          "type": "application/octet-stream",
+          "size": 5,
+          "url": "u"
+        },
+        "papers": [
+          {
+            "name": "a.pdf",
+            "type": "application/pdf",
+            "size": 10,
+            "url": "u"
+          },
+          {
+            "name": "b.doc",
+            "type": "application/pdf",
+            "size": 10,
+            "url": "u"
+          }
+        ]
+      },
+      {
+        "photo": {
+          "name": "run.exe",
+          "type": "application/x-msdownload",
+          "size": 5,
+          "url": "u"
+        }
+      },
+      {
+        "photo": {
+          "name": "a.png",
+          "type": "IMAGE/PNG; charset=binary",
+          "url": "u"
+        },
+        "papers": [
+          {
+            "name": "a.pdf",
+            "type": "application/pdf",
+            "size": 1,
+            "url": "data:application/pdf;base64,QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD"
+          },
+          {
+            "name": "b.pdf",
+            "type": "application/pdf",
+            "size": 2,
+            "url": "data:application/pdf;base64,QQ=="
+          }
+        ]
+      },
+      {
+        "photo": {
+          "name": "a.png",
+          "type": "image/png",
+          "size": "5",
+          "url": "u"
+        },
+        "papers": [
+          {
+            "name": "a.pdf",
+            "type": "application/pdf",
+            "size": 105,
+            "url": "u"
+          },
+          {
+            "name": "b.pdf",
+            "type": "application/pdf",
+            "size": 2,
+            "url": "data:application/pdf;base64,QQ=="
+          }
+        ]
+      },
+      {
+        "photo": {
+          "name": "a.png",
+          "type": "image/png",
+          "url": "data:image/png;base64,QUI="
+        },
+        "papers": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "name": "rows and unique answers",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "unique": true,
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "code",
+          "configs": {
+            "key": "code"
+          },
+          "validations": [
+            {
+              "validator": "unique"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kind",
+          "configs": {
+            "key": "kind"
+          },
+          "validations": []
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "validations": [
+            {
+              "validator": "minItems",
+              "value": 2,
+              "message": {
+                "en": "Two {label} at least",
+                "fr": "Deux {label} au moins"
+              }
+            },
+            {
+              "validator": "maxItems",
+              "value": 3
+            }
+          ],
+          "rules": [
+            {
+              "name": "required",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "must"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            },
+            {
+              "name": "hidden",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "none"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "hidden",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ],
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "ref",
+              "configs": {
+                "key": "ref",
+                "label": {
+                  "en": "Reference",
+                  "fr": "Référence"
+                }
+              },
+              "validations": [
+                {
+                  "validator": "unique",
+                  "value": null,
+                  "message": {
+                    "en": "{label} given twice or taken",
+                    "fr": "{label} déjà donnée ou prise"
+                  }
+                },
+                {
+                  "validator": "minLength",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "old",
+              "configs": {
+                "key": "old"
+              },
+              "validations": [
+                {
+                  "validator": "unique"
+                }
+              ],
+              "rules": [
+                {
+                  "name": "hidden",
+                  "type": "jsonLogic",
+                  "logic": {
+                    "==": [
+                      {
+                        "var": "ref"
+                      },
+                      "zz"
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "property": {
+                        "target": "hidden",
+                        "type": "boolean"
+                      },
+                      "boolean": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "collection",
+              "dataType": "array",
+              "id": "data-grid",
+              "name": "Tags",
+              "configs": {
+                "key": "tags"
+              },
+              "children": [
+                {
+                  "type": "input",
+                  "dataType": "number",
+                  "id": "number",
+                  "name": "tag",
+                  "configs": {
+                    "key": "tag"
+                  },
+                  "validations": [
+                    {
+                      "validator": "unique"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "People",
+          "configs": {
+            "key": "people",
+            "errorLabel": {
+              "en": "people",
+              "fr": "personnes"
+            }
+          },
+          "validations": [
+            {
+              "validator": "required"
+            },
+            {
+              "validator": "minItems",
+              "value": 1,
+              "message": "No {label}"
+            }
+          ],
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "who",
+              "configs": {
+                "key": "who"
+              },
+              "validations": []
+            }
+          ]
+        }
+      ]
+    },
+    "scope": {
+      "_case": "C-1"
+    },
+    "data": [
+      {},
+      {
+        "people": [],
+        "items": []
+      },
+      {
+        "people": [
+          {
+            "who": "Afi"
+          }
+        ],
+        "items": [
+          {
+            "ref": "aa"
+          },
+          {
+            "ref": "bb"
+          }
+        ],
+        "code": "X1"
+      },
+      {
+        "people": [
+          {}
+        ],
+        "items": [
+          {
+            "ref": "aa",
+            "old": "1"
+          },
+          {
+            "ref": "aa",
+            "old": "1"
+          },
+          {
+            "ref": "a"
+          },
+          {
+            "ref": "a"
+          }
+        ],
+        "code": ""
+      },
+      {
+        "people": [
+          {}
+        ],
+        "items": [
+          {
+            "ref": "zz",
+            "old": "1",
+            "tags": [
+              {
+                "tag": 1
+              },
+              {
+                "tag": 2
+              }
+            ]
+          },
+          {
+            "ref": "yy",
+            "old": "1",
+            "tags": [
+              {
+                "tag": 1
+              },
+              {
+                "tag": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "people": [
+          {}
+        ],
+        "kind": "must"
+      },
+      {
+        "people": [
+          {}
+        ],
+        "kind": "none",
+        "items": [
+          {
+            "ref": "aa"
+          },
+          {
+            "ref": "aa"
+          }
+        ]
+      },
+      {
+        "people": [
+          {}
+        ],
+        "items": [
+          {
+            "tags": [
+              {
+                "tag": 1
+              }
+            ]
+          },
+          {
+            "tags": [
+              {
+                "tag": 1
+              },
+              {
+                "tag": true
+              }
+            ]
+          },
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "name": "names in the messages",
+    "locales": [
+      "en",
+      "fr",
+      null
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "a",
+          "configs": {
+            "key": "a",
+            "label": {
+              "en": "Name",
+              "fr": "Nom"
+            },
+            "errorLabel": {
+              "en": "The name",
+              "fr": "Le nom"
+            }
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "value": null,
+              "message": "{label} is needed: {label}"
+            },
+            {
+              "validator": "minLength",
+              "value": 3,
+              "message": {
+                "en": "{label}: too short",
+                "fr": "{label} : trop court"
+              }
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "b",
+          "configs": {
+            "key": "b",
+            "label": "Second"
+          },
+          "validations": [
+            {
+              "validator": "pattern",
+              "value": "^b",
+              "message": "{label}?"
+            },
+            {
+              "validator": "pattern",
+              "value": "z$",
+              "message": "{label}!"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "c",
+          "configs": {
+            "key": "c"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "==": [
+                  {
+                    "var": "_value"
+                  },
+                  {
+                    "var": "a"
+                  }
+                ]
+              },
+              "message": "{label} must repeat"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "d",
+          "configs": {
+            "key": "d",
+            "label": ""
+          },
+          "validations": [
+            {
+              "validator": "maxLength",
+              "value": 2,
+              "message": "{label} {value}"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "a": "x",
+        "b": "x",
+        "c": "x",
+        "d": "abc"
+      },
+      {
+        "a": "long",
+        "b": "bx",
+        "c": "x"
+      }
+    ]
+  },
+  {
+    "name": "texts tidied",
+    "locales": [
+      "en"
+    ],
+    "prepare": true,
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "name",
+          "configs": {
+            "key": "name",
+            "trim": true
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "plate",
+          "configs": {
+            "key": "plate",
+            "trim": true,
+            "textCase": "upper"
+          },
+          "validations": [
+            {
+              "validator": "pattern",
+              "value": "^[A-Z0-9 ]+$"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "email",
+          "name": "mail",
+          "configs": {
+            "key": "mail",
+            "trim": true,
+            "textCase": "lower"
+          },
+          "validations": [
+            {
+              "validator": "email"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "free",
+          "configs": {
+            "key": "free"
+          },
+          "validations": []
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "odd",
+          "configs": {
+            "key": "odd",
+            "textCase": "title"
+          },
+          "validations": []
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "greeting",
+          "configs": {
+            "key": "greeting",
+            "calculate": {
+              "logic": {
+                "cat": [
+                  "Hi ",
+                  {
+                    "var": "name"
+                  }
+                ]
+              }
+            }
+          },
+          "validations": []
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "Items",
+          "configs": {
+            "key": "items"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "ref",
+              "configs": {
+                "key": "ref",
+                "trim": true,
+                "textCase": "upper"
+              },
+              "validations": []
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "name": "  Afi  ",
+        "plate": " tg 1234 ab ",
+        "mail": " Afi@Example.ORG ",
+        "free": " kept ",
+        "odd": " kept "
+      },
+      {
+        "name": "   ",
+        "plate": " straße﻿",
+        "mail": "ΑΣ",
+        "items": [
+          {
+            "ref": " a1 "
+          },
+          {
+            "ref": "  "
+          },
+          {
+            "ref": 4
+          },
+          2
+        ]
+      },
+      {
+        "name": 7,
+        "plate": null,
+        "mail": "",
+        "items": [
+          {}
+        ]
+      },
+      {
+        "name": "x",
+        "plate": "éàœ ŉ",
+        "mail": "İSTANBUL"
+      }
+    ]
+  },
+  {
+    "name": "bad-value-check-0",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "step",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-1",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "step",
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-2",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-3",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 11
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-4",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "minWords",
+              "value": -1
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-5",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "maxWords",
+              "value": "x"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-6",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "maxFileSize",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-7",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "fileTypes",
+              "value": " , "
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "bad-value-check-8",
+    "locales": [
+      "en"
+    ],
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {},
+      "children": [
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "x",
+          "configs": {
+            "key": "x"
+          },
+          "validations": [
+            {
+              "validator": "fileTypes",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {
+        "x": 1
+      },
+      {}
+    ]
+  },
+  {
+    "name": "form.io code said with checks",
+    "now": "2026-12-27T10:00",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "key": "formio"
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "email",
+            "label": "Email"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "again",
+            "label": "Again"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "===": [
+                  {
+                    "var": "_value"
+                  },
+                  {
+                    "var": "email"
+                  }
+                ]
+              },
+              "message": "They differ"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "Text",
+          "configs": {
+            "key": "phone",
+            "label": "Phone"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Not a mobile"
+            },
+            {
+              "validator": "pattern",
+              "value": "^[\\s\\S]{8}$",
+              "message": "Not a mobile"
+            },
+            {
+              "validator": "check",
+              "value": {
+                "in": [
+                  {
+                    "substr": [
+                      {
+                        "var": "_value"
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  [
+                    "90",
+                    "91"
+                  ]
+                ]
+              },
+              "message": "Not a mobile"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "Date",
+          "configs": {
+            "key": "birth",
+            "label": "Birth"
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": "Adults only"
+            },
+            {
+              "validator": "latest",
+              "value": {
+                "base": "today",
+                "years": -18
+              },
+              "message": "Adults only"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "date",
+          "name": "Date",
+          "configs": {
+            "key": "end",
+            "label": "End"
+          },
+          "validations": [
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "===": [
+                      {
+                        "var": "kind"
+                      },
+                      "late"
+                    ]
+                  },
+                  {
+                    ">=": [
+                      {
+                        "daysBetween": [
+                          {
+                            "var": "birth"
+                          },
+                          {
+                            "var": "_value"
+                          }
+                        ]
+                      },
+                      1
+                    ]
+                  }
+                ]
+              },
+              "message": "Too early"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "select",
+          "name": "Select",
+          "configs": {
+            "key": "kind",
+            "label": "Kind",
+            "optionsSource": "static",
+            "options": "late\nsoon"
+          },
+          "validations": [
+            {
+              "validator": "inOptions"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "number",
+          "name": "Number",
+          "configs": {
+            "key": "amount",
+            "label": "Amount"
+          },
+          "validations": [
+            {
+              "validator": "decimals",
+              "value": 2
+            },
+            {
+              "validator": "check",
+              "value": {
+                "or": [
+                  {
+                    "!==": [
+                      {
+                        "var": "kind"
+                      },
+                      "late"
+                    ]
+                  },
+                  {
+                    "!": [
+                      {
+                        ">": [
+                          {
+                            "var": "_value"
+                          },
+                          100
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "message": "At most 100"
+            },
+            {
+              "validator": "check",
+              "value": {
+                "===": [
+                  {
+                    "%": [
+                      {
+                        "var": "_value"
+                      },
+                      5
+                    ]
+                  },
+                  0
+                ]
+              },
+              "message": "By fives"
+            }
+          ]
+        }
+      ]
+    },
+    "data": [
+      {},
+      {
+        "birth": "2008-12-27"
+      },
+      {
+        "birth": "2008-12-28"
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "90112233",
+        "email": "a@b.tg",
+        "again": "a@b.tg",
+        "end": "2000-01-02",
+        "kind": "soon",
+        "amount": 15
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "9011223",
+        "email": "a@b.tg",
+        "again": "A@b.tg",
+        "end": "2000-01-01",
+        "kind": "soon",
+        "amount": 12
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "70112233",
+        "end": "1999-01-01",
+        "kind": "late",
+        "amount": 105.255
+      },
+      {
+        "birth": "2000-01-01",
+        "phone": "90112233",
+        "kind": "never",
+        "amount": 105
+      }
+    ],
+    "locales": [
+      "en"
     ]
   }
 ]

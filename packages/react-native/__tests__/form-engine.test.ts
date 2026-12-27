@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { services } from '@streamline-pulse/formkrafter-core'
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
 import { FormEngine } from '../lib/engine/form-engine'
 
@@ -155,5 +156,67 @@ describe('FormEngine', () => {
 
     engine.submit()
     expect(verdict).toBe(false)
+  })
+})
+
+describe('fields that follow the others', () => {
+  const field = (key: string, dataType: string, configs = {}, rest = {}) =>
+    ({ type: 'input', dataType, id: 'text', name: key, configs: { uid: key, key, label: key, ...configs }, ...rest }) as BrickSpec
+  const when = (logic: unknown, target: string) => ({
+    rules: [{ name: target, type: 'jsonLogic', logic, effects: [{ property: { target, type: 'boolean' }, boolean: true }] }],
+  })
+  const following = {
+    type: 'panel', id: 'column', name: 'Form', configs: { uid: 'root', key: 'form' },
+    children: [
+      field('age', 'number'),
+      field('twice', 'number', { calculate: { logic: { '*': [{ var: 'age' }, 2] } } }),
+      field('guardian', 'string', { clearWhenHidden: true }, when({ '>=': [{ var: 'age' }, 18] }, 'hidden')),
+      field('job', 'string', {}, when({ '>=': [{ var: 'age' }, 18] }, 'required')),
+    ],
+  } as BrickSpec
+
+  test('are calculated, emptied and required', () => {
+    const engine = new FormEngine({ spec: following, data: { age: 12, guardian: 'Afi' } })
+    expect(engine.publicData()).toEqual({ age: 12, guardian: 'Afi', twice: 24 })
+    expect(engine.validate().valid).toBe(true)
+    engine.setValues({ age: 20 })
+    expect(engine.publicData()).toEqual({ age: 20, twice: 40 })
+    expect(Object.keys(engine.validate().errors)).toEqual(['job'])
+  })
+
+  test('stay as they were saved in a form that is only read', () => {
+    const engine = new FormEngine({ spec: following, data: { age: 20, twice: 39 }, readOnly: true })
+    expect(engine.publicData()).toEqual({ age: 20, twice: 39 })
+  })
+})
+
+describe('answers checked at their moment', () => {
+  const field = (key: string, configs: Record<string, unknown>, validations: unknown[] = []) => ({
+    type: 'input', dataType: 'string', id: 'text', name: key, configs: { uid: key, key, ...configs }, validations,
+  })
+  const form = (...children: unknown[]) =>
+    ({ type: 'panel', id: 'column', name: 'Form', configs: { uid: 'root', key: 'form' }, children }) as unknown as BrickSpec
+
+  test('a field left is tidied, and its error shows if it waited for that', () => {
+    const engine = new FormEngine({ spec: form(field('code', { trim: true, textCase: 'upper' }, [{ validator: 'minLength', value: 3 }])) })
+    engine.setValues({ code: ' a ' }, false)
+    expect(engine.getSnapshot().errors).toEqual({})
+    engine.leave(['code'])
+    expect(engine.getSnapshot().data).toEqual({ code: 'A' })
+    expect(Object.keys(engine.getSnapshot().errors)).toEqual(['code'])
+  })
+
+  test('a unique answer is looked up when its field is left', async () => {
+    services.uniquenessService = { isTaken: async ({ value }) => value === 'A1' }
+    const engine = new FormEngine({ spec: form(field('code', {}, [{ validator: 'unique' }])) })
+    engine.setValues({ code: 'A1' })
+    expect(engine.validate().valid).toBe(true)
+    engine.leave()
+    await engine.settleUnique()
+    expect(engine.validate().errors).toEqual({ code: 'This value is already taken' })
+    engine.setValues({ code: 'B2' })
+    await engine.settleUnique()
+    expect(engine.submit().valid).toBe(true)
+    services.uniquenessService = undefined
   })
 })

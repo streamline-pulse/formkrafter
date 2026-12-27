@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FormKrafter — the checks of a field, in the builder</title>
+    <link rel="stylesheet" href="/dist/formkrafter-wc.css" />
+    <style>
+      body { margin: 0; padding: 16px; font-family: ui-sans-serif, system-ui, sans-serif; background: #f6f8f9; }
+      body.dark { background: #0b1319; }
+      pre { color: #64748b; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <fk-form-builder id="builder"></fk-form-builder>
+    <pre data-testid="spec">—</pre>
+
+    <!-- ?locale=fr&theme=dark -->
+    <script type="module">
+      import '/dist/formkrafter-wc.esm.js'
+      import { frFkTranslations, setFkLocale, setFkTranslations } from '/dist/index.esm.js'
+
+      const params = new URLSearchParams(location.search)
+      const locale = params.get('locale') ?? 'en'
+      document.documentElement.lang = locale
+      document.body.classList.toggle('dark', params.get('theme') === 'dark')
+      if (locale === 'fr') setFkTranslations(frFkTranslations)
+      setFkLocale(locale)
+
+      const input = (id, key, en, fr, validations = [], dataType = 'string', configs = {}) => ({
+        type: 'input',
+        dataType,
+        id,
+        name: en,
+        configs: { uid: key, key, label: { en, fr }, ...configs },
+        validations,
+      })
+
+      const builder = document.getElementById('builder')
+      builder.locale = locale
+      builder.locales = locale === 'fr' ? ['fr', 'en'] : ['en', 'fr']
+      builder.spec = {
+        type: 'panel',
+        id: 'column',
+        name: 'Form',
+        configs: { uid: 'root', key: 'form' },
+        children: [
+          input('date', 'arrival', 'Arrival', 'Arrivée', [{ validator: 'required' }]),
+          input('date', 'departure', 'Departure', 'Départ', [
+            { validator: 'earliest', value: { base: 'field', field: 'arrival', days: 1 } },
+            { validator: 'latest', value: { base: 'today', years: 1 } },
+            { validator: 'closedWeekdays', value: [7] },
+            { validator: 'closedDates', value: ['12-25', { from: '2026-08-01', to: '2026-08-15' }] },
+          ]),
+          input('text', 'reference', 'Reference', 'Référence'),
+          input('number', 'nights', 'Nights', 'Nuits', [], 'number'),
+          input('number', 'price', 'Price of a night', 'Prix d’une nuit', [{ validator: 'min', value: 0 }], 'number'),
+          input('number', 'total', 'Total', 'Total', [
+            {
+              validator: 'check',
+              value: { or: [{ '!!': [{ missing: ['price'] }] }, { '>=': [{ var: '_value' }, { var: 'price' }] }] },
+              message: { en: 'Less than one night', fr: 'Moins d’une nuit' },
+            },
+          ], 'number', { calculate: { logic: { '*': [{ var: 'nights' }, { var: 'price' }] }, manual: true, decimals: 2 } }),
+          input('select', 'meal', 'Meal', 'Repas', [{ validator: 'inOptions' }], 'string', { options: { en: 'Breakfast\nDinner', fr: 'Déjeuner\nDîner' }, optionsSource: 'static' }),
+          input('file', 'papers', 'Papers', 'Pièces', [{ validator: 'fileTypes', value: '.pdf, image/*' }, { validator: 'maxFileSize', value: 5 }, { validator: 'maxItems', value: 3 }], 'object', { accept: '', uploadUrl: '', multiple: true }),
+          {
+            type: 'collection',
+            dataType: 'array',
+            id: 'data-grid',
+            name: 'Guests',
+            configs: { uid: 'guests', key: 'guests', label: { en: 'Guests', fr: 'Voyageurs' }, validateOn: 'blur' },
+            validations: [{ validator: 'minItems', value: 1, message: { en: '{label}: one at least', fr: '{label} : un au moins' } }],
+            children: [input('text', 'guest', 'Name', 'Nom')],
+          },
+        ],
+      }
+      builder.addEventListener('specChange', (event) => {
+        document.querySelector('[data-testid="spec"]').textContent = JSON.stringify(event.detail.spec)
+      })
+    </script>
+  </body>
+</html>

@@ -1,7 +1,9 @@
 import { Component, Event, Prop, State, Watch, h } from '@stencil/core';
 import type { EventEmitter, VNode } from '@stencil/core';
 import {
+  calculationOf,
   isLocalizedObject,
+  listedOptions,
   normalizeOptions,
   parseOptionsRef,
   services,
@@ -9,6 +11,7 @@ import {
 } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
+  MomentKind,
   OptionCatalogEntry,
   OptionsFilter,
   OptionsRefParts,
@@ -22,12 +25,20 @@ import type {
   BrickValidationsChangeDetail,
 } from '../../utils/events';
 import { fkT, fkTOr } from '../../i18n/i18n';
+import { closedDatesField, limitField, momentKindOf, weekdaysField } from './date-checks';
+import { comparisonField, comparisonLogic, formulaField, readComparison } from './formula-field';
+import type { FormulaDraft } from './formula-field';
 
 /** An answer the form can use: one of its fields, or one the host gives it. */
 export interface FormAnswer {
   key: string;
   label: string;
+  /** The brick that holds it; absent for what the host gives. */
+  brickId?: string;
 }
+
+/** The bricks where a text is typed freely, whose spaces and capitals can be tidied. */
+const TYPED_TEXTS = new Set(['text', 'textarea', 'email', 'url', 'phone']);
 
 type PanelTab = 'config' | 'validation' | 'styles' | 'rules';
 
@@ -64,7 +75,29 @@ export class FkPropertyPanel {
   @State() filterValues: Record<string, SelectOption[]> = {};
   /** The filter whose value is about to be typed. */
   @State() typedFilter?: string;
+  /** The formulas typed that cannot be kept yet, by the place they are written in. */
+  @State() formulaDrafts: Record<string, FormulaDraft | undefined> = {};
+  /** What was opened and holds nothing yet: the calculation, a check written as a formula. */
+  @State() opened: Record<string, boolean> = {};
   private catalogsRequested = false;
+
+  @Watch('path')
+  onPathChange() {
+    this.formulaDrafts = {};
+    this.opened = {};
+  }
+
+  private formula(place: string, label: string, logic: unknown, onCommit: (logic: unknown) => void): VNode[] {
+    return formulaField({
+      label,
+      logic,
+      draft: this.formulaDrafts[place],
+      answers: this.answers,
+      own: this.brick.configs?.key,
+      onDraft: (draft) => (this.formulaDrafts = { ...this.formulaDrafts, [place]: draft }),
+      onCommit,
+    });
+  }
 
   private loadCatalogs() {
     this.catalogsRequested = true;
@@ -85,7 +118,7 @@ export class FkPropertyPanel {
       { id: 'config', label: fkT('panel.tab.config') },
     ];
 
-    if (this.brick.type === 'input') {
+    if (this.brick.type !== 'panel' && this.brick.type !== 'output') {
       tabs.push({ id: 'validation', label: fkT('panel.tab.validation') });
     }
 
@@ -201,24 +234,25 @@ export class FkPropertyPanel {
     this.brickStylesChange.emit({ styles: patch, path: this.path });
   }
 
-  private validationOf(validator: Validator): Validation | undefined {
-    return this.brick.validations?.find(
-      (validation) => validation.validator === validator
+  /** Several checks can share a validator (two limits, two formats): each is edited in its place. */
+  private patchValidation(index: number, patch: Partial<Validation>) {
+    this.emitValidations(
+      (this.brick.validations ?? []).map((validation, at) =>
+        at === index ? { ...validation, ...patch } : validation
+      )
     );
   }
 
-  private setValidation(
-    validator: Validator,
-    active: boolean,
-    patch: Partial<Validation> = {}
-  ) {
-    const current = this.validationOf(validator);
-    const others = (this.brick.validations ?? []).filter(
-      (validation) => validation.validator !== validator
-    );
+  private addValidation(validation: Validation) {
+    this.emitValidations([...(this.brick.validations ?? []), validation]);
+  }
 
+  private removeValidations(remove: (validation: Validation, index: number) => boolean) {
+    // The checks change places.
+    this.formulaDrafts = {};
+    this.opened = { calculate: this.opened.calculate };
     this.emitValidations(
-      active ? [...others, { ...current, validator, ...patch }] : others
+      (this.brick.validations ?? []).filter((validation, index) => !remove(validation, index))
     );
   }
 
@@ -720,7 +754,9 @@ export class FkPropertyPanel {
             )
           : null}
         {this.optionsFields()}
-        {Object.entries(configs ?? {})
+        {isInput ? [this.startingDates(), this.calculationField()] : null}
+        {this.answerSettings()}
+        {Object.entries({ ...configs, ...this.switches() })
           .filter(([, value]) => typeof value === 'boolean')
           .map(([key, value]) => (
             <label class="fk-props__field fk-props__field--inline" key={key}>
@@ -750,128 +786,434 @@ this.localizedField(
     );
   }
 
-  private validationRow(
-    validator: Validator,
-    label: string,
-    valueType?: 'number' | 'text'
-  ) {
-    const rule = this.validationOf(validator);
+  /** The switches every brick of its kind has, those its settings do not hold yet included. */
+  private switches(): Record<string, boolean> {
+    const { type, id, configs } = this.brick;
+    return {
+      ...(type === 'input' && TYPED_TEXTS.has(id) ? { trim: configs?.trim === true } : {}),
+      ...(type === 'input' && id === 'number' ? { thousands: configs?.thousands === true } : {}),
+      clearWhenHidden: configs?.clearWhenHidden === true,
+    };
+  }
 
+  /** How the answer is written, when it is checked, and what its messages call it. */
+  private answerSettings(): VNode[] {
+    const { type, id, configs } = this.brick;
+    const isRoot = this.path === '0';
+    const isField = type === 'input' || type === 'collection';
+    return [
+      type === 'input' && TYPED_TEXTS.has(id)
+        ? this.choiceField('textCase', fkT('panel.textCase'), configs?.textCase, [
+            ['', fkT('panel.textCase.typed')],
+            ['upper', fkT('panel.textCase.upper')],
+            ['lower', fkT('panel.textCase.lower')],
+          ])
+        : null,
+      isField || isRoot
+        ? this.choiceField('validateOn', fkT('panel.validateOn'), configs?.validateOn, [
+            ...(isRoot ? [] : [['', fkT('panel.validateOn.form')]]),
+            [isRoot ? '' : 'change', fkT('panel.validateOn.change')],
+            ['blur', fkT('panel.validateOn.blur')],
+            ['submit', fkT('panel.validateOn.submit')],
+          ] as [string, string][])
+        : null,
+      isField
+        ? this.localizedField(fkT('panel.errorLabel'), configs?.errorLabel, (value) =>
+            this.writeTextConfig('errorLabel', value)
+          )
+        : null,
+    ].filter((node): node is VNode => node !== null);
+  }
+
+  private choiceField(name: string, label: string, value: unknown, choices: [string, string][]): VNode {
     return (
-      <div class="fk-props__vrule">
+      <label class="fk-props__field">
+        <span class="fk-props__label">{label}</span>
+        <select
+          class="fk-props__input"
+          data-setting={name}
+          onChange={(event) => this.emitConfigs({ [name]: (event.target as HTMLSelectElement).value || undefined })}
+        >
+          {choices.map(([choice, text]) => (
+            <option value={choice} selected={choice === ((value as string) ?? '')}>
+              {text}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  /** A date can start at today, some days away, or at a date of its own. */
+  private startingDates(): VNode[] {
+    const kind = momentKindOf(this.brick.id);
+    if (!kind) return [];
+    const value = this.brick.configs?.defaultValue;
+    const start = { base: kind === 'time' ? 'now' : 'today' };
+    const row = (label: string, current: unknown, write: (next: unknown) => void) => (
+      <div class="fk-props__vrule" data-default="">
         <label class="fk-props__field fk-props__field--inline">
           <input
             type="checkbox"
-            checked={!!rule}
-            onChange={(event) =>
-              this.setValidation(
-                validator,
-                (event.target as HTMLInputElement).checked
-              )
-            }
+            checked={!!current}
+            onChange={(event) => write((event.target as HTMLInputElement).checked ? start : undefined)}
           />
           <span class="fk-props__label">{label}</span>
         </label>
-        {rule && valueType ? (
+        {current ? limitField(current, kind, [], undefined, write) : null}
+      </div>
+    );
+    if (this.brick.id !== 'date-range') {
+      return [row(fkT('panel.default'), value, (next) => this.emitConfigs({ defaultValue: next }))];
+    }
+    const ends = (value ?? {}) as Record<string, unknown>;
+    return (['from', 'to'] as const).map((end) =>
+      row(`${fkT('panel.default')} (${fkT(`range.${end}`)})`, ends[end], (next) => {
+        const { [end]: _former, ...others } = ends;
+        const written = next === undefined ? others : { ...others, [end]: next };
+        this.emitConfigs({ defaultValue: Object.keys(written).length ? written : undefined });
+      })
+    );
+  }
+
+  private calculationField(): VNode {
+    const calculation = calculationOf(this.brick);
+    const open = calculation !== undefined || this.opened.calculate;
+    const write = (patch: Record<string, unknown>) => {
+      const { logic, manual, decimals } = { ...calculation, ...patch } as Record<string, unknown>;
+      this.emitConfigs({
+        calculate:
+          logic === undefined
+            ? undefined
+            : { logic, ...(manual ? { manual } : {}), ...(decimals === undefined ? {} : { decimals }) },
+      });
+    };
+    return (
+      <div class="fk-props__vrule" data-calculate="">
+        <label class="fk-props__field fk-props__field--inline">
           <input
-            class="fk-props__input"
-            type={valueType}
-            placeholder={valueType === 'number' ? 'value' : 'regex'}
-            value={rule.value == null ? '' : String(rule.value)}
+            type="checkbox"
+            checked={open}
             onChange={(event) => {
-              const raw = (event.target as HTMLInputElement).value;
-              this.setValidation(validator, true, {
-                value:
-                  valueType === 'number'
-                    ? raw === ''
-                      ? undefined
-                      : Number(raw)
-                    : raw || undefined,
-              });
+              const checked = (event.target as HTMLInputElement).checked;
+              this.opened = { ...this.opened, calculate: checked };
+              this.formulaDrafts = { ...this.formulaDrafts, calculate: undefined };
+              if (!checked && calculation) this.emitConfigs({ calculate: undefined });
             }}
           />
-        ) : null}
-        {rule
-          ? this.localizedField(
-              fkT('panel.errorMessage'),
-              rule.message,
-              (value) =>
-                this.setValidation(validator, true, {
-                  message: this.localized(rule.message, value) as Validation['message'],
-                })
-            )
+          <span class="fk-props__label">{fkT('panel.calculate')}</span>
+        </label>
+        {open
+          ? this.formula('calculate', fkT('panel.formula'), calculation?.logic, (logic) => {
+              this.opened = { ...this.opened, calculate: true };
+              write({ logic });
+            })
           : null}
+        {calculation ? (
+          <label class="fk-props__field fk-props__field--inline">
+            <input
+              type="checkbox"
+              data-manual=""
+              checked={calculation.manual === true}
+              onChange={(event) => write({ manual: (event.target as HTMLInputElement).checked })}
+            />
+            <span class="fk-props__label">{fkT('panel.calculate.manual')}</span>
+          </label>
+        ) : null}
+        {calculation && this.brick.dataType === 'number' ? (
+          <label class="fk-props__field">
+            <span class="fk-props__label">{fkT('panel.calculate.decimals')}</span>
+            <input
+              class="fk-props__input"
+              type="number"
+              min="0"
+              max="10"
+              step="1"
+              data-decimals=""
+              value={calculation.decimals === undefined ? '' : String(calculation.decimals)}
+              onChange={(event) => {
+                const raw = (event.target as HTMLInputElement).value;
+                write({ decimals: raw === '' ? undefined : Math.min(10, Math.max(0, Math.round(Number(raw)))) });
+              }}
+            />
+          </label>
+        ) : null}
       </div>
     );
   }
 
+  /** The answer against another one, or against a formula. */
+  private crossCheck(): VNode {
+    const own = this.brick.configs?.key;
+    const other = this.answers.find(({ key }) => key !== own);
+    const indexOf = (value: unknown) =>
+      (this.brick.validations ?? []).findIndex((validation) => validation.validator === 'check' && validation.value === value);
+    return this.validationRow('check', fkT('panel.check'), {
+      start: other ? comparisonLogic('==', other.key) : { '==': [{ var: '_value' }, { var: '_value' }] },
+      editor: (value, commit) => {
+        const place = `check:${indexOf(value)}`;
+        const comparison = this.opened[place] ? undefined : readComparison(value);
+        if (!comparison) {
+          // Emptied, a check would refuse every answer: the last formula stays until another is written.
+          return this.formula(place, fkT('panel.formula'), value, (logic) => logic !== undefined && commit(logic));
+        }
+        return [
+          comparisonField(comparison, this.answers, own, commit),
+          <button
+            type="button"
+            class="fk-props__add"
+            data-as-formula=""
+            onClick={() => (this.opened = { ...this.opened, [place]: true })}
+          >
+            {fkT('panel.compare.formula')}
+          </button>,
+        ];
+      },
+      more: fkT('panel.check.more'),
+    });
+  }
+
+  private messageField(index: number, validation: Validation, label = fkT('panel.errorMessage')) {
+    return this.localizedField(label, validation.message, (value) =>
+      this.patchValidation(index, {
+        message: this.localized(validation.message, value) as Validation['message'],
+      })
+    );
+  }
+
+  private validationRow(
+    validator: Validator,
+    label: string,
+    options: {
+      /** What the check starts with when it is ticked. */
+      start?: unknown;
+      /** The control of its value. */
+      editor?: (value: unknown, commit: (value: unknown) => void) => VNode | VNode[];
+      /** The label of the button that adds one more check of this kind. */
+      more?: string;
+    } = {}
+  ) {
+    const rules = (this.brick.validations ?? [])
+      .map((validation, index) => ({ validation, index }))
+      .filter(({ validation }) => validation.validator === validator);
+    const add = () =>
+      this.addValidation({
+        validator,
+        ...(options.start === undefined ? {} : { value: options.start }),
+      });
+
+    return (
+      <div class="fk-props__vrule" data-validator={validator}>
+        <label class="fk-props__field fk-props__field--inline">
+          <input
+            type="checkbox"
+            checked={rules.length > 0}
+            onChange={(event) =>
+              (event.target as HTMLInputElement).checked
+                ? add()
+                : this.removeValidations((validation) => validation.validator === validator)
+            }
+          />
+          <span class="fk-props__label">{label}</span>
+        </label>
+        {rules.map(({ validation, index }) => (
+          <div class="fk-props__check" key={index}>
+            {options.editor?.(validation.value, (value) => this.patchValidation(index, { value }))}
+            {this.messageField(index, validation)}
+            {rules.length > 1 ? (
+              <button
+                type="button"
+                class="fk-props__remove"
+                onClick={() => this.removeValidations((_, at) => at === index)}
+              >
+                {fkT('panel.remove')}
+              </button>
+            ) : null}
+          </div>
+        ))}
+        {rules.length && options.more ? (
+          <button type="button" class="fk-props__add" data-add-check={validator} onClick={add}>
+            {options.more}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  private numberCheck(validator: Validator, label: string, limits: { start?: number; min?: number; max?: number; step?: number | 'any' } = {}) {
+    const { start, ...attrs } = limits;
+    return this.validationRow(validator, label, {
+      start,
+      editor: (value, commit) => (
+        <input
+          class="fk-props__input"
+          type="number"
+          {...attrs}
+          aria-label={label}
+          value={value == null ? '' : String(value)}
+          onChange={(event) => {
+            const raw = (event.target as HTMLInputElement).value;
+            commit(raw === '' ? undefined : Number(raw));
+          }}
+        />
+      ),
+    });
+  }
+
+  private dateChecks(kind: MomentKind): VNode[] {
+    const limit = (validator: 'earliest' | 'latest') =>
+      this.validationRow(validator, fkT(`panel.${validator}.${kind}`), {
+        start: kind === 'time' ? undefined : { base: 'today' },
+        editor: (value, commit) => limitField(value, kind, this.answers, this.brick.configs?.key, commit),
+        more: fkT('panel.limit.more'),
+      });
+    return [
+      limit('earliest'),
+      limit('latest'),
+      ...(kind === 'time'
+        ? []
+        : [
+            this.validationRow('closedWeekdays', fkT('panel.closedWeekdays'), {
+              start: [6, 7],
+              editor: (value, commit) => weekdaysField(value, this.locale, commit),
+            }),
+            this.validationRow('closedDates', fkT('panel.closedDates'), {
+              start: [],
+              editor: (value, commit) => closedDatesField(value, this.locale, commit),
+            }),
+          ]),
+    ];
+  }
+
   private renderValidationTab() {
-    const dataType = this.brick.dataType;
-    const custom = this.validationOf('custom');
+    const { id, configs, type } = this.brick;
+    const isFile = id === 'file';
+    const dataType = isFile && configs?.multiple === true ? 'array' : this.brick.dataType;
+    const moment = momentKindOf(id);
+    const whole = { min: 0, step: 1 };
+    const [fewest, most] =
+      type === 'collection'
+        ? [fkT('panel.minRows'), fkT('panel.maxRows')]
+        : isFile
+          ? [fkT('panel.minFiles'), fkT('panel.maxFiles')]
+          : [fkT('panel.minItems'), fkT('panel.maxItems')];
 
     return (
       <section class="fk-props__section">
         {this.validationRow('required', fkT('panel.required'))}
-        {dataType === 'string'
+        {moment ? this.dateChecks(moment) : null}
+        {dataType === 'string' && !moment
           ? [
-              this.validationRow('minLength', fkT('panel.minLength'), 'number'),
-              this.validationRow('maxLength', fkT('panel.maxLength'), 'number'),
-              this.validationRow('pattern', fkT('panel.pattern'), 'text'),
+              this.numberCheck('minLength', fkT('panel.minLength')),
+              this.numberCheck('maxLength', fkT('panel.maxLength')),
+              this.validationRow('pattern', fkT('panel.pattern'), {
+                editor: (value, commit) => (
+                  <input
+                    class="fk-props__input"
+                    type="text"
+                    placeholder="regex"
+                    aria-label={fkT('panel.pattern')}
+                    value={(value as string) ?? ''}
+                    onChange={(event) => commit((event.target as HTMLInputElement).value || undefined)}
+                  />
+                ),
+                more: fkT('panel.pattern.more'),
+              }),
+              ...(TYPED_TEXTS.has(id)
+                ? [
+                    this.numberCheck('minWords', fkT('panel.minWords'), { start: 2, ...whole }),
+                    this.numberCheck('maxWords', fkT('panel.maxWords'), { start: 100, ...whole }),
+                  ]
+                : []),
               this.validationRow('email', fkT('panel.emailFormat')),
               this.validationRow('url', fkT('panel.urlFormat')),
             ]
           : null}
         {dataType === 'number'
           ? [
-              this.validationRow('min', fkT('panel.min'), 'number'),
-              this.validationRow('max', fkT('panel.max'), 'number'),
+              this.numberCheck('min', fkT('panel.min')),
+              this.numberCheck('max', fkT('panel.max')),
+              this.numberCheck('step', fkT('panel.step'), { start: 1, min: 0, step: 'any' }),
+              this.numberCheck('decimals', fkT('panel.decimals'), { start: 2, max: 10, ...whole }),
             ]
           : null}
         {dataType === 'array'
           ? [
-              this.validationRow('minItems', fkT('panel.minItems'), 'number'),
-              this.validationRow('maxItems', fkT('panel.maxItems'), 'number'),
+              this.numberCheck('minItems', fewest, { start: 1, ...whole }),
+              this.numberCheck('maxItems', most, { start: 10, ...whole }),
             ]
           : null}
-
-        <div class="fk-props__vrule">
-          <label class="fk-props__field fk-props__field--inline">
-            <input
-              type="checkbox"
-              checked={!!custom}
-              onChange={(event) =>
-                this.setValidation(
-                  'custom',
-                  (event.target as HTMLInputElement).checked,
-                  { customValidator: custom?.customValidator ?? 'return true;' }
-                )
-              }
-            />
-            <span class="fk-props__label">{fkT('panel.custom')}</span>
-          </label>
-          {custom ? (
-            <fk-code-editor completions={this.fields}
-              value={custom.customValidator ?? ''}
-              placeholder={'return value?.startsWith("BJ-") ? true : "Must start with BJ-";'}
-              onCodeChange={(event) =>
-                this.setValidation('custom', true, {
-                  customValidator: event.detail,
-                })
-              }
-            />
-          ) : null}
-          {custom
-            ? this.localizedField(
-                fkT('panel.fallbackMessage'),
-                custom.message,
-                (value) =>
-                  this.setValidation('custom', true, {
-                    message: this.localized(custom.message, value) as Validation['message'],
-                  })
-              )
-            : null}
-        </div>
+        {this.inOptionsCheck()}
+        {isFile ? this.fileChecks() : null}
+        {type === 'input' && (dataType === 'string' || dataType === 'number')
+          ? this.validationRow('unique', fkT('panel.unique'))
+          : null}
+        {type === 'input' ? [this.crossCheck(), this.customCheck()] : null}
       </section>
+    );
+  }
+
+  /** The answer must be one of the options: only the form's own list can be checked. */
+  private inOptionsCheck() {
+    const configs = this.brick.configs;
+    const isChosen = this.brick.validations?.some(({ validator }) => validator === 'inOptions');
+    const hasList = !!listedOptions(this.brick);
+    if (!isChosen && (!hasList || !configs || !('options' in configs))) return null;
+    return this.validationRow('inOptions', fkT('panel.inOptions'), {
+      editor: () => (hasList ? [] : <span class="fk-props__help">{fkT('panel.inOptions.unknown')}</span>),
+    });
+  }
+
+  private fileChecks(): VNode[] {
+    const label = fkT('panel.fileTypes');
+    return [
+      this.validationRow('fileTypes', label, {
+        start: (this.brick.configs?.accept as string) || '.pdf, image/*',
+        editor: (value, commit) => (
+          <input
+            class="fk-props__input"
+            type="text"
+            placeholder=".pdf, image/*"
+            aria-label={label}
+            value={(value as string) ?? ''}
+            onChange={(event) => commit((event.target as HTMLInputElement).value.trim() || undefined)}
+          />
+        ),
+      }),
+      this.numberCheck('maxFileSize', fkT('panel.maxFileSize'), { start: 5, min: 0, step: 'any' }),
+    ];
+  }
+
+  private customCheck() {
+    const index = (this.brick.validations ?? []).findIndex(({ validator }) => validator === 'custom');
+    const custom = this.brick.validations?.[index];
+
+    return (
+      <div class="fk-props__vrule" data-validator="custom">
+        <label class="fk-props__field fk-props__field--inline">
+          <input
+            type="checkbox"
+            checked={!!custom}
+            onChange={(event) =>
+              (event.target as HTMLInputElement).checked
+                ? this.addValidation({ validator: 'custom', customValidator: 'return true;' })
+                : this.removeValidations(({ validator }) => validator === 'custom')
+            }
+          />
+          <span class="fk-props__label">{fkT('panel.custom')}</span>
+        </label>
+        {custom
+          ? [
+              <fk-code-editor
+                completions={this.fields}
+                value={custom.customValidator ?? ''}
+                placeholder={'return value?.startsWith("BJ-") ? true : "Must start with BJ-";'}
+                onCodeChange={(event) => this.patchValidation(index, { customValidator: event.detail })}
+              />,
+              this.messageField(index, custom, fkT('panel.fallbackMessage')),
+            ]
+          : null}
+      </div>
     );
   }
 
