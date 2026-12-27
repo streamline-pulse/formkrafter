@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Follows `@streamline-pulse/formkrafter-core` 0.43.0.
 
 - Dates: `date`, `datetime`, `time` and `date-range` values must be real ones, and `earliest`, `latest`,
   `closedWeekdays` and `closedDates` are checked. `validate_form_data` takes `time_zone` and `now` for the
