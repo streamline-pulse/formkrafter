@@ -5,6 +5,8 @@ import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
 import { evalBrickCode, getAffectedProperties } from "../brick/utils.js";
 import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
+import type { FormClock } from "../utils/moments.js";
+import { rowScope } from "../utils/brick-spec.js";
 
 const validatorCache = new WeakMap<BrickSpec, Map<string, Compiled>>();
 
@@ -19,6 +21,10 @@ export type Validator =
     | "maxItems"
     | "email"
     | "url"
+    | "earliest"
+    | "latest"
+    | "closedWeekdays"
+    | "closedDates"
     | "custom";
 
 export type ValidationResult = {
@@ -146,23 +152,24 @@ export const validateBrickSpecDataDetailed = (
     brickSpec: BrickSpec,
     data: unknown,
     locale?: string,
-    ruleScope?: Record<string, unknown>
+    ruleScope?: Record<string, unknown>,
+    clock?: FormClock
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
     const { validate } = compiledValidator(brickSpec, locale);
-
-    const errors: Record<string, string> = validate ? validate(data) : {};
-
-    for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
-        if (!(key in errors)) errors[key] = message;
-    }
 
     const dataMap =
         ruleScope ??
         (typeof data === "object" && data !== null
             ? (data as Record<string, unknown>)
             : undefined);
+    const errors: Record<string, string> = validate ? validate(data, { scope: dataMap, clock }) : {};
+
+    for (const [key, message] of Object.entries(customErrors(brickSpec, data, locale))) {
+        if (!(key in errors)) errors[key] = message;
+    }
+
     for (const key of hiddenKeys(brickSpec, dataMap)) {
         delete errors[key];
     }
@@ -205,19 +212,36 @@ const rowSpecOf = (collection: BrickSpec): BrickSpec => {
     return rowSpec;
 };
 
+/**
+ * Validates submitted data against its spec: the rows of each collection too, their errors keyed
+ * `items[0].field`. `ruleScope` adds the answers the host gives beside the form; `clock` says what
+ * "today" is, for the limits that follow it.
+ */
 export const validateFormData = (
     brickSpec: BrickSpec,
     data: unknown,
     locale?: string,
-    ruleScope?: Record<string, unknown>
+    ruleScope?: Record<string, unknown>,
+    clock?: FormClock
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
 
     const present = stripEmpty(data);
-    const scope = ruleScope ? { ...present, ...ruleScope } : undefined;
+    // Every check of a submission reads the same instant.
+    const instant: FormClock = clock?.now === undefined ? { ...clock, now: new Date() } : clock;
+    return validateLevel(brickSpec, present, locale, { ...present, ...ruleScope }, instant);
+};
+
+const validateLevel = (
+    brickSpec: BrickSpec,
+    present: Record<string, unknown>,
+    locale: string | undefined,
+    scope: Record<string, unknown>,
+    clock: FormClock
+): ValidationResult => {
     const errors = {
-        ...validateBrickSpecDataDetailed(brickSpec, present, locale, scope).errors,
+        ...validateBrickSpecDataDetailed(brickSpec, present, locale, scope, clock).errors,
     };
 
     for (const brick of iterateSchemaBricks(brickSpec)) {
@@ -231,7 +255,8 @@ export const validateFormData = (
 
         const rowSpec = rowSpecOf(brick);
         rows.forEach((row, index) => {
-            const rowResult = validateFormData(rowSpec, row, locale);
+            const cells = stripEmpty(row);
+            const rowResult = validateLevel(rowSpec, cells, locale, rowScope(brick, scope, cells), clock);
             for (const [field, message] of Object.entries(rowResult.errors)) {
                 const prefixed = `${key}[${index}].${field}`;
                 if (!(prefixed in errors)) errors[prefixed] = message;

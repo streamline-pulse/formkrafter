@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { ChoiceKeeper, fkT, iterateSchemaBricks, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core'
+import { ChoiceKeeper, fkT, iterateSchemaBricks, rowScope, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core'
 import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick, heldList } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
@@ -49,13 +49,15 @@ function DataGridControl(props: NativeBrickProps) {
     return rowSpecCache.current.rowSpec
   }
 
+  const scopeOf = (row: Row): Row => rowScope(props.spec, props.dataMap, row)
+
   const rowErrors = (row: Row, id: number): Record<string, string> => {
     const present = Object.fromEntries(
       Object.entries(row).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined,
       ),
     )
-    const all = validateBrickSpecDataDetailed(rowSpec(), present, props.locale).errors
+    const all = validateBrickSpecDataDetailed(rowSpec(), present, props.locale, scopeOf(present)).errors
     if (props.engine.getSnapshot().validationEpoch > 0) return all
     const rowTouched = touched[id] ?? {}
     return Object.fromEntries(
@@ -77,7 +79,7 @@ function DataGridControl(props: NativeBrickProps) {
     const before = held[index]
     const after = { ...before, ...patch }
     props.onDataChange(held.map((row, i) => (i === index ? after : row)))
-    keeper.changed({ ...props.dataMap, ...before }, { ...props.dataMap, ...after }, String(id))
+    keeper.changed(scopeOf(before), scopeOf(after), String(id))
   }
 
   // Lives as long as the grid, and works on what the latest render was given.
@@ -85,7 +87,7 @@ function DataGridControl(props: NativeBrickProps) {
     bricks: () => iterateSchemaBricks(rowSpec()),
     scope: (id: string) => {
       const row = readRow(Number(id))()
-      return row && { ...props.dataMap, ...row }
+      return row && scopeOf(row)
     },
     write: (patch: Row, id: string) => patchRow(Number(id), patch),
   }
@@ -182,7 +184,7 @@ function DataGridControl(props: NativeBrickProps) {
                 <View key={child.configs?.uid ?? child.configs?.key}>
                   {renderBrick({
                     spec: child,
-                    scope: { ...props.dataMap, ...row },
+                    scope: scopeOf(row),
                     readScope: readRow(id),
                     errors,
                     locale: props.locale,

@@ -134,12 +134,67 @@
         "maxItems",
         "email",
         "url",
+        "earliest",
+        "latest",
+        "closedWeekdays",
+        "closedDates",
         "custom"
+      ]
+    },
+
+    "momentLimit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A fixed limit: YYYY-MM-DD, YYYY-MM-DDTHH:MM, or HH:MM for the hour of any day."
+        },
+        {
+          "type": "object",
+          "description": "A limit counted from the day or the instant the form is checked, or from another answer.",
+          "required": ["base"],
+          "properties": {
+            "base": { "enum": ["today", "now", "field"] },
+            "field": { "type": "string", "description": "With base \"field\": the key of the answer, or one part of it (stay.to). The limit is skipped while it is empty." },
+            "years": { "type": "integer" },
+            "months": { "type": "integer" },
+            "days": { "type": "integer" },
+            "hours": { "type": "integer" },
+            "minutes": { "type": "integer" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+
+    "closedDate": {
+      "anyOf": [
+        { "type": "string", "description": "A date (YYYY-MM-DD) or a day of every year (MM-DD)." },
+        {
+          "type": "object",
+          "description": "A period, both ends included.",
+          "required": ["from", "to"],
+          "properties": { "from": { "type": "string" }, "to": { "type": "string" } },
+          "additionalProperties": false
+        }
       ]
     },
 
     "validation": {
       "type": "object",
+      "allOf": [
+        {
+          "if": { "properties": { "validator": { "enum": ["earliest", "latest"] } } },
+          "then": { "properties": { "value": { "$ref": "#/$defs/momentLimit" } } }
+        },
+        {
+          "if": { "properties": { "validator": { "const": "closedWeekdays" } } },
+          "then": { "properties": { "value": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 } } } }
+        },
+        {
+          "if": { "properties": { "validator": { "const": "closedDates" } } },
+          "then": { "properties": { "value": { "type": "array", "items": { "$ref": "#/$defs/closedDate" } } } }
+        }
+      ],
       "required": ["validator"],
       "properties": {
         "validator": { "$ref": "#/$defs/validator" },
@@ -148,7 +203,7 @@
           "description": "Overrides the built-in message for this rule."
         },
         "value": {
-          "description": "The rule's argument: a number for min/max and lengths, a regular expression source for pattern. Absent for required, email and url."
+          "description": "The rule's argument: a number for min/max and lengths, a regular expression source for pattern; for earliest and latest, a fixed date or time or a bound counted from today, now or another answer; for closedWeekdays, days from 1 (Monday) to 7 (Sunday); for closedDates, dates, days of every year (MM-DD) and periods. Absent for required, email and url."
         },
         "customValidator": {
           "type": "string",

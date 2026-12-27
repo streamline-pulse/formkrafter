@@ -1,6 +1,7 @@
 import type { JSONSchemaType } from "../validators/json-schema-type.js";
 import { resolveLocalizedText } from "./localized-text.js";
 import { defaultValidationMessage } from "../validators/default-messages.js";
+import { schemaChecks } from "../validators/checks.js";
 import type { Validator } from "../validators/validator.js";
 import type { Validation } from "../validators/validation.js";
 import type { Rule } from "../rules/rule.js";
@@ -75,6 +76,31 @@ export function* iterateSchemaBricks(spec?: BrickSpec): Generator<BrickSpec> {
         yield* iterateSchemaBricks(child);
     }
 }
+
+/**
+ * What the rules and the checks of a collection's row read: the row, then the answers around it.
+ * A field of the row hides the outer answer of the same key, even while it is empty.
+ */
+export function rowScope(
+    collection: BrickSpec,
+    outer: Record<string, unknown> | undefined,
+    row: Record<string, unknown> | undefined
+): Record<string, unknown> {
+    const scope = { ...outer };
+    for (const child of collection.children ?? []) {
+        for (const brick of iterateSchemaBricks(child)) {
+            if (brick.configs?.key) delete scope[brick.configs.key];
+        }
+    }
+    return { ...scope, ...row };
+}
+
+/** The bricks whose value is a date or an hour, with the format it must have. */
+export const MOMENT_BRICKS: Readonly<Record<string, "date" | "datetime" | "time">> = {
+    date: "date",
+    datetime: "datetime",
+    time: "time",
+};
 
 export function defaultFormData(
     spec?: BrickSpec
@@ -169,7 +195,14 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             property.format = `identity-${brick.configs.idFormat}`;
             messages.format = defaultValidationMessage("identity", locale);
         }
+        const moment = Object.prototype.hasOwnProperty.call(MOMENT_BRICKS, brick.id) ? MOMENT_BRICKS[brick.id] : undefined;
+        if (moment && dataType === "string") {
+            property.format = moment;
+            messages.format = defaultValidationMessage(moment, locale);
+        }
         if (brick.id === "date-range") {
+            property.rangeDates = true;
+            messages.rangeDates = defaultValidationMessage("date", locale);
             property.dateRange = true;
             messages.dateRange = defaultValidationMessage("dateRange", locale);
         }
@@ -187,6 +220,9 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             property.mrzValid = true;
             messages.mrzValid = defaultValidationMessage("mrz", locale);
         }
+
+        const checks = schemaChecks(brick.validations, locale);
+        if (checks.length) property.checks = checks;
 
         property.errorMessage = messages;
 

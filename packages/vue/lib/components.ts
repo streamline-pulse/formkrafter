@@ -13,6 +13,7 @@ import { defineCustomElement as defineFkBrickNotFound } from '@streamline-pulse/
 import { defineCustomElement as defineFkBrickRender } from '@streamline-pulse/formkrafter-wc/dist/components/fk-brick-render.js';
 import { defineCustomElement as defineFkCodeEditor } from '@streamline-pulse/formkrafter-wc/dist/components/fk-code-editor.js';
 import { defineCustomElement as defineFkDataGrid } from '@streamline-pulse/formkrafter-wc/dist/components/fk-data-grid.js';
+import { defineCustomElement as defineFkDateInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-date-input.js';
 import { defineCustomElement as defineFkDocumentReader } from '@streamline-pulse/formkrafter-wc/dist/components/fk-document-reader.js';
 import { defineCustomElement as defineFkDropArea } from '@streamline-pulse/formkrafter-wc/dist/components/fk-drop-area.js';
 import { defineCustomElement as defineFkEmptyForm } from '@streamline-pulse/formkrafter-wc/dist/components/fk-empty-form.js';
@@ -150,6 +151,24 @@ export const FkDataGrid: StencilVueComponent<JSX.FkDataGrid> = /*@__PURE__*/ def
 ], [
   'gridValueChange',
   'brickReviewChange'
+]);
+
+
+export const FkDateInput: StencilVueComponent<JSX.FkDateInput> = /*@__PURE__*/ defineContainer<JSX.FkDateInput>('fk-date-input', defineFkDateInput, [
+  'kind',
+  'value',
+  'validations',
+  'dataMap',
+  'disabled',
+  'readOnly',
+  'invalid',
+  'required',
+  'locale',
+  'placeholder',
+  'accessibleLabel',
+  'dateValueChange'
+], [
+  'dateValueChange'
 ]);
 
 

@@ -146,6 +146,10 @@ import { registerNativeDateBricks } from '@streamline-pulse/formkrafter-react-na
 registerNativeDateBricks()
 ```
 
+Les jours se choisissent dans le calendrier de FormKrafter, qui grise ce que les
+[contrôles de dates](../validation/#dates-et-heures) refusent ; le module natif
+donne la roue ou l'horloge des heures.
+
 Les uploads passent par le `fileUploadService` de core — le même point
 d'injection que le web — et la signature stocke un data URL
 `image/svg+xml` là où le canvas web produit du PNG.

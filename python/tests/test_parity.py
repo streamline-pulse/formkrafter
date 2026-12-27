@@ -23,6 +23,7 @@ from formkrafter.identity import (
     format_plate,
     parse_mrz,
 )
+from formkrafter.moments import format_iso_moment, local_now, resolve_moment
 from formkrafter.testing import as_json, browser_enforced_nothing
 
 PARITY = Path(__file__).parents[2] / "parity"
@@ -56,16 +57,17 @@ def test_same_lint(name: str) -> None:
 @pytest.mark.parametrize(("name", "index"), PARAMS)
 def test_same_verdict(name: str, index: int) -> None:
     expected = next(c for c in EXPECTED["cases"] if c["name"] == name)["locales"][index]
+    options = {"rule_scope": CASES[name].get("scope"), "now": CASES[name].get("now")}
     for sample, verdict in zip(CASES[name]["data"], expected["results"], strict=True):
         if "error" in verdict:  # the core throws (a rule with an unknown operation): so does the port
             with pytest.raises(jsonlogic.JsonLogicError, match=verdict["error"]):
-                validate_form_data(CASES[name]["spec"], sample, expected["locale"])
+                validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options)
             continue
         if browser_enforced_nothing(verdict):
             with pytest.raises(SchemaInvalid):
-                validate_form_data(CASES[name]["spec"], sample, expected["locale"])
+                validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options)
             continue
-        result = validate_form_data(CASES[name]["spec"], sample, expected["locale"]).to_dict()
+        result = validate_form_data(CASES[name]["spec"], sample, expected["locale"], **options).to_dict()
         assert result == verdict, f"data: {json.dumps(sample, ensure_ascii=False)}"
         # first error per field: the keys come out in the core's order too
         assert list(result["errors"]) == list(verdict["errors"])
@@ -92,6 +94,12 @@ def test_same_identifier_checks() -> None:
     assert [[check_plate(f, v), format_plate(f, v)] for f, v in UTILS["plates"]] == expected["plates"]
     registries = [[check_company_registry(f, v), format_company_registry(f, v)] for f, v in UTILS["registries"]]
     assert registries == expected["registries"]
+
+
+def test_same_limits() -> None:
+    for (limit, scope, now), expected in zip(UTILS["limits"], EXPECTED["utils"]["limits"], strict=True):
+        moment = resolve_moment(limit, scope, local_now(now))
+        assert ([moment.kind, format_iso_moment(moment)] if moment else None) == expected, limit
 
 
 def test_same_mrz_reading() -> None:

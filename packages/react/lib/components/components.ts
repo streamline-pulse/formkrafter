@@ -11,7 +11,7 @@ import type { EventName, StencilReactComponent } from '@stencil/react-output-tar
 import { createComponent } from '@stencil/react-output-target/runtime';
 import React from 'react';
 
-import { type AddressFeature, type BrickAddDetail, type BrickConfigsChangeDetail, type BrickDropDetail, type BrickPathDetail, type BrickReviewChangeDetail, type BrickRulesChangeDetail, type BrickStepDetail, type BrickStylesChangeDetail, type BrickValidationsChangeDetail, type DataChangeDetail, type DocumentValue, type FkAddressSearchCustomEvent, type FkBrickActionsCustomEvent, type FkBrickMoldItemCustomEvent, type FkBrickRenderCustomEvent, type FkCodeEditorCustomEvent, type FkDataGridCustomEvent, type FkDocumentReaderCustomEvent, type FkDropAreaCustomEvent, type FkFileInputCustomEvent, type FkFormBuilderCustomEvent, type FkFormRenderCustomEvent, type FkFormReviewCustomEvent, type FkGeoMapCustomEvent, type FkKeyValueCustomEvent, type FkPropertyPanelCustomEvent, type FkRulesEditorCustomEvent, type FkSelectInputCustomEvent, type FkSignatureInputCustomEvent, type FkSlotPickerCustomEvent, type FkStepperCustomEvent, type FkTabsCustomEvent, type FkTranslationReviewCustomEvent, type FkUnitInputCustomEvent, type FkVariablePickerCustomEvent, type GeoGeometry, type GeoZone, type PickedSlot, type ReviewChangeDetail, type SpecChangeDetail, type TranslationApplyDetail, type UnitAmount, type UploadedFile, type ValidityChangeDetail } from "@streamline-pulse/formkrafter-wc";
+import { type AddressFeature, type BrickAddDetail, type BrickConfigsChangeDetail, type BrickDropDetail, type BrickPathDetail, type BrickReviewChangeDetail, type BrickRulesChangeDetail, type BrickStepDetail, type BrickStylesChangeDetail, type BrickValidationsChangeDetail, type DataChangeDetail, type DocumentValue, type FkAddressSearchCustomEvent, type FkBrickActionsCustomEvent, type FkBrickMoldItemCustomEvent, type FkBrickRenderCustomEvent, type FkCodeEditorCustomEvent, type FkDataGridCustomEvent, type FkDateInputCustomEvent, type FkDocumentReaderCustomEvent, type FkDropAreaCustomEvent, type FkFileInputCustomEvent, type FkFormBuilderCustomEvent, type FkFormRenderCustomEvent, type FkFormReviewCustomEvent, type FkGeoMapCustomEvent, type FkKeyValueCustomEvent, type FkPropertyPanelCustomEvent, type FkRulesEditorCustomEvent, type FkSelectInputCustomEvent, type FkSignatureInputCustomEvent, type FkSlotPickerCustomEvent, type FkStepperCustomEvent, type FkTabsCustomEvent, type FkTranslationReviewCustomEvent, type FkUnitInputCustomEvent, type FkVariablePickerCustomEvent, type GeoGeometry, type GeoZone, type PickedSlot, type ReviewChangeDetail, type SpecChangeDetail, type TranslationApplyDetail, type UnitAmount, type UploadedFile, type ValidityChangeDetail } from "@streamline-pulse/formkrafter-wc";
 import type { Components } from "@streamline-pulse/formkrafter-wc/dist/components";
 import { FkAddressSearch as FkAddressSearchElement, defineCustomElement as defineFkAddressSearch } from "@streamline-pulse/formkrafter-wc/dist/components/fk-address-search.js";
 import { FkBrickActions as FkBrickActionsElement, defineCustomElement as defineFkBrickActions } from "@streamline-pulse/formkrafter-wc/dist/components/fk-brick-actions.js";
@@ -21,6 +21,7 @@ import { FkBrickNotFound as FkBrickNotFoundElement, defineCustomElement as defin
 import { FkBrickRender as FkBrickRenderElement, defineCustomElement as defineFkBrickRender } from "@streamline-pulse/formkrafter-wc/dist/components/fk-brick-render.js";
 import { FkCodeEditor as FkCodeEditorElement, defineCustomElement as defineFkCodeEditor } from "@streamline-pulse/formkrafter-wc/dist/components/fk-code-editor.js";
 import { FkDataGrid as FkDataGridElement, defineCustomElement as defineFkDataGrid } from "@streamline-pulse/formkrafter-wc/dist/components/fk-data-grid.js";
+import { FkDateInput as FkDateInputElement, defineCustomElement as defineFkDateInput } from "@streamline-pulse/formkrafter-wc/dist/components/fk-date-input.js";
 import { FkDocumentReader as FkDocumentReaderElement, defineCustomElement as defineFkDocumentReader } from "@streamline-pulse/formkrafter-wc/dist/components/fk-document-reader.js";
 import { FkDropArea as FkDropAreaElement, defineCustomElement as defineFkDropArea } from "@streamline-pulse/formkrafter-wc/dist/components/fk-drop-area.js";
 import { FkEmptyForm as FkEmptyFormElement, defineCustomElement as defineFkEmptyForm } from "@streamline-pulse/formkrafter-wc/dist/components/fk-empty-form.js";
@@ -163,6 +164,17 @@ export const FkDataGrid: StencilReactComponent<FkDataGridElement, FkDataGridEven
         onBrickReviewChange: 'brickReviewChange'
     } as FkDataGridEvents,
     defineCustomElement: defineFkDataGrid
+});
+
+export type FkDateInputEvents = { onDateValueChange: EventName<FkDateInputCustomEvent<string | undefined>> };
+
+export const FkDateInput: StencilReactComponent<FkDateInputElement, FkDateInputEvents, Components.FkDateInput> = /*@__PURE__*/ createComponent<FkDateInputElement, FkDateInputEvents, Components.FkDateInput>({
+    tagName: 'fk-date-input',
+    elementClass: FkDateInputElement,
+    // @ts-ignore - ignore potential React type mismatches between the Stencil Output Target and your project.
+    react: React,
+    events: { onDateValueChange: 'dateValueChange' } as FkDateInputEvents,
+    defineCustomElement: defineFkDateInput
 });
 
 export type FkDocumentReaderEvents = { onDocumentChange: EventName<FkDocumentReaderCustomEvent<DocumentValue | undefined>> };

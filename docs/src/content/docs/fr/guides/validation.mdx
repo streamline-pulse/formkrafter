@@ -25,6 +25,9 @@ ajv-errors et ajv-formats :
 | `email` / `url` | chaîne | — |
 | `min` / `max` | nombre | nombre |
 | `minItems` / `maxItems` | tableau | nombre |
+| `earliest` / `latest` | dates et heures | une limite fixe, ou comptée à partir d'aujourd'hui ou d'une autre réponse — voir [les dates](#dates-et-heures) |
+| `closedWeekdays` | dates | jours de `1` (lundi) à `7` (dimanche) |
+| `closedDates` | dates | des dates, des jours de chaque année, des périodes |
 | `custom` | tout | — (utilise `customValidator`) |
 
 ```json title="Un email obligatoire et bien formé"
@@ -39,9 +42,74 @@ ajv-errors et ajv-formats :
 `message` est optionnel et peut être localisé — voir
 [messages et locales](#messages-et-locales) plus bas.
 
+## Dates et heures
+
+`date`, `datetime`, `time` et les deux bouts d'un `date-range` doivent exister :
+le 31 février est refusé sans aucun réglage. Quatre contrôles disent ensuite
+lesquelles ont un sens. Le calendrier grise ce qu'ils refusent et montre leur
+message, et le serveur les applique à nouveau.
+
+```json title="Un séjour : pas avant aujourd'hui, une nuit au moins, fermé le dimanche et à Noël"
+[
+  {
+    "type": "input", "dataType": "string", "id": "date", "name": "Arrival",
+    "configs": { "key": "arrival", "label": "Arrivée" },
+    "validations": [
+      { "validator": "earliest", "value": { "base": "today" } },
+      { "validator": "closedWeekdays", "value": [7] },
+      { "validator": "closedDates", "value": ["12-25", "2027-05-06", { "from": "2027-08-01", "to": "2027-08-15" }] }
+    ]
+  },
+  {
+    "type": "input", "dataType": "string", "id": "date", "name": "Departure",
+    "configs": { "key": "departure", "label": "Départ" },
+    "validations": [
+      { "validator": "earliest", "value": { "base": "field", "field": "arrival", "days": 1 } }
+    ]
+  }
+]
+```
+
+La `value` de `earliest` et de `latest`, limites comprises, est au choix :
+
+- une limite fixe : `"2027-01-31"`, `"2027-01-31T17:00"`, ou `"08:00"` qui, sur
+  un `datetime`, limite l'heure de n'importe quel jour ;
+- une limite comptée à partir d'une `base` : `today` (aujourd'hui), `now`
+  (maintenant), ou `field` avec la clé d'une autre réponse dans `field`
+  (`stay.to` pour un bout d'une période, et toute variable que l'hôte donne dans
+  `context`). `years`, `months`, `days`, `hours` et `minutes` la déplacent, en
+  arrière quand ils sont négatifs : avoir 18 ans ou plus s'écrit
+  `{ "validator": "latest", "value": { "base": "today", "years": -18 } }`.
+
+Une limite qui suit une réponse vide est ignorée. Dans une grille de données, un
+champ de la même ligne est lu d'abord, puis les champs du formulaire. Le même
+contrôle peut servir deux fois sur un champ : après l'arrivée *et* pas avant
+aujourd'hui.
+
+### Ce qu'est « aujourd'hui »
+
+Un formulaire contrôlé dans le navigateur à 23 h 30 peut atteindre le serveur le
+lendemain, ou un serveur d'un autre fuseau horaire. Dites une fois où le jour se
+lit :
+
+```ts
+import { setFkTimeZone } from '@streamline-pulse/formkrafter-wc'
+
+setFkTimeZone('Africa/Lome')
+```
+
+Sans cela, le navigateur prend son propre fuseau. Côté serveur, donnez le même :
+
+```ts
+validateFormData(spec, payload, 'fr', undefined, { timeZone: 'Africa/Lome' })
+```
+
+`{ now: '2026-12-21T10:00' }` remplace l'horloge, pour contrôler un formulaire au
+jour de sa signature, ou dans un test.
+
 ## Validateurs personnalisés
 
-Quand les onze validateurs intégrés ne suffisent pas, `custom` exécute un
+Quand les validateurs intégrés ne suffisent pas, `custom` exécute un
 extrait de code dans le [bac à sable des règles](../rules/) :
 
 ```js
@@ -86,7 +154,10 @@ registerValidationMessages('de', {
 })
 ```
 
-Le placeholder `{value}` est interpolé avec le paramètre du validateur.
+Le placeholder `{value}` est interpolé avec le paramètre du validateur. Pour
+`earliest` et `latest`, c'est la date où tombe la limite, écrite comme le dit le
+message `dateFormat` : `YYYY-MM-DD` en anglais, `DD/MM/YYYY` en français. Une date
+se tape aussi dans cet ordre : enregistrez `dateFormat` avec votre langue.
 
 ## Le même verdict côté serveur
 

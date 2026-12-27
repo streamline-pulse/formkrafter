@@ -27,6 +27,14 @@ fn base_messages() -> HashMap<String, HashMap<String, String>> {
         ("mrz", "Machine-readable zone unreadable or inconsistent"),
         ("plate", "Invalid registration plate for this format"),
         ("registry", "Invalid registration number for this format"),
+        ("date", "Invalid date"),
+        ("datetime", "Invalid date and time"),
+        ("time", "Invalid time"),
+        ("dateFormat", "YYYY-MM-DD"),
+        ("earliest", "Earliest allowed: {value}"),
+        ("latest", "Latest allowed: {value}"),
+        ("closedWeekdays", "This day of the week is not available"),
+        ("closedDates", "This date is not available"),
     ];
     let fr = [
         ("required", "Ce champ est obligatoire"),
@@ -50,14 +58,25 @@ fn base_messages() -> HashMap<String, HashMap<String, String>> {
             "registry",
             "Numéro d’immatriculation invalide pour ce format",
         ),
+        ("date", "Date invalide"),
+        ("datetime", "Date et heure invalides"),
+        ("time", "Heure invalide"),
+        ("dateFormat", "DD/MM/YYYY"),
+        ("earliest", "Au plus tôt : {value}"),
+        ("latest", "Au plus tard : {value}"),
+        (
+            "closedWeekdays",
+            "Ce jour de la semaine n’est pas disponible",
+        ),
+        ("closedDates", "Cette date n’est pas disponible"),
     ];
-    let pack = |entries: [(&str, &str); 18]| {
+    let pack = |entries: &[(&str, &str)]| {
         entries
-            .into_iter()
+            .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect()
     };
-    HashMap::from([("en".to_string(), pack(en)), ("fr".to_string(), pack(fr))])
+    HashMap::from([("en".to_string(), pack(&en)), ("fr".to_string(), pack(&fr))])
 }
 
 static MESSAGES: LazyLock<RwLock<HashMap<String, HashMap<String, String>>>> =

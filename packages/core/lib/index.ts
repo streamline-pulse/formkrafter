@@ -12,7 +12,43 @@ export {
     iterateBricks,
     iterateSchemaBricks,
     defaultFormData,
+    rowScope,
+    MOMENT_BRICKS,
 } from "./utils/brick-spec.js";
+
+// Dates and times: the limits a field sets, and what "today" is
+export {
+    ClosedDate,
+    FormClock,
+    Moment,
+    MomentBound,
+    MomentKind,
+    MomentLimit,
+    addMonths,
+    civilFromDays,
+    dayNumber,
+    daysFromCivil,
+    daysInMonth,
+    fkTimeZone,
+    formatIsoMoment,
+    formatMoment,
+    isoDay,
+    isoWeekday,
+    localNow,
+    parseMoment,
+    parseTypedDate,
+    resolveMoment,
+    setFkTimeZone
+} from "./utils/moments.js";
+export {
+    CalendarMonth,
+    calendarMonth,
+    calendarYears,
+    dayBounds,
+    dayName,
+    dayOf
+} from "./utils/calendar.js";
+export { CheckContext, DayRules, dayRules } from "./validators/checks.js";
 
 // Per-brick data plumbing, shared by every renderer
 export { getBrickData, wrapBrickData } from "./utils/brick-data.js";
@@ -139,6 +175,7 @@ export {
     enFkTranslations,
     registerFkTranslations,
     setFkLocale,
+    fkLocale,
     fkLocaleFallbacks,
     setFkContentLocales,
     fkContentLocales,
