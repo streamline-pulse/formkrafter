@@ -1,5 +1,46 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.43.0
+
+### Minor Changes
+
+- 582b707: Dates that make sense. `date`, `datetime`, `time` and `date-range` values must exist (31 February is refused), and four
+  checks limit them: `earliest` and `latest`, fixed or counted from today, now or another answer (`{ base: "today", years: -18 }`),
+  `closedWeekdays` and `closedDates` (days of every year and periods included). The builder sets them, and the server applies them again.
+
+  Dates are typed, or picked in FormKrafter's own calendar (`fk-date-input`, and its counterpart in React Native), which greys
+  out what the checks refuse and says why, works with the keyboard and fits a phone. `setFkTimeZone` says where "today" is
+  read; `validateFormData` takes the same `{ timeZone, now }`.
+
+  The rules and the checks of a data grid's row now read the answers around it.
+
+- fa2063a: Fields that follow the others, the same way in the browser, on the phone and on the server. A rule's `required` effect is now
+  enforced everywhere, `check` compares an answer with the others through JSON Logic, and a field can carry several patterns.
+  `configs.calculate` computes a value, which the person may overwrite when it says so, and `configs.clearWhenHidden` empties
+  what a rule hides. A date can start at today or some days away (`{ base: "today", days: 1 }`).
+
+  The builder sets all of it, with calculations and comparisons written as formulas (`quantity * price`), and its rules editor
+  speaks the language of the builder. On the server, `prepareFormData` makes the calculations again before `validateFormData`.
+  A rule that requires a field through JavaScript is refused by the Rust and Python validators.
+
+- dd7f5f6: More checks, set in the builder and applied again by the server: `step`, `decimals`, `minWords`, `maxWords`, `inOptions`,
+  `fileTypes`, `maxFileSize`, and the number of rows of a data grid. A file that would be refused is no longer uploaded.
+  `unique` asks the host through `services.uniquenessService`, and `collectUniqueChecks` gives the server what to look up.
+
+  `{label}` in a message is the name of the field (`configs.errorLabel`, or its label). `configs.validateOn` shows the errors
+  while typing, when the field is left or once the form is submitted. `configs.trim` and `configs.textCase` tidy a text, and
+  `configs.thousands` sets the thousands of a number apart.
+
+  A `stepper` now checks each step before the next one opens; `"validateSteps": false` keeps the former behaviour.
+
+### Patch Changes
+
+- Updated dependencies [582b707]
+- Updated dependencies [fa2063a]
+- Updated dependencies [bbb5090]
+- Updated dependencies [dd7f5f6]
+  - @streamline-pulse/formkrafter-core@0.43.0
+
 ## 0.42.0
 
 ### Minor Changes
