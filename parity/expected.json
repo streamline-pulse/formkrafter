@@ -8296,6 +8296,279 @@
           ]
         }
       ]
+    },
+    {
+      "name": "form.io code said with checks",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "again": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "===": [
+                        {
+                          "var": "_value"
+                        },
+                        {
+                          "var": "email"
+                        }
+                      ]
+                    },
+                    "message": "They differ"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "phone": {
+                "type": "string",
+                "nullable": false,
+                "pattern": "^[\\s\\S]{8}$",
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "in": [
+                        {
+                          "substr": [
+                            {
+                              "var": "_value"
+                            },
+                            0,
+                            2
+                          ]
+                        },
+                        [
+                          "90",
+                          "91"
+                        ]
+                      ]
+                    },
+                    "message": "Not a mobile"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "pattern": "Not a mobile"
+                }
+              },
+              "birth": {
+                "type": "string",
+                "nullable": false,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "latest",
+                    "value": {
+                      "base": "today",
+                      "years": -18
+                    },
+                    "message": "Adults only",
+                    "dateFormat": "YYYY-MM-DD"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "end": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "checks": [
+                  {
+                    "validator": "check",
+                    "value": {
+                      "or": [
+                        {
+                          "===": [
+                            {
+                              "var": "kind"
+                            },
+                            "late"
+                          ]
+                        },
+                        {
+                          ">=": [
+                            {
+                              "daysBetween": [
+                                {
+                                  "var": "birth"
+                                },
+                                {
+                                  "var": "_value"
+                                }
+                              ]
+                            },
+                            1
+                          ]
+                        }
+                      ]
+                    },
+                    "message": "Too early"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid date"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "inOptions",
+                    "value": [
+                      "late",
+                      "soon"
+                    ],
+                    "message": "Choose a value from the list"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "nullable": true,
+                "checks": [
+                  {
+                    "validator": "decimals",
+                    "value": 2,
+                    "message": "At most 2 decimal(s)"
+                  },
+                  {
+                    "validator": "check",
+                    "value": {
+                      "or": [
+                        {
+                          "!==": [
+                            {
+                              "var": "kind"
+                            },
+                            "late"
+                          ]
+                        },
+                        {
+                          "!": [
+                            {
+                              ">": [
+                                {
+                                  "var": "_value"
+                                },
+                                100
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "message": "At most 100"
+                  },
+                  {
+                    "validator": "check",
+                    "value": {
+                      "===": [
+                        {
+                          "%": [
+                            {
+                              "var": "_value"
+                            },
+                            5
+                          ]
+                        },
+                        0
+                      ]
+                    },
+                    "message": "By fives"
+                  }
+                ],
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [
+              "phone",
+              "birth"
+            ],
+            "errorMessage": {
+              "required": {
+                "phone": "Not a mobile",
+                "birth": "Adults only"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "phone": "Not a mobile",
+                "birth": "Adults only"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "phone": "Not a mobile"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "birth": "Adults only",
+                "phone": "Not a mobile"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "again": "They differ",
+                "phone": "Not a mobile",
+                "end": "Too early",
+                "amount": "By fives"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "phone": "Not a mobile",
+                "amount": "At most 2 decimal(s)"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "kind": "Choose a value from the list"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "jsonlogic": [
