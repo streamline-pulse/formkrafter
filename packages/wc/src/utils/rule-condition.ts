@@ -1,12 +1,14 @@
 import type { Rule } from '@streamline-pulse/formkrafter-core';
 
 export const OPERATORS = [
-  { id: 'equals', label: 'equals' },
-  { id: 'notEquals', label: 'does not equal' },
-  { id: 'greaterThan', label: 'is greater than' },
-  { id: 'lessThan', label: 'is less than' },
-  { id: 'isEmpty', label: 'is empty' },
-  { id: 'isNotEmpty', label: 'is not empty' },
+  { id: 'equals' },
+  { id: 'notEquals' },
+  { id: 'greaterThan' },
+  { id: 'atLeast' },
+  { id: 'lessThan' },
+  { id: 'atMost' },
+  { id: 'isEmpty' },
+  { id: 'isNotEmpty' },
 ] as const;
 
 export type OperatorId = (typeof OPERATORS)[number]['id'];
@@ -27,8 +29,12 @@ export function buildLogic(condition: SimpleCondition): Rule['logic'] {
       return { '!=': [variable, condition.value] } as Rule['logic'];
     case 'greaterThan':
       return { '>': [variable, condition.value] } as Rule['logic'];
+    case 'atLeast':
+      return { '>=': [variable, condition.value] } as Rule['logic'];
     case 'lessThan':
       return { '<': [variable, condition.value] } as Rule['logic'];
+    case 'atMost':
+      return { '<=': [variable, condition.value] } as Rule['logic'];
     case 'isEmpty':
       return { '!': variable } as Rule['logic'];
     case 'isNotEmpty':
@@ -47,7 +53,9 @@ const BINARY_OPERATORS: Record<string, OperatorId> = {
   '==': 'equals',
   '!=': 'notEquals',
   '>': 'greaterThan',
+  '>=': 'atLeast',
   '<': 'lessThan',
+  '<=': 'atMost',
 };
 
 export function parseLogic(logic: unknown): SimpleCondition | undefined {

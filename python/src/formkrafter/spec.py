@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
+from datetime import datetime
 from typing import Any
 
 from formkrafter._js import to_number
+from formkrafter.checks import calculated_check, schema_check
 from formkrafter.messages import default_validation_message
+from formkrafter.moments import Moment, MomentKind, align_limit, format_iso_moment, local_now, resolve_moment
+from formkrafter.texts import labelled, resolve_localized_text
 
 BrickSpec = Mapping[str, Any]
 
@@ -56,32 +60,61 @@ def iterate_schema_bricks(spec: Any) -> Iterator[BrickSpec]:
         yield from iterate_schema_bricks(child)
 
 
-def is_localized_object(value: Any) -> bool:
-    return isinstance(value, Mapping) and len(value) > 0 and all(isinstance(entry, str) for entry in value.values())
-
-
-def resolve_localized_text(value: Any, locale: str | None = None) -> Any:
-    """`{"fr": "…", "en": "…"}` in the locale, else its first entry; any other value as is."""
-    if not is_localized_object(value):
+def _starting_moment(value: Any, kind: MomentKind, now: Moment) -> Any:
+    if not isinstance(value, Mapping) or "base" not in value:
         return value
-    if locale and locale in value:
-        return value[locale]
-    return next(iter(value.values()))
+    moment = resolve_moment(value, {}, now)
+    aligned = moment and align_limit(kind, moment)
+    return format_iso_moment(Moment(kind, aligned.at)) if aligned else _MISSING
 
 
-def default_form_data(spec: Any) -> dict[str, Any]:
-    """The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`)."""
+def _starting_value(brick: BrickSpec, value: Any, now: Moment) -> Any:
+    brick_id = brick.get("id")
+    if brick_id in _MOMENT_BRICKS:
+        return _starting_moment(value, _MOMENT_BRICKS[brick_id], now)
+    if brick_id != "date-range" or not isinstance(value, Mapping):
+        return value
+    ends = {end: _starting_moment(at, "date", now) for end, at in value.items()}
+    return {end: at for end, at in ends.items() if at is not _MISSING}
+
+
+def default_form_data(spec: Any, *, now: datetime | str | None = None, time_zone: str | None = None) -> dict[str, Any]:
+    """The `defaultValue` of every keyed brick at this level, first brick wins (`defaultFormData`).
+
+    A date can start at today, at now or some days away (`{"base": "today", "days": 1}`), read in `time_zone`.
+    """
+    instant = local_now(now, time_zone)
     defaults: dict[str, Any] = {}
     for brick in iterate_schema_bricks(spec):
         configs = configs_of(brick)
         key: Any = configs.get("key")
         value = configs.get("defaultValue", _MISSING)
-        if truthy(key) and value is not _MISSING and key not in defaults:
+        if not truthy(key) or value is _MISSING or key in defaults:
+            continue
+        value = _starting_value(brick, value, instant)
+        if value is not _MISSING:
             defaults[key] = value
     return defaults
 
 
 _MISSING = object()
+
+# The bricks whose value is a date or an hour, with the format it must have
+_MOMENT_BRICKS: dict[Any, MomentKind] = {"date": "date", "datetime": "datetime", "time": "time"}
+
+
+def row_scope(collection: BrickSpec, outer: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
+    """What the rules and the checks of a collection's row read: the row, then the answers around it.
+
+    A field of the row hides the outer answer of the same key, even while it is empty (`rowScope`).
+    """
+    own = {
+        configs_of(brick).get("key")
+        for child in collection.get("children") or []
+        for brick in iterate_schema_bricks(child)
+    }
+    return {**{key: value for key, value in outer.items() if key not in own}, **row}
+
 
 # validator -> JSON Schema keyword, for those that take a number
 _NUMERIC = {
@@ -129,7 +162,13 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         is_required = next((v for v in validations if v.get("validator") == "required"), None)
 
         prop: dict[str, Any] = {"type": data_type, "nullable": is_required is None}
+        # A table that was never opened has no row.
+        if brick.get("type") == "collection" and any(
+            v.get("validator") == "minItems" and v.get("value") is not None for v in validations
+        ):
+            prop["missingIsEmpty"] = True
         messages: dict[str, str] = {"type": default_validation_message("type", locale)}
+        checks: list[dict[str, Any]] = []
 
         for validation in validations:
             validator, value = validation.get("validator"), validation.get("value")
@@ -138,7 +177,7 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
                 keyword = _NUMERIC[validator]
                 prop[keyword] = to_number(value)
                 messages[keyword] = message
-            elif validator == "pattern" and isinstance(value, str) and value:
+            elif validator == "pattern" and isinstance(value, str) and value and "pattern" not in prop:
                 prop["pattern"] = value
                 messages["pattern"] = message
             elif validator == "email":
@@ -147,6 +186,10 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             elif validator == "url":
                 prop["format"] = "uri"
                 messages["format"] = message
+            elif validator == "pattern" and not isinstance(value, str):
+                continue
+            elif check := schema_check(validation, message_of(validation.get("message")), configs, locale):
+                checks.append(check)
 
         # Identity bricks: the rule comes from the brick, not from a validation to tick.
         brick_id = brick.get("id")
@@ -157,7 +200,13 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         if brick_id in ("national-id", "tax-id") and isinstance(id_format, str) and id_format:
             prop["format"] = f"identity-{id_format}"
             messages["format"] = default_validation_message("identity", locale)
+        moment = _MOMENT_BRICKS.get(str(brick_id))
+        if moment and data_type == "string":
+            prop["format"] = moment
+            messages["format"] = default_validation_message(moment, locale)
         if brick_id == "date-range":
+            prop["rangeDates"] = True
+            messages["rangeDates"] = default_validation_message("date", locale)
             prop["dateRange"] = True
             messages["dateRange"] = default_validation_message("dateRange", locale)
         if brick_id == "vehicle-plate":
@@ -172,12 +221,20 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             prop["mrzValid"] = True
             messages["mrzValid"] = default_validation_message("mrz", locale)
 
-        prop["errorMessage"] = messages
+        calculated = calculated_check(configs, data_type, locale)
+        if calculated:
+            checks.append(calculated)
+        if checks:
+            prop["checks"] = checks
+
+        prop["errorMessage"] = {keyword: labelled(text, configs, locale) for keyword, text in messages.items()}
         properties[key] = prop
 
         if is_required is not None:
             required.append(key)
-            required_messages[key] = message_or_default(is_required.get("message"), "required")
+            required_messages[key] = labelled(
+                message_or_default(is_required.get("message"), "required"), configs, locale
+            )
 
     schema: dict[str, Any] = {"type": "object", "properties": properties, "required": required}
     if required_messages:

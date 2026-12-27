@@ -12,12 +12,17 @@ import {
 import type { EventEmitter } from '@stencil/core';
 import {
   ChoiceKeeper,
+  UniquenessKeeper,
+  checkedWhen,
+  collectUniqueChecks,
   defaultFormData,
   expandSpec,
-  getAffectedProperties,
   hasNestedForms,
   iterateBricks,
   iterateSchemaBricks,
+  prepareFormData,
+  repeatedAnswers,
+  sameValue,
   validateBrickSpecDataDetailed,
 } from '@streamline-pulse/formkrafter-core';
 import type {
@@ -26,6 +31,7 @@ import type {
   Utils,
   ValidationResult,
 } from '@streamline-pulse/formkrafter-core';
+import { fieldLeft, watchPresses, whenReleased } from '../../utils/checked-when';
 import type { DataChangeDetail, ValidityChangeDetail } from '../../utils/events';
 import { fkT } from '../../i18n/i18n';
 import { registerDefaultBricks } from '../../registry/default-bricks';
@@ -74,6 +80,7 @@ export class FkFormRender {
 
   componentWillLoad() {
     registerDefaultBricks();
+    watchPresses();
     this.attachFormInternals();
     this.currentData = this.seeded(this.data);
     return this.runExpansion();
@@ -82,7 +89,10 @@ export class FkFormRender {
   @Watch('data')
   syncData(next?: Record<string, unknown>) {
     const before = this.currentData;
-    this.currentData = this.seeded(next);
+    // A host that hands back what it was just told loads nothing: what was emptied stays empty.
+    this.currentData = sameValue(next, this.publicData())
+      ? { ...before, ...next }
+      : this.seeded(next);
     this.choices.loaded(before, this.currentData);
     this.markLoaded();
   }
@@ -94,8 +104,11 @@ export class FkFormRender {
     _next?: Record<string, unknown>,
     previous?: Record<string, unknown>
   ) {
-    if (!this.shown || this.editable || this.loading) return;
+    if (this.editable) return;
+    this.uniqueness.forget();
     const before = { ...this.currentData, ...previous };
+    this.currentData = this.settled(this.currentData, this.currentData);
+    if (!this.shown || this.loading) return;
     const loads = this.loads;
     queueMicrotask(() => {
       if (this.loads === loads) this.choices.changed(before, this.dataMap());
@@ -177,7 +190,25 @@ export class FkFormRender {
   }
 
   private seeded(data?: Record<string, unknown>): Record<string, unknown> {
-    return { ...defaultFormData(this.effectiveSpec()), ...data };
+    this.cleared = new Set();
+    return this.settled({ ...defaultFormData(this.effectiveSpec()), ...data });
+  }
+
+  /** The hidden fields this form emptied: shown again, they start again. */
+  private cleared = new Set<string>();
+
+  /** The answers once the calculated fields and the hidden ones have followed a change. */
+  private settled(
+    data: Record<string, unknown>,
+    before?: Record<string, unknown>,
+    tidy = false
+  ): Record<string, unknown> {
+    // A form that is only shown keeps the answers as they were given.
+    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec()) return data;
+    return prepareFormData(this.effectiveSpec(), data, {
+      context: this.context,
+      filling: { before, cleared: this.cleared, tidy },
+    });
   }
 
   private effectiveSpec(): BrickSpec {
@@ -235,18 +266,50 @@ export class FkFormRender {
   handleBrickDataChange(event: CustomEvent<Record<string, unknown>>) {
     event.stopPropagation();
 
+    const written = Object.keys(event.detail);
     const touched = { ...this.touched };
-    for (const key of Object.keys(event.detail)) touched[key] = true;
+    for (const brick of iterateSchemaBricks(this.effectiveSpec())) {
+      const key = brick.configs?.key;
+      if (key && written.includes(key) && checkedWhen(brick, this.effectiveSpec()) === 'change') touched[key] = true;
+    }
     this.touched = touched;
     this.write(event.detail);
   }
 
-  private write(patch: Record<string, unknown>) {
-    const before = this.dataMap();
-    this.currentData = this.applyValueEffects({
-      ...this.currentData,
-      ...patch,
+  /** A field that is left is tidied, looked up when it must be unique, and shows its error if it waited for that. */
+  @Listen('focusout')
+  handleFieldLeft(event: FocusEvent) {
+    if (this.editable || this.readOnly || this.disabled) return;
+    const left = fieldLeft(event);
+    if (!left) return;
+    const shows = !left.element.closest('fk-data-grid') && checkedWhen(left.spec, this.effectiveSpec()) === 'blur';
+
+    whenReleased(() => {
+      if (shows) this.touched = { ...this.touched, [left.spec.configs!.key!]: true };
+      if (this.settled(this.currentData, this.currentData, true) !== this.currentData) this.write({}, true);
+      void this.uniqueness.settle();
     });
+  }
+
+  private uniqueness = new UniquenessKeeper({
+    checks: () => this.uniqueChecks(),
+    context: () => this.context,
+    onAnswer: () => {
+      this.lookups++;
+      this.emitValidity();
+    },
+  });
+
+  /** Counts what the host said of unique answers, to draw the form again. */
+  @State() lookups = 0;
+
+  private uniqueChecks() {
+    return collectUniqueChecks(this.effectiveSpec(), this.currentData, this.locale, this.context);
+  }
+
+  private write(patch: Record<string, unknown>, tidy = false) {
+    const before = this.dataMap();
+    this.currentData = this.settled({ ...this.currentData, ...patch }, this.currentData, tidy);
     if (!this.editable) this.choices.changed(before, this.dataMap());
 
     const { valid, errors } = this.runValidation();
@@ -258,32 +321,16 @@ export class FkFormRender {
     this.emitValidity({ valid, errors });
   }
 
-  private applyValueEffects(
-    data: Record<string, unknown>
-  ): Record<string, unknown> {
-    let result = data;
-
-    for (const { brick } of iterateBricks(this.effectiveSpec())) {
-      const key = brick.configs?.key;
-      if (!key || !brick.rules?.length) continue;
-
-      const affected = getAffectedProperties(brick.rules, this.dataMap(result));
-      if (affected.value !== undefined && result[key] !== affected.value) {
-        result = { ...result, [key]: affected.value };
-      }
-    }
-
-    return result;
-  }
-
   @Method()
   async validate(): Promise<ValidationResult> {
     const grids = Array.from(
       this.host.querySelectorAll('fk-data-grid')
     ) as HTMLFkDataGridElement[];
+    this.currentData = this.settled(this.currentData, this.currentData, true);
     // A list that could not be read when its parent changed is asked for once more.
     await Promise.all([
       this.choices.settle(),
+      this.uniqueness.settle(),
       ...grids.map((grid) => grid.settleChoices()),
     ]);
 
@@ -351,12 +398,15 @@ export class FkFormRender {
       )
     );
 
-    return validateBrickSpecDataDetailed(
+    const result = validateBrickSpecDataDetailed(
       this.effectiveSpec(),
       presentData,
       this.locale,
       this.context ? this.dataMap(presentData) : undefined
     );
+    const unique = this.uniqueChecks();
+    const errors = { ...repeatedAnswers(unique), ...this.uniqueness.errors(unique), ...result.errors };
+    return { ...result, valid: Object.keys(errors).length === 0, errors };
   }
 
   private visibleErrors(): Record<string, string> {
@@ -364,7 +414,8 @@ export class FkFormRender {
 
     const errors: Record<string, string> = {};
     for (const [key, message] of Object.entries(this.runValidation().errors)) {
-      if (this.touched[key]) errors[key] = message;
+      // Those of a row wait in its table, which knows the cells filled in.
+      if (this.touched[key] || key.includes('[')) errors[key] = message;
     }
 
     return errors;

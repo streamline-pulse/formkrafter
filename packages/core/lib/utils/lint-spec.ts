@@ -1,12 +1,14 @@
 import { iterateBricks } from "./brick-spec.js";
 import type { BrickSpec } from "./brick-spec.js";
+import { listedOptions } from "../validators/value-checks.js";
 
 export type SpecIssueCode =
     | "validations-without-data-type"
     | "input-without-key"
     | "duplicate-key"
     | "collection-without-children"
-    | "content-in-row";
+    | "content-in-row"
+    | "options-not-in-form";
 
 export interface SpecIssue {
     code: SpecIssueCode;
@@ -46,6 +48,15 @@ export function lintSpec(spec?: BrickSpec): SpecIssue[] {
                     });
                 }
             }
+        }
+
+        if (key && brick.validations?.some(({ validator }) => validator === "inOptions") && !listedOptions(brick)) {
+            issues.push({
+                code: "options-not-in-form",
+                path,
+                key,
+                message: `"${key}" must hold a value of its list, but the form does not contain the list — the check is skipped, on the client and on the server`,
+            });
         }
 
         if (key && isDataCarrying(brick)) {
@@ -94,7 +105,7 @@ export function validationWarnings(spec?: BrickSpec): string[] {
     let warnings = warningCache.get(spec);
     if (!warnings) {
         warnings = lintSpec(spec)
-            .filter((issue) => issue.code === "validations-without-data-type")
+            .filter((issue) => issue.code === "validations-without-data-type" || issue.code === "options-not-in-form")
             .map((issue) => issue.message);
         warningCache.set(spec, warnings);
     }

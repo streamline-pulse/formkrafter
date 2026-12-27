@@ -1,0 +1,224 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.fk-date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fk-spacing);
+  font-family: var(--fk-font);
+}
+
+.fk-date__box {
+  position: relative;
+  flex: 1 1 9.5rem;
+  min-width: 0;
+}
+
+.fk-date__box .fk-date__text {
+  padding-inline-end: 2.5rem;
+}
+
+.fk-date .fk-date__time {
+  flex: 0 1 7.5rem;
+  width: auto;
+}
+
+.fk-date__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--fk-radius);
+  background: transparent;
+  color: var(--fk-color-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.fk-date__toggle:hover:not(:disabled) {
+  color: var(--fk-color-primary);
+}
+
+.fk-date__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fk-date__pop {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 19rem;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: var(--fk-spacing);
+  overflow: auto;
+  border: 1px solid var(--fk-color-border);
+  border-radius: var(--fk-radius);
+  background: var(--fk-color-surface);
+  color: var(--fk-color-text);
+  box-shadow: 0 8px 24px var(--fk-color-shadow);
+  font-size: 0.875rem;
+}
+
+.fk-date__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: calc(var(--fk-spacing) / 2);
+}
+
+.fk-date__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--fk-radius);
+  background: transparent;
+  color: var(--fk-color-text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+:host-context([dir='rtl']) .fk-date__step svg {
+  transform: scaleX(-1);
+}
+
+.fk-date__select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--fk-radius);
+  background: var(--fk-color-surface);
+  color: var(--fk-color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fk-date__select:hover {
+  border-color: var(--fk-color-border);
+}
+
+.fk-date__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
+.fk-date__weekday {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--fk-color-muted);
+}
+
+.fk-date__day {
+  height: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--fk-radius);
+  background: transparent;
+  color: var(--fk-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fk-date__day:hover,
+.fk-date__step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fk-color-primary) 12%, transparent);
+}
+
+.fk-date__day--today {
+  font-weight: 700;
+  color: var(--fk-color-primary);
+}
+
+.fk-date__day--chosen,
+.fk-date__day--chosen:hover {
+  background: var(--fk-color-primary);
+  color: var(--fk-color-on-primary);
+  font-weight: 600;
+}
+
+.fk-date__day--refused,
+.fk-date__day--refused:hover {
+  background: color-mix(in srgb, var(--fk-color-muted) 9%, transparent);
+  color: color-mix(in srgb, var(--fk-color-muted) 70%, transparent);
+  font-weight: 400;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.fk-date__day--refused.fk-date__day--chosen {
+  background: var(--fk-color-danger);
+  color: var(--fk-color-surface);
+}
+
+.fk-date__day:focus-visible,
+.fk-date__step:focus-visible,
+.fk-date__select:focus-visible,
+.fk-date__toggle:focus-visible,
+.fk-date__action:focus-visible {
+  outline: 2px solid var(--fk-color-primary);
+  outline-offset: -2px;
+}
+
+.fk-date__day--chosen:focus-visible {
+  outline-color: var(--fk-color-on-primary);
+  outline-offset: -4px;
+}
+
+.fk-date__reason {
+  min-height: 1.2em;
+  margin: calc(var(--fk-spacing) / 2) 4px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--fk-color-muted);
+}
+
+.fk-date__foot {
+  display: flex;
+  gap: 4px;
+}
+
+.fk-date__action {
+  min-height: 2.25rem;
+  padding: 0 calc(var(--fk-spacing) * 1.25);
+  border: none;
+  border-radius: var(--fk-radius);
+  background: transparent;
+  color: var(--fk-color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fk-date__action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fk-color-primary) 12%, transparent);
+}
+
+.fk-date__action--end {
+  margin-inline-start: auto;
+}
+
+.fk-date__action:disabled,
+.fk-date__step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -39,6 +39,7 @@ function AddressControl(props: NativeBrickProps) {
               onChangeText={(text) =>
                 props.onDataChange({ ...(heldValue(props) as object | undefined), [part.key]: text })
               }
+              onBlur={props.onLeave}
               style={{
                 borderWidth: 1,
                 borderColor: theme.colorBorder,
@@ -60,5 +61,6 @@ function AddressControl(props: NativeBrickProps) {
 export const addressBrick: NativeBrick = createNativeBrick({
   type: 'input',
   id: 'address',
+  leaves: true,
   render: (props) => <AddressControl {...props} />,
 })

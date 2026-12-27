@@ -15,11 +15,17 @@ export interface NativeBrickProps {
   dataMap: Record<string, unknown>
   validations?: Validation[]
   error?: string
+  /** The errors shown in the form, by key; those of a row are keyed `items[0].code`. */
+  errors?: Record<string, string>
+  /** True when the form was sent, or the step left: every error of the rows shows. */
+  checked?: boolean
   disabled: boolean
   locale?: string
   engine: FormEngine
   children?: ReactNode
   onDataChange: (value: unknown) => void
+  /** To call when the focus leaves the field, by a brick marked `leaves`. */
+  onLeave?: () => void
   /** A reviewer's note on this field, shown under the control. */
   annotation?: FieldAnnotation
   /** An earlier review's verdict, shown as a reminder. */
@@ -31,6 +37,8 @@ export interface NativeBrickProps {
 export interface NativeBrick {
   type: string
   id: string
+  /** True when the brick calls `onLeave`; the others are left as soon as an answer is chosen. */
+  leaves?: boolean
   render: (props: NativeBrickProps) => ReactNode
 }
 

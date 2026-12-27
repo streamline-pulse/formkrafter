@@ -49,7 +49,10 @@ on one of your own forms.
 | Layout: panels, columns, tables, tabs, fieldsets | Layout bricks |
 | Wizard (`display: "wizard"`) | `stepper` with per-step validation |
 | datagrid / editgrid | `data-grid` with per-row validation |
-| `validate.*` (required, min/max, lengths, pattern, custom JS) | Validators; custom JS is auto-wrapped for the sandbox (`data`/`row` become `dataMap`) |
+| `validate.*` (required, min/max, lengths, words, pattern, number of choices or rows) | [Validators](../validation/), with their `customMessage` or `errors` |
+| `validate.custom` | The checks that say the same, [when there are](#custom-validation-code) |
+| `minDate`, `maxDate`, disabled days, `defaultDate`, years of a `day` | [`earliest`, `latest`, `closedWeekdays`, `closedDates`](../validation/#dates-and-times) and a default that follows today |
+| `decimalLimit`, `delimiter`, `case`, `filePattern`, `fileMaxSize`, `unique`, `onlyAvailableItems`, `errorLabel`, `validateOn` | The matching checks and settings |
 | `conditional` (show/when/eq) and JavaScript `logic` triggers | [Rules](../rules/); a conditional takes precedence over an always-hidden flag |
 | Select `dataSrc: url / json` | Remote or static options (`valueProperty` → `valueKey`, item templates → `labelKey`, dotted paths supported). Lists of plain strings or numbers convert to matching label/value pairs |
 | File components (`storage: url`, `multiple`) | `file` brick with `uploadUrl` / `multiple` configs |
@@ -58,6 +61,48 @@ on one of your own forms.
 
 The converter is regression-tested against real production Form.io forms —
 wizards, conditional file uploads, cascaded selects and custom validators.
+
+## Custom validation code
+
+The Rust and Python validators run no JavaScript, so a form that keeps some is
+refused there. The converter reads `validate.custom` and writes the checks that say
+the same thing:
+
+| Form.io | FormKrafter |
+|---|---|
+| `valid = input === data.email ? true : 'They differ'` | `check`: `{ "===": [{ "var": "_value" }, { "var": "email" }] }` |
+| `valid = /^TG/.test(input) ? true : '…'`, `input.length >= 8` | `pattern` |
+| `valid = moment(input).isAfter(data.start) ? true : '…'` | `earliest`, one day after `start` |
+| `valid = moment().diff(moment(input), 'years') >= 18 ? true : '…'` | `latest`: `{ "base": "today", "years": -18 }` |
+| `if (data.kind === 'pro' && !input.startsWith('P')) valid = '…'` | `check` |
+
+It understands `if`, `? :`, `&&`, `||`, comparisons, arithmetic, constants, `includes`,
+`indexOf`, `startsWith`, `endsWith`, `substring`, and `moment()` or `new Date()` with
+`add`, `subtract`, `startOf('day')`, `isBefore`, `isAfter` and `diff`. A code that
+refuses an empty answer also makes the field `required`.
+
+A code that says anything more is kept whole as a `custom` validator, for the browser
+and Node, and a warning names the field: rewrite it as a
+[`check`](../validation/#comparing-answers) before a Rust or Python server receives
+the form.
+
+## What is not taken over
+
+Each of these gives a warning with the key of the field, so the list of warnings is the
+list of what is left to do:
+
+- a limit or disabled dates that need code (`disableFunction`, `minDate` that reads
+  something else than a field);
+- `calculateValue` (write a [calculation](../rules/#calculated-values)),
+  `customDefaultValue`, `validate.json`, `customConditional`, and `logic` other than
+  JavaScript triggers that set a property;
+- `fileMinSize`, a `filePattern` that is not a list of types, `truncateMultipleSpaces`;
+- `survey`, `captcha` and the other components FormKrafter does not have.
+
+Three differences have no warning, because they concern every form: dates are shown in
+the order of the language and not in a `format`; a date with an offset keeps the day
+and the hour that were written; and a field hidden by a condition keeps its answer in
+the data until `"clearWhenHidden": true` is set on it (`clearOnHide`).
 
 ## What you gain in weight
 

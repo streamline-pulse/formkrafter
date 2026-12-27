@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Dates: `date`, `datetime`, `time` and `date-range` values must be real ones, and `earliest`, `latest`,
+  `closedWeekdays` and `closedDates` are checked. `validate_form_data` takes `time_zone` and `now` for the
+  limits that follow today.
+- The rules and the checks of a collection's row read the answers around it, as the renderers do (`row_scope`).
+- The rules decide what is required, `check` compares an answer with the others, a field can carry several patterns,
+  and a calculated field is refused when it does not hold its calculation.
+- A rule that requires a field through JavaScript is refused, as one that hides it already was.
+- `prepare_form_data` empties the hidden fields that ask for it and computes the calculated ones, before the validation.
+- `default_form_data` reads the dates that start at today. JsonLogic knows `round`, `daysBetween`, `monthsBetween`
+  and `yearsBetween`.
+- `step`, `decimals`, `minWords`, `maxWords`, `inOptions`, `fileTypes` and `maxFileSize` are checked, and `minItems`
+  counts a collection that was never opened as empty. `{label}` in a message is the name of the field.
+- `collect_unique_checks` gives the answers to look up for the fields that carry `unique`.
+- `prepare_form_data` tidies the texts (`trim`, `textCase`).
+
 ## 0.3.1
 
 Follows `@streamline-pulse/formkrafter-core` 0.42.0.

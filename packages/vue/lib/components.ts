@@ -13,6 +13,7 @@ import { defineCustomElement as defineFkBrickNotFound } from '@streamline-pulse/
 import { defineCustomElement as defineFkBrickRender } from '@streamline-pulse/formkrafter-wc/dist/components/fk-brick-render.js';
 import { defineCustomElement as defineFkCodeEditor } from '@streamline-pulse/formkrafter-wc/dist/components/fk-code-editor.js';
 import { defineCustomElement as defineFkDataGrid } from '@streamline-pulse/formkrafter-wc/dist/components/fk-data-grid.js';
+import { defineCustomElement as defineFkDateInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-date-input.js';
 import { defineCustomElement as defineFkDocumentReader } from '@streamline-pulse/formkrafter-wc/dist/components/fk-document-reader.js';
 import { defineCustomElement as defineFkDropArea } from '@streamline-pulse/formkrafter-wc/dist/components/fk-drop-area.js';
 import { defineCustomElement as defineFkEmptyForm } from '@streamline-pulse/formkrafter-wc/dist/components/fk-empty-form.js';
@@ -22,6 +23,7 @@ import { defineCustomElement as defineFkFormRender } from '@streamline-pulse/for
 import { defineCustomElement as defineFkFormReview } from '@streamline-pulse/formkrafter-wc/dist/components/fk-form-review.js';
 import { defineCustomElement as defineFkGeoMap } from '@streamline-pulse/formkrafter-wc/dist/components/fk-geo-map.js';
 import { defineCustomElement as defineFkKeyValue } from '@streamline-pulse/formkrafter-wc/dist/components/fk-key-value.js';
+import { defineCustomElement as defineFkNumberInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-number-input.js';
 import { defineCustomElement as defineFkPropertyPanel } from '@streamline-pulse/formkrafter-wc/dist/components/fk-property-panel.js';
 import { defineCustomElement as defineFkRulesEditor } from '@streamline-pulse/formkrafter-wc/dist/components/fk-rules-editor.js';
 import { defineCustomElement as defineFkSelectInput } from '@streamline-pulse/formkrafter-wc/dist/components/fk-select-input.js';
@@ -142,6 +144,7 @@ export const FkDataGrid: StencilVueComponent<JSX.FkDataGrid> = /*@__PURE__*/ def
   'utils',
   'annotations',
   'notes',
+  'errors',
   'reviewable',
   'editableKeys',
   'dataMap',
@@ -150,6 +153,24 @@ export const FkDataGrid: StencilVueComponent<JSX.FkDataGrid> = /*@__PURE__*/ def
 ], [
   'gridValueChange',
   'brickReviewChange'
+]);
+
+
+export const FkDateInput: StencilVueComponent<JSX.FkDateInput> = /*@__PURE__*/ defineContainer<JSX.FkDateInput>('fk-date-input', defineFkDateInput, [
+  'kind',
+  'value',
+  'validations',
+  'dataMap',
+  'disabled',
+  'readOnly',
+  'invalid',
+  'required',
+  'locale',
+  'placeholder',
+  'accessibleLabel',
+  'dateValueChange'
+], [
+  'dateValueChange'
 ]);
 
 
@@ -188,7 +209,9 @@ export const FkFileInput: StencilVueComponent<JSX.FkFileInput> = /*@__PURE__*/ d
   'value',
   'currentValue',
   'disabled',
-  'accept',
+  'validations',
+  'configs',
+  'locale',
   'uploadUrl',
   'multiple',
   'fileValueChange'
@@ -286,6 +309,20 @@ export const FkKeyValue: StencilVueComponent<JSX.FkKeyValue> = /*@__PURE__*/ def
 ]);
 
 
+export const FkNumberInput: StencilVueComponent<JSX.FkNumberInput> = /*@__PURE__*/ defineContainer<JSX.FkNumberInput>('fk-number-input', defineFkNumberInput, [
+  'value',
+  'locale',
+  'placeholder',
+  'disabled',
+  'readOnly',
+  'invalid',
+  'required',
+  'numberValueChange'
+], [
+  'numberValueChange'
+]);
+
+
 export const FkPropertyPanel: StencilVueComponent<JSX.FkPropertyPanel> = /*@__PURE__*/ defineContainer<JSX.FkPropertyPanel>('fk-property-panel', defineFkPropertyPanel, [
   'brick',
   'path',
@@ -361,6 +398,7 @@ export const FkStepper: StencilVueComponent<JSX.FkStepper> = /*@__PURE__*/ defin
   'spec',
   'dataMap',
   'locale',
+  'errors',
   'stepTouch',
   'stepperSubmit'
 ], [
@@ -375,6 +413,7 @@ export const FkTabs: StencilVueComponent<JSX.FkTabs> = /*@__PURE__*/ defineConta
   'spec',
   'dataMap',
   'locale',
+  'errors',
   'stepTouch'
 ], [
   'stepTouch'

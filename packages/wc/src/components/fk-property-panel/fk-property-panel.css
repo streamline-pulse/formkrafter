@@ -191,3 +191,117 @@
 .fk-props__advanced[open] > summary {
   margin-bottom: 6px;
 }
+
+.fk-props__check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fk-props__check + .fk-props__check {
+  padding-top: 6px;
+  border-top: 1px dashed var(--fk-color-border);
+}
+
+.fk-props__check > .fk-props__remove {
+  align-self: flex-end;
+}
+
+.fk-props__gap,
+.fk-props__closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fk-props__gap > .fk-props__input {
+  flex: 1 1 4.5rem;
+  min-width: 0;
+}
+
+/* Wide enough for a whole date and its button: two dates of a period stack in a narrow panel. */
+.fk-props__closed > .fk-props__input--grow {
+  flex: 1 1 8.5rem;
+}
+
+.fk-props__closed > select.fk-props__input--grow {
+  flex-basis: 5.5rem;
+}
+
+.fk-props__closed > .fk-props__input--day {
+  width: 3.5rem;
+}
+
+.fk-props__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.fk-props__day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--fk-color-text);
+}
+
+.fk-props__adds {
+  display: flex;
+  gap: 6px;
+}
+
+.fk-props__add {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border: 1px dashed var(--fk-color-border);
+  border-radius: calc(var(--fk-radius) / 2);
+  background: transparent;
+  color: var(--fk-color-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fk-props__add:hover {
+  border-color: var(--fk-color-primary);
+}
+
+.fk-props__compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fk-props__formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
+.fk-props__error {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--fk-color-danger);
+}
+
+p.fk-props__help {
+  margin: 0;
+}
+
+.fk-props__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+  color: var(--fk-color-muted);
+}
+
+.fk-props__examples code {
+  display: block;
+  color: var(--fk-color-text);
+}

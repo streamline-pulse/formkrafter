@@ -10,15 +10,21 @@ import type { BrickSpec } from "../lib/utils/brick-spec";
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
+// The outputs were recorded before the schema had requiredWhen; strict mode writes null for what a form does not use.
+const recorded = (path: string) =>
+  JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"), (_, node) =>
+    node && typeof node === "object" && "disabledWhen" in node ? { requiredWhen: null, ...node } : node,
+  );
+
 const strictSchema = read("../schema/form-spec.strict.schema.json");
 const canonicalSchema = read("../schema/form-spec.schema.json");
 // What a model writes for MarketingFlow's « Vos canaux »: 8 boxes, and for LinkedIn
 // and Facebook an account type and an address, hidden until the box is ticked.
-const channels = read("./fixtures/strict-channels.json");
+const channels = recorded("./fixtures/strict-channels.json");
 // What gpt-6.1-sol and gpt-6-luna wrote for the same request, in strict mode
 // (scripts/openai-strict-probe.ts, 10 November 2026). gpt-6.1-sol hides the
 // row of a channel's questions; gpt-6-luna hides each question.
-const MODEL_OUTPUTS = ["gpt-6.1-sol", "gpt-6-luna"].map((model) => [model, read(`./fixtures/openai-${model}.json`)] as const);
+const MODEL_OUTPUTS = ["gpt-6.1-sol", "gpt-6-luna"].map((model) => [model, recorded(`./fixtures/openai-${model}.json`)] as const);
 
 const fields = (spec: BrickSpec): BrickSpec[] =>
   [spec, ...(spec.children ?? []).flatMap(fields)].filter((brick) => brick.configs?.key);
@@ -64,6 +70,22 @@ describe("what models wrote", () => {
       expect(validateFormData(spec, {}, "fr").valid).toBe(true);
     });
   }
+});
+
+test("fromStrictSpec keeps calculations, conditional requirements and checks between fields", () => {
+  const logic = { "-": [{ var: "total" }, { var: "paid" }] };
+  const form = {
+    id: "number",
+    configs: { key: "left", label: "Left", description: null, defaultValue: null, calculate: { logic, manual: null, decimals: 2 } },
+    validations: [{ validator: "check", value: { ">=": [{ var: "_value" }, 0] }, message: "Too much paid" }],
+    hiddenWhen: null,
+    disabledWhen: null,
+    requiredWhen: { ">": [{ var: "total" }, 0] },
+  };
+  const [left] = fromStrictSpec({ form }).children!;
+  expect(left.configs).toEqual({ key: "left", label: "Left", calculate: { logic, decimals: 2 } });
+  expect(left.validations).toEqual([{ validator: "check", value: { ">=": [{ var: "_value" }, 0] }, message: "Too much paid" }] as never);
+  expect(left.rules?.[0].effects).toEqual([{ property: { target: "required", type: "boolean" }, boolean: true }]);
 });
 
 describe("fromStrictSpec", () => {

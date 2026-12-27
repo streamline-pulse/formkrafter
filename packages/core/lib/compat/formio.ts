@@ -2,6 +2,8 @@ import { stripBrickUids } from "../ops/uids.js";
 import type { BrickSpec } from "../utils/brick-spec.js";
 import type { Validation } from "../validators/validation.js";
 import type { Rule } from "../rules/rule.js";
+import { parseTypedDate, type ClosedDate } from "../utils/moments.js";
+import { localMoment, translateCustom, translateLimit, type FieldKind } from "./formio-custom.js";
 
 export type FormioOptionList = Array<
     Record<string, unknown> | string | number | boolean
@@ -62,7 +64,35 @@ export interface FormioComponent {
         pattern?: string;
         custom?: string;
         customMessage?: string;
+        json?: unknown;
+        minWords?: number | string;
+        maxWords?: number | string;
+        minSelectedCount?: number | string;
+        maxSelectedCount?: number | string;
+        minYear?: number | string;
+        maxYear?: number | string;
+        unique?: boolean;
+        onlyAvailableItems?: boolean;
     };
+    /** Messages by validator. */
+    errors?: Record<string, unknown>;
+    errorLabel?: string;
+    validateOn?: string;
+    unique?: boolean;
+    case?: string;
+    truncateMultipleSpaces?: boolean;
+    decimalLimit?: number | string;
+    delimiter?: boolean | string;
+    fileMinSize?: string;
+    fileMaxSize?: string;
+    minDate?: string | null;
+    maxDate?: string | null;
+    defaultDate?: string;
+    dayFirst?: boolean;
+    datePicker?: FormioCalendar;
+    widget?: FormioCalendar | string | null;
+    calculateValue?: unknown;
+    customDefaultValue?: unknown;
     conditional?: {
         show?: boolean | string;
         when?: string | null;
@@ -71,6 +101,18 @@ export interface FormioComponent {
     customConditional?: string;
     enableTime?: boolean;
     enableDate?: boolean;
+    [extra: string]: unknown;
+}
+
+export interface FormioCalendar {
+    type?: string;
+    minDate?: string | null;
+    maxDate?: string | null;
+    disable?: unknown;
+    disabledDates?: unknown;
+    disableWeekends?: boolean;
+    disableWeekdays?: boolean;
+    disableFunction?: unknown;
     [extra: string]: unknown;
 }
 
@@ -91,6 +133,8 @@ type Converter = {
     nextUid: () => string;
     warn: (message: string) => void;
     uploadUrls: Map<string, number>;
+    /** What each field holds, for the code that reads the others. */
+    fields: Map<string, FieldKind>;
 };
 
 const INPUT_TYPE_MAP: Record<
@@ -122,7 +166,9 @@ export function convertFormioForm(form: FormioForm): FormioConversionResult {
         nextUid: () => `fio-${++counter}`,
         warn: (message) => warnings.push(message),
         uploadUrls: new Map(),
+        fields: new Map(),
     };
+    collectKinds(form.components ?? [], ctx.fields);
 
     let children = convertComponents(form.components ?? [], ctx);
 
@@ -160,6 +206,31 @@ export function convertFormioForm(form: FormioForm): FormioConversionResult {
 
     return { spec: stripBrickUids(spec), warnings };
 }
+
+const CHOICES = new Set(["select", "radio"]);
+
+const kindOf = (component: FormioComponent): FieldKind => {
+    const type = component.type ?? "textfield";
+    if (component.multiple === true) return "other";
+    if (type === "datetime") return dateBrick(component) === "time" ? "string" : (dateBrick(component) as FieldKind);
+    if (type === "day") return "date";
+    if (CHOICES.has(type)) return "string";
+    const dataType = INPUT_TYPE_MAP[type]?.dataType;
+    return dataType === "string" || dataType === "number" || dataType === "boolean" ? dataType : "other";
+};
+
+function collectKinds(components: FormioComponent[], fields: Map<string, FieldKind>): void {
+    for (const component of components) {
+        if (component.key && !fields.has(component.key)) fields.set(component.key, kindOf(component));
+        collectKinds(component.components ?? [], fields);
+        for (const column of component.columns ?? []) collectKinds(column.components ?? [], fields);
+    }
+}
+
+const dateBrick = (component: FormioComponent): "date" | "datetime" | "time" => {
+    if (component.enableDate === false) return "time";
+    return component.enableTime === false ? "date" : "datetime";
+};
 
 function convertComponents(
     components: FormioComponent[],
@@ -304,13 +375,13 @@ function convertComponent(
     }
 
     if (type === "datetime") {
-        const dateOnly = component.enableTime === false;
+        const id = dateBrick(component);
         return [
             withCommon(component, ctx, {
                 type: "input",
                 dataType: "string",
-                id: dateOnly ? "date" : "datetime",
-                name: dateOnly ? "Date" : "Date & time",
+                id,
+                name: { date: "Date", datetime: "Date & time", time: "Time" }[id],
                 configs: baseConfigs(component, ctx),
             }),
         ];
@@ -559,9 +630,8 @@ function baseConfigs(
     if (component.label) configs.label = component.label;
     if (component.placeholder) configs.placeholder = component.placeholder;
     if (component.description) configs.description = component.description;
-    if (component.defaultValue !== undefined && component.defaultValue !== "") {
-        configs.defaultValue = component.defaultValue;
-    }
+    const defaultValue = startingValue(component, ctx);
+    if (defaultValue !== undefined) configs.defaultValue = defaultValue;
     if (component.validate?.step != null && component.validate.step !== "") {
         configs.step = component.validate.step;
     }
@@ -571,7 +641,38 @@ function baseConfigs(
     if (typeof component.inputMask === "string" && component.inputMask) {
         configs.mask = component.inputMask;
     }
+    if (component.errorLabel) configs.errorLabel = component.errorLabel;
+    if (component.validateOn === "blur" || component.validateOn === "submit") configs.validateOn = component.validateOn;
+    if (component.delimiter && kindOf(component) === "number") configs.thousands = true;
+    const textCase = { uppercase: "upper", lowercase: "lower" }[component.case ?? ""];
+    if (textCase) configs.textCase = textCase;
     return configs;
+}
+
+const dateKind = (component: FormioComponent): "date" | "datetime" | undefined => {
+    const kind = component.type === "datetime" || component.type === "day" ? kindOf(component) : undefined;
+    return kind === "date" || kind === "datetime" ? kind : undefined;
+};
+
+/** The default value as the brick holds it: a date is an ISO text, or follows today. */
+function startingValue(component: FormioComponent, ctx: Converter): unknown {
+    const written = component.defaultValue === "" ? undefined : component.defaultValue;
+    const kind = dateKind(component);
+    if (!kind) return written ?? undefined;
+
+    if (typeof written === "string") {
+        const local = component.type === "day"
+            ? parseTypedDate(written, component.dayFirst ? "DD/MM/YYYY" : "MM/DD/YYYY")
+            : localMoment(written);
+        if (local) return kind === "date" ? local.slice(0, 10) : local;
+        if (/^[0/]+$/.test(written)) return undefined;
+    }
+    const start = written ?? (component.defaultDate || undefined);
+    if (start === undefined || start === null) return undefined;
+    const limit = translateLimit(start, kind, ctx.fields);
+    if (limit !== undefined && (typeof limit === "string" || limit.base !== "field")) return limit;
+    ctx.warn(`default date of "${component.key ?? "?"}" skipped — ${JSON.stringify(start)} is not a date, nor today or now with a gap`);
+    return undefined;
 }
 
 function withCommon(
@@ -650,56 +751,183 @@ function convertLogic(component: FormioComponent, ctx: Converter): Rule[] {
     return rules;
 }
 
+const bound = (raw: unknown): number | undefined => {
+    if (raw == null || raw === "" || raw === false) return undefined;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+const MEGABYTES: Record<string, number> = { B: 1 / 1024 / 1024, KB: 1 / 1024, MB: 1, GB: 1024 };
+
+/** `1GB` in megabytes. */
+const megabytes = (size: string): number | undefined => {
+    const match = /^\s*(\d+(?:\.\d+)?)\s*(B|KB|MB|GB)\s*$/i.exec(size);
+    return match ? Number(match[1]) * MEGABYTES[match[2].toUpperCase()] : undefined;
+};
+
+/** `*.pdf, .jpg` as a file input takes it; undefined when a pattern says something else. */
+const fileTypes = (pattern: string): string | undefined => {
+    const types = pattern.split(",").map((type) => type.trim().replace(/^\*(?=\.)/, "")).filter(Boolean);
+    return types.length && types.every((type) => /^(\.[\w.-]+|\*|[\w-]+\/([\w.+-]+|\*))$/.test(type)) ? types.join(", ") : undefined;
+};
+
+/** `2026-05-01, 2026-08-01 - 2026-08-15`, as a text or a list. */
+const closedDates = (written: unknown): Array<ClosedDate | undefined> => {
+    const entries = Array.isArray(written) ? written : typeof written === "string" ? written.split(",") : [];
+    return entries.map(String).filter((entry) => entry.trim()).map((entry) => {
+        const days = entry.split(/\s+-\s+|\s+to\s+/).map((day) => localMoment(day)?.slice(0, 10));
+        const [from, to] = days;
+        if (!from || days.length > 2 || (days.length === 2 && (!to || to < from))) return undefined;
+        return to ? { from, to } : from;
+    });
+};
+
+function dateValidations(component: FormioComponent, ctx: Converter): Validation[] {
+    const kind = dateKind(component);
+    if (!kind) return [];
+    const widget = typeof component.widget === "object" ? component.widget : undefined;
+    const setting = (name: keyof FormioCalendar) => component.datePicker?.[name] || widget?.[name] || undefined;
+    const skip = (name: string, written: unknown) =>
+        ctx.warn(`${name} of "${component.key ?? "?"}" skipped — ${JSON.stringify(written)} has no declarative equivalent; set it with "earliest", "latest", "closedWeekdays" or "closedDates"`);
+    const validations: Validation[] = [];
+
+    for (const [name, validator] of [["minDate", "earliest"], ["maxDate", "latest"]] as const) {
+        const written = setting(name) || component[name];
+        if (!written) continue;
+        const value = translateLimit(written, kind, ctx.fields);
+        if (value === undefined) skip(name, written);
+        else validations.push({ validator, value });
+    }
+    const year = (component.fields as { year?: FormioComponent["validate"] } | undefined)?.year;
+    for (const [name, validator, day] of [["minYear", "earliest", "01-01"], ["maxYear", "latest", "12-31"]] as const) {
+        const value = component.type === "day" ? bound(component.validate?.[name] || year?.[name]) : undefined;
+        if (value) validations.push({ validator, value: `${String(value).padStart(4, "0")}-${day}` });
+    }
+
+    const closed = [...(setting("disableWeekdays") ? [1, 2, 3, 4, 5] : []), ...(setting("disableWeekends") ? [6, 7] : [])];
+    if (closed.length) validations.push({ validator: "closedWeekdays", value: closed });
+    const written = setting("disable") ?? setting("disabledDates");
+    const dates = closedDates(written);
+    if (dates.includes(undefined) || (written && !dates.length)) skip("disabled dates", written);
+    const known = dates.filter((date) => date !== undefined);
+    if (known.length) validations.push({ validator: "closedDates", value: known });
+    const code = setting("disableFunction");
+    if (code) skip("disableFunction", code);
+    return validations;
+}
+
+/** What the form asks for and the spec does not, so that nobody discovers it in production. */
+function reportLeftOut(component: FormioComponent, ctx: Converter): void {
+    const left: Array<[setting: string, isSet: unknown, advice: string]> = [
+        ["calculateValue", component.calculateValue, "write it as a calculation (configs.calculate)"],
+        ["customDefaultValue", component.customDefaultValue, "give the value through the data of the form"],
+        ["validate.json", component.validate?.json, 'write it as a "check" validation'],
+        ["fileMinSize", component.fileMinSize && !/^0(\D|$)/.test(component.fileMinSize), "only the largest size is checked"],
+        ["truncateMultipleSpaces", component.truncateMultipleSpaces, "configs.trim removes the spaces around a text only"],
+    ];
+    for (const [setting, isSet, advice] of left) {
+        if (isSet) ctx.warn(`${setting} on "${component.key ?? "?"}" skipped — ${advice}`);
+    }
+}
+
 function convertValidations(
     component: FormioComponent,
     ctx: Converter
 ): Validation[] {
     const source = component.validate ?? {};
     const validations: Validation[] = [];
-    const message = source.customMessage;
+    const isGrid = component.type === "datagrid" || component.type === "editgrid";
 
     const push = (validation: Validation) => {
-        if (message) validation.message = message;
-        validations.push(validation);
+        const { validator, value } = validation;
+        const written = source.customMessage || component.errors?.[validator] || validation.message;
+        if (typeof written !== "string" || !written) return void validations.push(validation);
+        // The limits of a date write their own, in the order of the language.
+        const shown = validator === "earliest" || validator === "latest" ? "{value}" : String(value ?? "");
+        const message = written
+            .replace(/\{\{\s*field\s*\}\}/g, "{label}")
+            .replace(/\{\{\s*(min|max|length|minLength|maxLength|minDate|maxDate)\s*\}\}/g, () => shown);
+        validations.push({ ...validation, message });
     };
-
-    const bound = (raw: unknown): number | undefined => {
-        if (raw == null || raw === "" || raw === false) return undefined;
-        const parsed = Number(raw);
-        return Number.isFinite(parsed) ? parsed : undefined;
+    const pushBound = (validator: Validation["validator"], raw: unknown) => {
+        const value = bound(raw);
+        if (value !== undefined) push({ validator, value });
     };
 
     if (source.required) push({ validator: "required" });
-    const minLength = bound(source.minLength);
-    if (minLength !== undefined) push({ validator: "minLength", value: minLength });
-    const maxLength = bound(source.maxLength);
-    if (maxLength !== undefined) push({ validator: "maxLength", value: maxLength });
-    const min = bound(source.min);
-    if (min !== undefined) push({ validator: "min", value: min });
-    const max = bound(source.max);
-    if (max !== undefined) push({ validator: "max", value: max });
-    if (source.pattern) push({ validator: "pattern", value: source.pattern });
+    pushBound(isGrid ? "minItems" : "minLength", source.minLength);
+    pushBound(isGrid ? "maxItems" : "maxLength", source.maxLength);
+    pushBound("min", source.min);
+    pushBound("max", source.max);
+    pushBound("decimals", component.decimalLimit);
+    pushBound("minWords", source.minWords);
+    pushBound("maxWords", source.maxWords);
+    pushBound("minItems", source.minSelectedCount);
+    pushBound("maxItems", source.maxSelectedCount);
+    // Form.io reads a pattern from the first character to the last.
+    if (source.pattern)
+        push({ validator: "pattern", value: /^\^[^|]*\$$/.test(source.pattern) ? source.pattern : `^(?:${source.pattern})$` });
     if (component.type === "email") push({ validator: "email" });
     if (component.type === "url") push({ validator: "url" });
 
-    if (source.custom) {
+    dateValidations(component, ctx).forEach(push);
+    if (component.type === "file") {
+        const types = component.filePattern && component.filePattern !== "*" ? fileTypes(component.filePattern) : undefined;
+        if (types) push({ validator: "fileTypes", value: types });
+        else if (component.filePattern && component.filePattern !== "*")
+            ctx.warn(`filePattern of "${component.key ?? "?"}" kept for the file picker only — "${component.filePattern}" is not a list of types the server can check`);
+        const largest = component.fileMaxSize ? megabytes(component.fileMaxSize) : undefined;
+        if (largest) push({ validator: "maxFileSize", value: largest });
+    }
+    if (source.onlyAvailableItems) {
+        if (component.type === "select" && component.dataSrc === "url")
+            ctx.warn(`onlyAvailableItems on "${component.key ?? "?"}" skipped — its options come from a URL, check the value where you receive it`);
+        else push({ validator: "inOptions" });
+    }
+    if (component.unique || source.unique) {
+        ctx.warn(`"${component.key ?? "?"}" must be unique — configure services.uniquenessService, and look up collectUniqueChecks on the server`);
+        push({ validator: "unique" });
+    }
+
+    if (source.custom) convertCustom(component, source.custom, ctx, push);
+    reportLeftOut(component, ctx);
+
+    return validations;
+}
+
+function convertCustom(
+    component: FormioComponent,
+    code: string,
+    ctx: Converter,
+    push: (validation: Validation) => void
+): void {
+    const translated = translateCustom(code, kindOf(component), ctx.fields);
+    if (!translated) {
         ctx.warn(
-            `validate.custom on "${component.key ?? "?"}" converted automatically — review the generated custom validator`
+            `validate.custom on "${component.key ?? "?"}" kept as JavaScript — it runs in the browser and in Node, but the Rust and Python validators refuse the form until it is rewritten as a "check"`
         );
-        validations.push({
+        push({
             validator: "custom",
             customValidator: [
                 "const input = value;",
                 "const data = dataMap;",
                 "const row = dataMap;",
                 "let valid = true;",
-                source.custom,
+                code,
                 "return valid;",
             ].join("\n"),
         });
+        return;
     }
-
-    return validations;
+    const isRequired = component.validate?.required === true;
+    for (const validation of translated.validations) {
+        if (validation.validator === "required" && isRequired) continue;
+        push(validation.message || !component.errors?.custom ? validation : { ...validation, message: String(component.errors.custom) });
+    }
+    if (translated.skipsEmpty && !isRequired)
+        ctx.warn(
+            `validate.custom on "${component.key ?? "?"}" is checked once the field is filled — require the field, or require it by a rule, if it must not stay empty`
+        );
 }
 
 function convertConditional(

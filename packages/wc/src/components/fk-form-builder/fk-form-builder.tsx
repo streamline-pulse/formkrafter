@@ -378,7 +378,11 @@ export class FkFormBuilder {
     for (const { brick } of iterateBricks(this.currentSpec)) {
       const key = brick.configs?.key;
       if (brick.type !== 'input' || !key) continue;
-      answers.push({ key, label: String(resolveLocalizedText(brick.configs?.label, this.locale) || key) });
+      answers.push({
+        key,
+        label: String(resolveLocalizedText(brick.configs?.label, this.locale) || key),
+        brickId: brick.id,
+      });
     }
     return answers;
   }

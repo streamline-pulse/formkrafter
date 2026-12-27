@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker'
-import { fkT, services } from '@streamline-pulse/formkrafter-core'
+import { fkT, services, valueRefusal } from '@streamline-pulse/formkrafter-core'
 import type { FileLike, UploadedFile } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick, heldValue, registerNativeBrick } from './registry.js'
 import type { NativeBrick, NativeBrickProps } from './registry.js'
@@ -33,10 +33,13 @@ function FileControl(props: NativeBrickProps) {
   }
 
   const pick = async () => {
-    const accept =
-      typeof props.configs.accept === 'string' && props.configs.accept
-        ? props.configs.accept.split(',').map((type) => type.trim())
-        : undefined
+    const types = props.validations?.find(({ validator }) => validator === 'fileTypes')?.value
+    const accepted = String(props.configs.accept || types || '')
+      .split(',')
+      .map((type) => type.trim())
+      .filter(Boolean)
+    // The picker knows media types, not extensions: with one of those it offers every file.
+    const accept = accepted.length && accepted.every((type) => type.includes('/')) ? accepted : undefined
     const picked = await DocumentPicker.getDocumentAsync({
       multiple,
       type: accept,
@@ -44,15 +47,30 @@ function FileControl(props: NativeBrickProps) {
     })
     if (picked.canceled) return
 
+    // A file that would be refused is not sent.
+    const refused: string[] = []
+    const assets = picked.assets.filter((asset) => {
+      const file = { name: asset.name, type: asset.mimeType ?? '', size: asset.size ?? 0 }
+      const refusal = valueRefusal(
+        { validations: props.validations, configs: props.configs },
+        ['fileTypes', 'maxFileSize'],
+        file,
+        props.locale,
+      )
+      if (refusal !== undefined) refused.push(`${asset.name} — ${refusal}`)
+      return refusal === undefined
+    })
+    setError(refused.join('\n') || undefined)
+    if (!assets.length) return
+
     setUploading(true)
-    setError(undefined)
     try {
       const uploadUrl =
         typeof props.configs.uploadUrl === 'string' && props.configs.uploadUrl
           ? props.configs.uploadUrl
           : undefined
       const uploaded: UploadedFile[] = []
-      for (const asset of picked.assets) {
+      for (const asset of assets) {
         uploaded.push(
           await services.fileUploadService.upload(asFileLike(asset), {
             url: uploadUrl,

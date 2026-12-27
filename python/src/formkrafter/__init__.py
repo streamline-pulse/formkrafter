@@ -19,7 +19,16 @@ from formkrafter.identity import (
 )
 from formkrafter.lint import SpecIssue, lint_spec, validation_warnings
 from formkrafter.messages import default_validation_message, register_validation_messages
-from formkrafter.rules import JavaScriptMode, JavaScriptRule, get_affected_properties, hidden_keys, is_rule_active
+from formkrafter.prepare import prepare_form_data
+from formkrafter.rules import (
+    JavaScriptMode,
+    JavaScriptRule,
+    RuleEffects,
+    get_affected_properties,
+    hidden_keys,
+    is_rule_active,
+    rule_effects,
+)
 from formkrafter.spec import (
     BrickSpec,
     as_spec,
@@ -28,8 +37,10 @@ from formkrafter.spec import (
     default_form_data,
     iterate_bricks,
     iterate_schema_bricks,
-    resolve_localized_text,
+    row_scope,
 )
+from formkrafter.texts import resolve_localized_text
+from formkrafter.unique import UniqueCheck, collect_unique_checks
 from formkrafter.validate import (
     ErrorDetail,
     SchemaInvalid,
@@ -54,9 +65,11 @@ __all__ = [
     "JavaScriptMode",
     "JavaScriptRule",
     "MrzResult",
+    "RuleEffects",
     "SchemaInvalid",
     "SpecIssue",
     "SpecNotSupported",
+    "UniqueCheck",
     "ValidationResult",
     "as_spec",
     "assert_schema_compiles",
@@ -66,6 +79,7 @@ __all__ = [
     "check_iban",
     "check_identity",
     "check_plate",
+    "collect_unique_checks",
     "configs_of",
     "default_form_data",
     "default_validation_message",
@@ -80,8 +94,11 @@ __all__ = [
     "jsonlogic",
     "lint_spec",
     "parse_mrz",
+    "prepare_form_data",
     "register_validation_messages",
     "resolve_localized_text",
+    "row_scope",
+    "rule_effects",
     "validate_form_data",
     "validation_warnings",
 ]

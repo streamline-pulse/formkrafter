@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from formkrafter.spec import configs_of, iterate_bricks, truthy
+from formkrafter.value_checks import listed_options
 
 SpecIssueCode = Literal[
     "validations-without-data-type",
@@ -13,6 +14,7 @@ SpecIssueCode = Literal[
     "duplicate-key",
     "collection-without-children",
     "content-in-row",
+    "options-not-in-form",
 ]
 
 
@@ -66,6 +68,19 @@ def lint_spec(spec: Any) -> list[SpecIssue]:
                         )
                     )
 
+        validations = brick.get("validations") or []
+        in_options = any(isinstance(v, dict) and v.get("validator") == "inOptions" for v in validations)
+        if has_key and in_options and listed_options(configs_of(brick)) is None:
+            issues.append(
+                SpecIssue(
+                    "options-not-in-form",
+                    path,
+                    f'"{key}" must hold a value of its list, but the form does not contain the list — '
+                    "the check is skipped, on the client and on the server",
+                    key,
+                )
+            )
+
         if has_key and carries_data:
             previous = seen.get(key)
             if previous:
@@ -108,6 +123,9 @@ def lint_spec(spec: Any) -> list[SpecIssue]:
     return issues
 
 
+_WARNINGS = ("validations-without-data-type", "options-not-in-form")
+
+
 def validation_warnings(spec: Any) -> list[str]:
     """The lint messages that `validate_form_data` returns as warnings."""
-    return [issue.message for issue in lint_spec(spec) if issue.code == "validations-without-data-type"]
+    return [issue.message for issue in lint_spec(spec) if issue.code in _WARNINGS]

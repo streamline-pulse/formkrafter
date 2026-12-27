@@ -32,7 +32,7 @@ Chaque effet cible une propriété de la brick :
 |---|---|---|
 | `hidden` | booléen | retire le champ de l'affichage **et de la validation** |
 | `disabled` | booléen | le rend en lecture seule |
-| `required` | booléen | le rend obligatoire conditionnellement |
+| `required` | booléen | le rend obligatoire, ou facultatif avec `false`, dans le navigateur et sur le serveur |
 | `value` | calculé | écrase la valeur du champ |
 
 ## Deux façons d'écrire le déclencheur
@@ -114,6 +114,54 @@ Cela utilise le vrai `eval`. Ne le faites que lorsque chaque spec de la page est
 écrit par quelqu'un en qui vous avez autant confiance qu'en votre propre code
 source.
 </Aside>
+
+## Valeurs calculées
+
+`configs.calculate` calcule un champ à partir des autres. Le champ est en lecture seule
+et suit chaque changement :
+
+```json title="Un total, arrondi au centime"
+{
+  "type": "input", "dataType": "number", "id": "number", "name": "Total",
+  "configs": {
+    "key": "total",
+    "label": "Total",
+    "calculate": {
+      "logic": { "*": [{ "var": "quantity" }, { "var": "price" }] },
+      "decimals": 2
+    }
+  }
+}
+```
+
+- `manual: true` laisse la personne écrire une autre valeur. Le calcul remplit alors le
+  champ tant qu'il est vide ou qu'il porte encore l'ancien résultat.
+- Le résultat reste vide tant qu'il manque une réponse dont il a besoin.
+  `{ "var": ["discount", 0] }` donne une valeur à une réponse absente.
+- Dans une grille de données, un champ calculé lit d'abord sa propre ligne, et un champ
+  du formulaire peut additionner une colonne.
+
+L'auteur n'écrit pas de JSON Logic : le builder montre le calcul comme une formule et
+garde l'expression dans le spec.
+
+| Formule | Sens |
+|---|---|
+| `(prix - remise) * quantite` | `+ - * / %` et les parenthèses, avec les clés des champs ; `[une-cle]` pour une clé qui n'est pas un simple mot |
+| `round(total * 0.18, 2)` | arrondi ; aussi `min(…)` et `max(…)` |
+| `years(naissance, today) >= 18` | aussi `days` (jours), `months` (mois) et `now` (maintenant) ; `=`, `!=`, `<`, `<=`, `>`, `>=` |
+| `if(total > 1000, 0, 25)` | aussi `and`, `or`, `not`, `empty(champ)`, `contains(champ, "texte")` |
+| `sum(lignes.montant)`, `sum(lignes, quantite * prix)`, `count(lignes)` | les lignes d'une grille de données |
+| `default(remise, 0)` | une autre valeur tant que la réponse manque |
+| `prenom & " " & nom` | des textes assemblés |
+
+`parseFormula` et `printFormula` font la traduction dans vos propres outils.
+
+## Vider ce qui est masqué
+
+Un champ masqué n'est pas validé, mais il garde sa réponse par défaut, pour la retrouver
+quand il est montré à nouveau. `"clearWhenHidden": true` dans ses `configs` le vide.
+Posé sur un panneau, il vaut pour tous les champs qu'il contient, sauf ceux qui disent
+`false`. Un champ montré à nouveau repart de sa valeur par défaut.
 
 ## Règles et validation
 

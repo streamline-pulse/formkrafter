@@ -25,9 +25,9 @@ function StepperControl(props: NativeBrickProps) {
   }
 
   const gate = (index: number): boolean => {
-    if (props.disabled || !config('validateSteps', false)) return true
+    if (props.disabled || !config('validateSteps', true)) return true
     const step = stepSpecs[index]
-    if (!step || stepValid(step, index, props.dataMap, props.locale)) return true
+    if (!step || stepValid(step, index, props)) return true
     props.engine.touch(stepKeys(step))
     return false
   }
