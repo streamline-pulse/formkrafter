@@ -9,7 +9,7 @@ export default defineConfig({
     starlight({
       title: 'FormKrafter',
       description:
-        'Framework-agnostic drag & drop form builder — Web Components, React, Vue.',
+        'A form editor to use with the mouse, a display for web and mobile, and the same checks on your server.',
       favicon: '/favicon.svg',
       defaultLocale: 'root',
       locales: {
@@ -26,11 +26,8 @@ export default defineConfig({
       editLink: {
         baseUrl: 'https://github.com/streamline-pulse/formkrafter/edit/main/docs/',
       },
-      customCss: ['./src/styles/custom.css'],
+      customCss: ['./src/styles/docs.css'],
       components: {
-        // Adds a section eyebrow above the page title, derived from the
-        // sidebar group so it stays translated and in sync automatically.
-        PageTitle: './src/components/docs/PageTitle.astro',
         Footer: './src/components/docs/Footer.astro',
       },
       plugins: [

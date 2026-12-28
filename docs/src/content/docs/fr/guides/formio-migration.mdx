@@ -111,15 +111,15 @@ n'y est pas réglé (`clearOnHide`).
 ## Ce que vous gagnez en poids
 
 Méthodologie : octets gzippés qu'une page télécharge réellement. FormKrafter
-v0.16.0 mesuré sous Chromium headless contre le bundle publié à chargement
+v0.44.0 mesuré sous Chromium headless contre le bundle publié à chargement
 paresseux, JS et CSS confondus ; Form.io `@formio/js` v5.5.0 mesuré depuis ses
-bundles CDN officiels (juillet 2026).
+bundles CDN officiels (décembre 2026).
 
 | | FormKrafter | Form.io |
 |---|---|---|
-| Builder (renderer inclus) | **~130 Ko** | ~470 Ko (`formio.full.min.js`) |
-| Renderer seul | ~130 Ko | ~415 Ko (`formio.form.min.js`) |
-| CSS nécessaire | 1,6 Ko, optionnel | 129 Ko + Bootstrap |
+| Builder (renderer inclus) | **~155 Ko** | ~470 Ko (`formio.full.min.js`) |
+| Renderer seul | ~155 Ko | ~415 Ko (`formio.form.min.js`) |
+| CSS nécessaire | 3 Ko, optionnel | 24 Ko + Bootstrap |
 
 Les deux lignes FormKrafter sont identiques à dessein : le bundle à chargement
 paresseux répartit ses composants en chunks partagés, si bien qu'une page qui ne

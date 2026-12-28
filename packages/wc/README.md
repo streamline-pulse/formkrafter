@@ -1,6 +1,6 @@
 # @streamline-pulse/formkrafter-wc
 
-The FormKrafter UI as **Stencil Web Components**: a drag & drop builder, a form renderer, and 30 built-in bricks. Framework wrappers ([React](../react/README.md), [Vue](../vue/README.md)) are generated from this package.
+The FormKrafter UI as **Stencil Web Components**: a drag & drop builder, a form renderer, and 46 built-in bricks. Framework wrappers ([React](../react/README.md), [Vue](../vue/README.md)) are generated from this package.
 
 ```html
 <script type="module" src=".../formkrafter-wc.esm.js"></script>

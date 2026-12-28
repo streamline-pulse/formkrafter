@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.41.4",
+    "@fontsource-variable/instrument-sans": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
     "@streamline-pulse/formkrafter-core": "workspace:*",
     "@streamline-pulse/formkrafter-wc": "workspace:*",
     "astro": "^7.1.3",
