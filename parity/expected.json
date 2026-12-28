@@ -7058,19 +7058,22 @@
             "key": "code",
             "field": "code",
             "value": "X1",
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           },
           {
             "key": "items[0].ref",
             "field": "items.ref",
             "value": "aa",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].ref",
             "field": "items.ref",
             "value": "bb",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           }
         ],
         [
@@ -7078,37 +7081,43 @@
             "key": "items[0].ref",
             "field": "items.ref",
             "value": "aa",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[0].old",
             "field": "items.old",
             "value": "1",
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "never"
           },
           {
             "key": "items[1].ref",
             "field": "items.ref",
             "value": "aa",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].old",
             "field": "items.old",
             "value": "1",
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "never"
           },
           {
             "key": "items[2].ref",
             "field": "items.ref",
             "value": "a",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[3].ref",
             "field": "items.ref",
             "value": "a",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           }
         ],
         [
@@ -7116,37 +7125,43 @@
             "key": "items[0].ref",
             "field": "items.ref",
             "value": "zz",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[0].tags[0].tag",
             "field": "items.tags.tag",
             "value": 1,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           },
           {
             "key": "items[0].tags[1].tag",
             "field": "items.tags.tag",
             "value": 2,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].ref",
             "field": "items.ref",
             "value": "yy",
-            "message": "Reference given twice or taken"
+            "message": "Reference given twice or taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].old",
             "field": "items.old",
             "value": "1",
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "never"
           },
           {
             "key": "items[1].tags[0].tag",
             "field": "items.tags.tag",
             "value": 1,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           }
         ],
         [],
@@ -7156,19 +7171,22 @@
             "key": "items[0].tags[0].tag",
             "field": "items.tags.tag",
             "value": 1,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].tags[0].tag",
             "field": "items.tags.tag",
             "value": 1,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           },
           {
             "key": "items[1].tags[1].tag",
             "field": "items.tags.tag",
             "value": true,
-            "message": "This value is already taken"
+            "message": "This value is already taken",
+            "reuse": "own"
           }
         ]
       ],

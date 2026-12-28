@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from formkrafter._js import js_string
 from formkrafter.calculate import without_empty
@@ -17,12 +17,14 @@ from formkrafter.texts import labelled, resolve_localized_text
 @dataclass(frozen=True)
 class UniqueCheck:
     """An answer to look up. `key` is where it is, as errors are keyed (`items[0].code`), and `field` the field it
-    answers (`items.code`)."""
+    answers (`items.code`). `reuse` says who may give it again: `own`, whoever gave it, once what they gave it for is
+    over, or `never`, nobody. The host applies it: it alone knows who answers, and what is over."""
 
     key: str
     field: str
     value: Any
     message: str
+    reuse: Literal["own", "never"] = "own"
 
 
 def _unique_of(brick: BrickSpec) -> Mapping[str, Any] | None:
@@ -56,7 +58,8 @@ def collect_unique_checks(
             if not isinstance(message, str):
                 message = default_validation_message("unique", locale)
             named = labelled(message, configs, locale)
-            checks.append(UniqueCheck(f"{at}{key}", f"{field}{key}", present[key], named))
+            reuse: Literal["own", "never"] = "never" if validation.get("value") == "never" else "own"
+            checks.append(UniqueCheck(f"{at}{key}", f"{field}{key}", present[key], named, reuse))
         children = brick.get("children") or []
         if kind != "collection":
             for child in children:

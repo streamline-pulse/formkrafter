@@ -8,6 +8,26 @@ use crate::messages::{default_validation_message, labelled};
 use crate::rules::{get_affected_properties, JavaScriptMode, RuleError};
 use crate::spec::{as_spec, configs_of, resolve_localized_text, row_scope};
 
+/// Who may give a `unique` answer again. The host applies it: it alone knows who answers, and what
+/// is over.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UniqueReuse {
+    /// Whoever gave it, once what they gave it for is over.
+    #[default]
+    Own,
+    Never,
+}
+
+impl UniqueReuse {
+    /// As a form writes it, in the value of the validation.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            UniqueReuse::Own => "own",
+            UniqueReuse::Never => "never",
+        }
+    }
+}
+
 /// An answer to look up among the submissions the host holds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UniqueCheck {
@@ -17,6 +37,7 @@ pub struct UniqueCheck {
     pub field: String,
     pub value: Js,
     pub message: String,
+    pub reuse: UniqueReuse,
 }
 
 fn unique_of(brick: &Map<String, Value>) -> Option<&Value> {
@@ -75,6 +96,10 @@ fn walk(
             field: format!("{}{key}", place.field),
             value: value.clone(),
             message: labelled(message, configs, locale),
+            reuse: match validation["value"].as_str() {
+                Some("never") => UniqueReuse::Never,
+                _ => UniqueReuse::Own,
+            },
         });
     }
     if kind != "collection" {
