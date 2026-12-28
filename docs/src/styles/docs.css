@@ -47,6 +47,7 @@
 }
 
 .site-title {
+  gap: 0.6rem;
   color: var(--sl-color-white);
   font-weight: 680;
   letter-spacing: -0.025em;
