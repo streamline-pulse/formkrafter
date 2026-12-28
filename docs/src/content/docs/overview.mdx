@@ -38,10 +38,14 @@ between client and server.
 | Package | What it is | You need it when… |
 |---|---|---|
 | `formkrafter-core` | Headless engine: specs, ops, validation, rules sandbox, services | always (directly on a backend, transitively on a frontend) |
-| `formkrafter-wc` | The UI as Web Components + the 30 built-in bricks | you render or build forms in the browser |
+| `formkrafter-wc` | The UI as Web Components + the 46 built-in bricks | you render or build forms in the browser |
 | `formkrafter-react` | Generated React wrappers | your app is React |
 | `formkrafter-vue` | Generated Vue 3 wrappers | your app is Vue |
 | `formkrafter-react-native` | Native renderer for the same specs | your app is React Native or Expo |
+
+The checks also exist for servers that do not run JavaScript: `formkrafter` on
+PyPI for [Python](https://github.com/streamline-pulse/formkrafter/blob/main/python/README.md)
+and on crates.io for [Rust](https://github.com/streamline-pulse/formkrafter/blob/main/rust/README.md).
 
 <Aside type="tip">
 The wrappers pull in `formkrafter-wc` and `formkrafter-core` transitively.
@@ -65,7 +69,7 @@ backend that validates submitted payloads.
   <LinkCard
     title="Bricks"
     href="../guides/bricks/"
-    description="The 30 built-in bricks and how to register your own."
+    description="The 46 built-in bricks and how to register your own."
   />
   <LinkCard
     title="Validation"

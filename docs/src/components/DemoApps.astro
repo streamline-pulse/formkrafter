@@ -22,7 +22,7 @@ const t =
           {
             title: 'Exemple Vue 3',
             stack: ['Vue 3', 'Vite', 'formkrafter-vue'],
-            text: "La même spec pilotée par les wrappers Vue : builder, renderer, les trois événements et la méthode validate(). C'est aussi la couverture e2e des bindings Vue.",
+            text: "La même spec pilotée par les wrappers Vue : builder, renderer, les trois événements et la méthode validate().",
             live: 'https://formkrafter-examples-vue.streamline-pulse.workers.dev',
             source:
               'https://github.com/streamline-pulse/formkrafter/tree/main/examples/vue',
@@ -38,7 +38,7 @@ const t =
           {
             title: 'HTML pur (CDN)',
             stack: ['Zéro build', 'Web Components'],
-            text: "Builder + renderer dans un seul fichier HTML : pas de npm, pas de bundler, juste deux balises <script> vers un CDN. C'est aussi la seule couverture e2e du paquet publié.",
+            text: "Builder + renderer dans un seul fichier HTML : pas de npm, pas de bundler, juste deux balises <script> vers un CDN.",
             live: 'https://formkrafter-examples-html.streamline-pulse.workers.dev',
             source:
               'https://github.com/streamline-pulse/formkrafter/tree/main/examples/html',
@@ -60,7 +60,7 @@ const t =
           {
             title: 'Vue 3 example',
             stack: ['Vue 3', 'Vite', 'formkrafter-vue'],
-            text: 'The same spec driven through the Vue wrappers: builder, renderer, all three events and the validate() method. It doubles as the e2e coverage for the Vue bindings.',
+            text: 'The same spec driven through the Vue wrappers: builder, renderer, all three events and the validate() method.',
             live: 'https://formkrafter-examples-vue.streamline-pulse.workers.dev',
             source:
               'https://github.com/streamline-pulse/formkrafter/tree/main/examples/vue',
@@ -76,7 +76,7 @@ const t =
           {
             title: 'Plain HTML (CDN)',
             stack: ['No build step', 'Web Components'],
-            text: 'Builder + renderer in one HTML file: no npm, no bundler, just two <script> tags pointing at a CDN. It doubles as the only e2e coverage of the published package.',
+            text: 'Builder + renderer in one HTML file: no npm, no bundler, just two <script> tags pointing at a CDN.',
             live: 'https://formkrafter-examples-html.streamline-pulse.workers.dev',
             source:
               'https://github.com/streamline-pulse/formkrafter/tree/main/examples/html',
@@ -98,10 +98,10 @@ const t =
         <p class="fk-app__text">{app.text}</p>
         <div class="fk-app__actions">
           <a class="fk-app__link fk-app__link--primary" href={app.live}>
-            {t.open} ↗
+            {t.open}
           </a>
           <a class="fk-app__link" href={app.source}>
-            {t.code} ↗
+            {t.code}
           </a>
         </div>
       </article>

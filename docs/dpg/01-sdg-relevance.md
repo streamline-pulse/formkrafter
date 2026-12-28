@@ -56,8 +56,7 @@ itself:
 FormKrafter is used in production today, listed in
 [`ADOPTERS.md`](../../ADOPTERS.md):
 
-- **Independently**, by [YALA Events](https://yala.events), for event
-  registration forms.
+- **By [YALA Events](https://yala.events)**, for event registration forms.
 - **Across the Streamline Pulse suite**, whose products cover exactly the
   citizen-to-institution path described above: Pulse Portal renders the form an
   applicant fills in, Pulse Desk renders the same form for the agent processing

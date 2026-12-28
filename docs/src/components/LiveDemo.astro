@@ -27,6 +27,9 @@ const { mode = 'builder', validateLabel } = Astro.props
 <script>
   import '@streamline-pulse/formkrafter-wc/dist/formkrafter-wc/formkrafter-wc.esm.js'
   import '@streamline-pulse/formkrafter-wc/styles.css'
+  import { setFkLocale } from '@streamline-pulse/formkrafter-core'
+
+  const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en'
 
   const demoSpec = {
     type: 'panel',
@@ -87,7 +90,8 @@ const { mode = 'builder', validateLabel } = Astro.props
         spec?: unknown
         locales?: string[]
       }
-      builder.locales = ['en', 'fr']
+      setFkLocale(lang)
+      builder.locales = lang === 'fr' ? ['fr', 'en'] : ['en', 'fr']
       builder.spec = demoSpec
     }
 
@@ -95,8 +99,10 @@ const { mode = 'builder', validateLabel } = Astro.props
       await customElements.whenDefined('fk-form-render')
       const render = renderHost.querySelector('fk-form-render') as HTMLElement & {
         spec?: unknown
+        locale?: string
         validate?: () => Promise<unknown>
       }
+      render.locale = lang
       render.spec = demoSpec
 
       renderHost

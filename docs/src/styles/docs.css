@@ -1,0 +1,103 @@
+/* The documentation, in the colours and letters of the home page. */
+@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import './theme.css';
+
+:root {
+  --sl-font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --sl-color-accent-low: #d6e8e5;
+  --sl-color-accent: #1d5a60;
+  --sl-color-accent-high: #134348;
+  --sl-color-white: #142a2b;
+  --sl-color-gray-1: #1f3738;
+  --sl-color-gray-2: #304a4b;
+  --sl-color-gray-3: #4d6566;
+  --sl-color-gray-4: #758d8d;
+  --sl-color-gray-5: #d3dfde;
+  --sl-color-gray-6: #eaf1f0;
+  --sl-color-gray-7: #f6f9f8;
+  --sl-color-black: #fff;
+  --sl-color-bg: #fff;
+  --sl-color-bg-nav: #f6f9f8;
+  --sl-color-bg-sidebar: #f6f9f8;
+  --sl-color-hairline: #d3dfde;
+  --sl-color-hairline-light: #d3dfde;
+  --sl-color-text-accent: #1d5a60;
+}
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #1b3738;
+  --sl-color-accent: #3d9a94;
+  --sl-color-accent-high: #c3ebe7;
+  --sl-color-white: #e4eeed;
+  --sl-color-gray-1: #d8e4e3;
+  --sl-color-gray-2: #bccdcc;
+  --sl-color-gray-3: #9db3b2;
+  --sl-color-gray-4: #647b7b;
+  --sl-color-gray-5: #26393a;
+  --sl-color-gray-6: #122324;
+  --sl-color-gray-7: #0f1e1f;
+  --sl-color-black: #0c1819;
+  --sl-color-bg: #0c1819;
+  --sl-color-bg-nav: #122324;
+  --sl-color-bg-sidebar: #0f1e1f;
+  --sl-color-hairline: #26393a;
+  --sl-color-hairline-light: #26393a;
+  --sl-color-text-accent: #7cc9c2;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+.content-panel h1,
+.sl-markdown-content :is(h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  background: var(--sel);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+.sl-markdown-content table {
+  display: table;
+  width: 100%;
+}
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}
+.fk-live-demo {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+:root:has(main .fk-live-demo) {
+  --sl-content-width: 85rem;
+}
+.fk-live-demo fk-form-builder {
+  display: block;
+  min-height: 640px;
+}
+.fk-live-demo--render {
+  padding: 1rem;
+}
+.fk-live-demo__validate {
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pri);
+  color: var(--on);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 50rem) {
+  .sl-markdown-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
