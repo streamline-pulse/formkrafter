@@ -36,7 +36,7 @@ pub use spec::{
     as_spec, build_validation_schema, configs_of, default_form_data, default_form_data_at,
     iterate_bricks, iterate_schema_bricks, resolve_localized_text, row_scope,
 };
-pub use unique::{collect_unique_checks, UniqueCheck};
+pub use unique::{collect_unique_checks, UniqueCheck, UniqueReuse};
 pub use validate::{
     assert_schema_compiles, assert_supported, validate_form_data, validate_form_data_with,
     ErrorDetail, SpecNotSupported, ValidateError, ValidateOptions, ValidationResult,

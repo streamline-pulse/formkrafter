@@ -1146,11 +1146,34 @@ this.localizedField(
         {this.inOptionsCheck()}
         {isFile ? this.fileChecks() : null}
         {type === 'input' && (dataType === 'string' || dataType === 'number')
-          ? this.validationRow('unique', fkT('panel.unique'))
+          ? this.uniqueCheck()
           : null}
         {type === 'input' ? [this.crossCheck(), this.customCheck()] : null}
       </section>
     );
+  }
+
+  /** No other submission holds the answer, but perhaps an earlier one of the same person. */
+  private uniqueCheck() {
+    return this.validationRow('unique', fkT('panel.unique'), {
+      editor: (value, commit) => (
+        <label class="fk-props__field">
+          <span class="fk-props__label">{fkT('panel.unique.reuse')}</span>
+          <select
+            class="fk-props__input"
+            onChange={(event) => commit((event.target as HTMLSelectElement).value === 'never' ? 'never' : undefined)}
+          >
+            <option value="own" selected={value !== 'never'}>
+              {fkT('panel.unique.own')}
+            </option>
+            <option value="never" selected={value === 'never'}>
+              {fkT('panel.unique.never')}
+            </option>
+          </select>
+          {value === 'never' ? null : <span class="fk-props__help">{fkT('panel.unique.own.help')}</span>}
+        </label>
+      ),
+    });
   }
 
   /** The answer must be one of the options: only the form's own list can be checked. */

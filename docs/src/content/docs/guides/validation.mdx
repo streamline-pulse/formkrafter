@@ -30,7 +30,7 @@ ajv-formats:
 | `inOptions` | choices | — (reads the list of the field) |
 | `fileTypes` | files | `".pdf, image/*"` |
 | `maxFileSize` | files | megabytes, for each file |
-| `unique` | any | — (asks the host, see [unique answers](#unique-answers)) |
+| `unique` | any | — or `"never"` (asks the host, see [unique answers](#unique-answers)) |
 | `earliest` / `latest` | dates and times | a fixed limit, or one counted from today or another answer — see [dates](#dates-and-times) |
 | `closedWeekdays` | dates | days from `1` (Monday) to `7` (Sunday) |
 | `closedDates` | dates | dates, days of every year, periods |
@@ -93,6 +93,16 @@ for (const { key, field, value, message } of collectUniqueChecks(spec, answers, 
   if (await db.isTaken(field, value, { except: recordId })) errors[key] ??= message
 }
 ```
+
+The value of the check says who may give the answer again, and comes with each
+question as `reuse`:
+
+| `value` | `reuse` | Who may give it again |
+|---|---|---|
+| none | `own` | whoever gave it, once what they gave it for is over: a card, a plate, a renewal |
+| `"never"` | `never` | nobody: a receipt, a voucher |
+
+FormKrafter knows neither who answers nor what is over: the host applies it.
 
 Two people can submit the same answer at the same instant: a unique index in the
 database is what settles it.
