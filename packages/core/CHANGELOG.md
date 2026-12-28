@@ -1,5 +1,16 @@
 # @streamline-pulse/formkrafter-core
 
+## 0.45.0
+
+### Minor Changes
+
+- 5a710a7: `<fk-form-builder>` takes a `height`, in any CSS unit. Its palette, its canvas and its property panel then scroll apart:
+  the toolbar and the search of the palette stay in sight. Without it, the builder still grows with what it holds.
+
+### Patch Changes
+
+- 8253360: The palette names the geo, identity, finance and time bricks in French and English (`brick.<id>.name`), instead of showing their English registry name in every language.
+
 ## 0.44.0
 
 ### Minor Changes
