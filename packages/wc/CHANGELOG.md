@@ -1,5 +1,18 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.44.0
+
+### Minor Changes
+
+- 1a10fe5: `unique` says who may give the answer again: the same person once their request is over (`own`, the default), or nobody
+  (`"value": "never"`). The builder asks it, and each question to the host carries it as `reuse`, in the browser and from
+  `collectUniqueChecks`.
+
+### Patch Changes
+
+- Updated dependencies [1a10fe5]
+  - @streamline-pulse/formkrafter-core@0.44.0
+
 ## 0.43.0
 
 ### Minor Changes
