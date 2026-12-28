@@ -1,0 +1,323 @@
+---
+import { INSTALL, SERVER } from '../lib/snippets'
+import '../styles/krafter.css'
+import '../styles/theme.css'
+import '../styles/home.css'
+import '@streamline-pulse/formkrafter-wc/styles.css'
+
+interface Props {
+  lang: 'en' | 'fr'
+}
+
+const { lang } = Astro.props
+const fr = lang === 'fr'
+const base = fr ? '/fr/' : '/'
+const github = 'https://github.com/streamline-pulse/formkrafter'
+const say = (en: string, french: string) => (fr ? french : en)
+/** The language the code asks for is the one of the page. */
+const code = (html: string) => html.replaceAll(`'en'`, `'${lang}'`).replaceAll(`"en"`, `"${lang}"`)
+
+const title = say('FormKrafter: design your forms, check them everywhere', 'FormKrafter : dessinez vos formulaires, vérifiez-les partout')
+const description = say(
+  'A form editor to use with the mouse, a display for web and mobile, and the same checks on your server. Free, MIT licence.',
+  'Un éditeur de formulaires à la souris, un affichage pour le web et le mobile, et les mêmes contrôles sur votre serveur. Libre, licence MIT.',
+)
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(base, Astro.site)} />
+    <link rel="canonical" href={new URL(base, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL('/', Astro.site)} />
+    <link rel="alternate" hreflang="fr" href={new URL('/fr/', Astro.site)} />
+    <link rel="icon" href="/favicon.svg" />
+    <script is:inline>
+      // The same choice as the documentation, kept under the same name.
+      ;(() => {
+        const stored = typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme')
+        const theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+      })()
+    </script>
+  </head>
+  <body>
+    <div class="hero">
+      <header class="top">
+        <div class="w">
+          <a class="name" href={base}>FormKrafter</a>
+          <nav>
+            <a href="#install">{say('Install', 'Installer')}</a>
+            <a href={`${base}overview/`}>Documentation</a>
+            <a href={github}>GitHub</a>
+          </nav>
+          <div class="tools">
+            <a
+              class="ic"
+              href={fr ? '/' : '/fr/'}
+              hreflang={fr ? 'en' : 'fr'}
+              lang={fr ? 'en' : 'fr'}
+              aria-label={fr ? 'English version' : 'Version française'}>{fr ? 'EN' : 'FR'}</a
+            >
+            <button class="ic" type="button" data-theme-toggle aria-label={say('Change theme', 'Changer de thème')}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5"></circle>
+                <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div class="w">
+        <h1>
+          {
+            fr ? (
+              <>
+                Dessinez vos formulaires, <span class="whole">vérifiez-les</span> partout.
+              </>
+            ) : (
+              'Design your forms, check them everywhere.'
+            )
+          }
+        </h1>
+        <div class="hero-text">
+          <p>
+            {
+              say(
+                'An editor to use with the mouse and a display for web and mobile. Your server runs the same checks again. Free, under the MIT licence.',
+                'Un éditeur à la souris et un affichage pour le web et le mobile. Votre serveur refait les mêmes contrôles. Libre, sous licence MIT.',
+              )
+            }
+          </p>
+          <div>
+            <a class="btn" href="#install">{say('Install', 'Installer')}</a>
+            <a class="lk" href="#fill">{say('Fill in the example', 'Remplir l’exemple')}</a>
+          </div>
+        </div>
+        <div class="editor" id="editor"></div>
+      </div>
+    </div>
+
+    <main>
+      <section class="sec after-editor" id="fill">
+        <div class="w">
+          <h2 style="max-width: 20ch">{say('Your form is already there.', 'Votre formulaire est déjà là.')}</h2>
+          <p class="lead">
+            {
+              say(
+                'What you change in the editor changes here. The green box shows the check your server runs again before it accepts an answer.',
+                'Ce que vous changez dans l’éditeur change ici. L’encadré vert montre le contrôle que votre serveur refait avant d’accepter une réponse.',
+              )
+            }
+          </p>
+          <p class="phone-only">
+            {
+              say(
+                'The editor opens on a wider screen. Here is the form it produces.',
+                'L’éditeur à la souris s’ouvre sur un écran plus large. Voici le formulaire qu’il produit.',
+              )
+            }
+          </p>
+          <div class="pair">
+            <div class="box" id="form"></div>
+            <div>
+              <div class="verdict" id="verdict" role="status"></div>
+              <pre class="code" id="answers" tabindex="0" aria-label={say('The answers in JSON', 'Les réponses en JSON')}></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec tinted">
+        <div class="w two">
+          <div>
+            <h2>{say('Fields that know your papers.', 'Des champs qui connaissent vos papiers.')}</h2>
+            <p class="lead">
+              {
+                say(
+                  'An OHADA company number, an IBAN or a number plate is more than text. The field can tell when the number cannot exist.',
+                  'Un numéro d’entreprise OHADA, un IBAN ou une plaque ne sont pas du simple texte. Le champ sait dire quand le numéro ne peut pas exister.',
+                )
+              }
+            </p>
+            <div class="seg">
+              <button type="button" data-papers="right" aria-pressed="true">{say('Fill with right values', 'Mettre des valeurs justes')}</button>
+              <button type="button" data-papers="wrong" aria-pressed="false">{say('Fill with errors', 'Mettre des erreurs')}</button>
+            </div>
+          </div>
+          <div class="box" id="papers"></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="w">
+          <h2>{say('46 bricks, ready to place.', '46 blocs, prêts à poser.')}</h2>
+          {
+            fr ? (
+              <p class="bricks">
+                Texte, courriel, téléphone, nombre, date, heure, période, <span>liste, choix multiple, étiquettes, case,</span> adresse, point sur
+                une carte, zone, <span>montant avec devise, mesure avec unité, IBAN, numéro fiscal,</span> pièce d’identité, bande de passeport,
+                entreprise, plaque, <span>signature, fichier, document lu, rendez-vous,</span> tableau de lignes, étapes, onglets, récapitulatif…{' '}
+                <a class="lk" href="/fr/guides/bricks/">Voir tous les blocs</a>
+              </p>
+            ) : (
+              <p class="bricks">
+                Text, email, phone, number, date, time, period, <span>list, multiple choice, tags, checkbox,</span> address, point on a map,
+                area, <span>amount with its currency, measure with its unit, IBAN, tax number,</span> identity card, passport zone, company,
+                number plate, <span>signature, file, document read for you, appointment,</span> table of rows, steps, tabs, summary…{' '}
+                <a class="lk" href="/guides/bricks/">See every brick</a>
+              </p>
+            )
+          }
+        </div>
+      </section>
+
+      <section class="sec next">
+        <div class="w two">
+          <div>
+            <h2>{say('The server gives the same answer.', 'Le serveur donne la même réponse.')}</h2>
+            <p class="lead">
+              {
+                say(
+                  'A browser can be bypassed. So the checks also exist for Node, Python and Rust, with the same messages on the same fields.',
+                  'Un navigateur se contourne. La vérification existe donc aussi pour Node, Python et Rust, avec les mêmes messages sur les mêmes champs.',
+                )
+              }
+            </p>
+            <div class="seg" role="tablist" aria-label={say('Language of the server', 'Langage du serveur')}>
+              {
+                SERVER.map(({ id, label }, i) => (
+                  <button type="button" role="tab" data-server={id} aria-selected={String(i === 0)}>
+                    {label}
+                  </button>
+                ))
+              }
+            </div>
+            <p style="margin-top: 1.5rem">
+              <a class="lk" href={`${base}guides/validation/`}>{say('How the checks work', 'Comprendre les contrôles')}</a>
+            </p>
+          </div>
+          <div>
+            {SERVER.map(({ id, html }, i) => <pre class="code" data-server-panel={id} tabindex="0" hidden={i > 0} set:html={code(html)} />)}
+          </div>
+        </div>
+      </section>
+
+      <section class="sec next">
+        <div class="w two">
+          <h2>{say('An AI can write the form.', 'Une IA peut écrire le formulaire.')}</h2>
+          <div>
+            <p class="big">
+              {
+                say(
+                  'FormKrafter publishes a strict schema: the model answers in that shape, your server checks it, then you correct the form in the editor like any other.',
+                  'FormKrafter publie un schéma strict : le modèle répond dans cette forme, votre serveur la contrôle, puis vous corrigez le formulaire dans l’éditeur comme les autres.',
+                )
+              }
+            </p>
+            <p style="margin-top: 1.1rem"><a class="lk" href={`${base}guides/llm/`}>{say('Read the guide', 'Lire le guide')}</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec next">
+        <div class="w">
+          <h2 style="max-width: 20ch">{say('Coming from Form.io? Paste a form.', 'Vous venez de Form.io ? Collez un formulaire.')}</h2>
+          <div class="convert">
+            <div>
+              <label for="formio">Form.io</label>
+              <textarea class="code" id="formio" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+            <div>
+              <p id="converted-label">FormKrafter</p>
+              <pre class="code" id="converted" tabindex="0" aria-labelledby="converted-label"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec next" id="install">
+        <div class="w two">
+          <div>
+            <h2>{say('Install', 'Installer')}</h2>
+            <p class="lead">
+              {
+                say(
+                  'The same form shows in a plain page, React, Vue or React Native.',
+                  'Le même formulaire s’affiche dans une page simple, React, Vue ou React Native.',
+                )
+              }
+            </p>
+            <div class="seg" role="tablist" aria-label={say('Environment', 'Environnement')}>
+              {
+                INSTALL.map(({ id, en, fr: french }, i) => (
+                  <button type="button" role="tab" data-install={id} aria-selected={String(i === 0)}>
+                    {fr ? french : en}
+                  </button>
+                ))
+              }
+            </div>
+            <p style="margin-top: 1.5rem">
+              <a class="lk" href={`${base}getting-started/`}>{say('Read the first steps', 'Lire les premiers pas')}</a>
+            </p>
+          </div>
+          <div>
+            {INSTALL.map(({ id, html }, i) => <pre class="code" data-install-panel={id} tabindex="0" hidden={i > 0} set:html={code(html)} />)}
+          </div>
+        </div>
+      </section>
+
+      <section class="sec next">
+        <div class="w users">
+          <p>{say('YALA Events, Tilenya and Streamline Pulse use it.', 'YALA Events, Tilenya et Streamline Pulse l’utilisent.')}</p>
+          <span><img src="/adopters/yala.svg" alt="" width="38" height="38" />YALA Events</span>
+          <a href="https://tilenya.com" aria-label="Tilenya">
+            <img class="on-light" src="/adopters/tilenya.svg" alt="" width="156" height="38" />
+            <img class="on-dark" src="/adopters/tilenya-blanc.svg" alt="" width="156" height="38" />
+          </a>
+          <a href="https://streamline-pulse.com">Streamline Pulse</a>
+        </div>
+      </section>
+
+      <section class="sec next">
+        <div class="w">
+          <div class="sister">
+            <div>
+              <h2>{say('And to show the answers?', 'Et pour montrer les réponses ?')}</h2>
+              <p class="lead">
+                {
+                  say(
+                    'ViewKrafter, its sister tool, shows them as a list, a kanban or a dashboard.',
+                    'ViewKrafter, son outil frère, les affiche en liste, en kanban ou en tableau de bord.',
+                  )
+                }
+              </p>
+            </div>
+            <a class="lk" href={fr ? 'https://viewkrafter.com/fr/' : 'https://viewkrafter.com'}>{say('See ViewKrafter', 'Voir ViewKrafter')}</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="w">
+        <p>{say('FormKrafter, MIT licence. Published by Streamline Pulse.', 'FormKrafter, licence MIT. Publié par Streamline Pulse.')}</p>
+        <a href={`${base}overview/`}>Documentation</a>
+        <a href={github}>GitHub</a>
+        <a href="https://viewkrafter.com">ViewKrafter</a>
+        <a href="https://streamline-pulse.com">Streamline Pulse</a>
+      </div>
+    </footer>
+
+    <script>
+      import '../lib/home'
+    </script>
+  </body>
+</html>

@@ -33,7 +33,7 @@ flowchart LR
 | Package | Role |
 |---|---|
 | [`formkrafter-core`](packages/core/README.md) | Pure TypeScript domain: `BrickSpec`, RFC 6902 mutation ops with undo/redo, JSON Schema validation without `eval` (strict CSP), a sandboxed rules engine, injectable services. Zero DOM, runs anywhere. |
-| [`formkrafter-wc`](packages/wc/README.md) | The UI: `<fk-form-builder>` and `<fk-form-render>` plus 27 built-in bricks, theming tokens, i18n, drag & drop (mouse, touch, keyboard). |
+| [`formkrafter-wc`](packages/wc/README.md) | The UI: `<fk-form-builder>` and `<fk-form-render>` plus 46 built-in bricks, theming tokens, i18n, drag & drop (mouse, touch, keyboard). |
 | [`formkrafter-react`](packages/react/README.md) | React components generated from the Web Components at build time. |
 | [`formkrafter-vue`](packages/vue/README.md) | Vue components generated the same way. |
 | [`formkrafter` (Python)](python/README.md) | Server-side validation for Python backends: the same schema, error keys and messages as the core, held to it by parity fixtures the core generates. |
@@ -109,9 +109,11 @@ cd examples/tanstack-start && bun run dev   # :3000
 
 ## Who uses it
 
-FormKrafter runs in production, independently and across the Streamline Pulse
-suite — see [ADOPTERS.md](ADOPTERS.md). It has no telemetry and no licence
-check, so that list is the only honest measure of adoption we can offer.
+YALA Events, [Tilenya](https://tilenya.com) and the
+[Streamline Pulse](https://streamline-pulse.com) suite use FormKrafter. [ADOPTERS.md](ADOPTERS.md) says what each one does with it.
+
+To show the answers as lists, kanbans or dashboards, see its sister tool
+[ViewKrafter](https://viewkrafter.com).
 
 ## Governance
 
@@ -136,7 +138,7 @@ the [Code of Conduct](CODE_OF_CONDUCT.md); vulnerabilities follow
 [SECURITY.md](SECURITY.md).
 
 **Releases.** Automated with Changesets from `main`: one release pull request
-per batch, all five packages versioned together, published from CI
+per batch, all five npm packages versioned together, published from CI
 ([release.yml](.github/workflows/release.yml)). Every published version is
 reachable from npm and tagged in this repository.
 
