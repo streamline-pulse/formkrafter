@@ -2003,7 +2003,7 @@
             },
             {
               "type": "string",
-              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*."
+              "description": "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*; for unique, never when nobody may give the answer again."
             },
             {
               "$ref": "#/$defs/momentBound"
@@ -2047,7 +2047,7 @@
             },
             {
               "type": "null",
-              "description": "For required, email, url, inOptions and unique."
+              "description": "For required, email, url, inOptions, and unique when the same person may give the answer again once their request is over."
             }
           ]
         },
