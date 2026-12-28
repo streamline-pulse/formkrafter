@@ -9,6 +9,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4.75rem;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -111,6 +112,14 @@ h2 + .lead {
   background: color-mix(in srgb, var(--pri) 86%, var(--fg));
 }
 
+/* It stays in sight, above whatever the page shows. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: var(--band);
+  color: #fff;
+}
 .top .w {
   display: flex;
   align-items: center;
@@ -294,6 +303,10 @@ h2 + .lead {
     flex-wrap: wrap;
     gap: 0 0.75rem;
     padding-top: 0.6rem;
+  }
+  /* On a phone, the line of links stays and the name goes. */
+  .top {
+    top: -3.35rem;
   }
   .top nav {
     order: 3;

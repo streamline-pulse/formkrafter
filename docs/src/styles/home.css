@@ -2,7 +2,7 @@
   background: var(--band);
   color: #fff;
 }
-.hero .ic:hover {
+.top .ic:hover {
   background: rgb(255 255 255 / 0.13);
 }
 .hero h1 {
@@ -47,7 +47,6 @@
   height: 42.5rem;
   margin-bottom: -8rem;
   padding: 1rem;
-  overflow: auto;
   border-radius: 12px;
   background: var(--card);
   color: var(--fg);

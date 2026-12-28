@@ -76,10 +76,6 @@
 :root:has(main .fk-live-demo) {
   --sl-content-width: 85rem;
 }
-.fk-live-demo fk-form-builder {
-  display: block;
-  min-height: 640px;
-}
 .fk-live-demo--render {
   padding: 1rem;
 }
