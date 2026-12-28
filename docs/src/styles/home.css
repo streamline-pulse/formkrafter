@@ -1,0 +1,167 @@
+.hero {
+  background: var(--band);
+  color: #fff;
+}
+.hero .ic:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.hero h1 {
+  max-width: 15ch;
+  padding-top: clamp(2.5rem, 5vw, 4.5rem);
+  font-size: clamp(2.6rem, 6.4vw, 5.6rem);
+  letter-spacing: -0.036em;
+  line-height: 1.02;
+}
+.whole {
+  white-space: nowrap;
+}
+.hero-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem 3.5rem;
+  margin: 1.75rem 0 3rem;
+}
+.hero-text p {
+  max-width: 47ch;
+  color: #d8ebe9;
+  font-size: 1.12rem;
+}
+.hero-text div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+.hero .btn {
+  background: #fff;
+  color: #174a4f;
+}
+.hero .btn:hover {
+  background: #d6e8e5;
+}
+.editor {
+  position: relative;
+  min-width: 0;
+  height: 42.5rem;
+  margin-bottom: -8rem;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 18px 50px rgb(3 30 33 / 0.32);
+}
+.after-editor {
+  padding-top: 14.4rem;
+}
+.phone-only {
+  display: none;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.75rem 3rem;
+  align-items: start;
+  margin-top: 2.5rem;
+}
+.verdict {
+  margin-bottom: 0.9rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  background: var(--sel);
+}
+.verdict b {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.verdict li {
+  margin-top: 0.25rem;
+}
+.tinted {
+  background: var(--sel);
+}
+.tinted .lead {
+  color: var(--fg);
+}
+.tinted .box {
+  border-color: transparent;
+}
+.tinted .seg button {
+  background: var(--card);
+}
+.tinted .seg button:hover {
+  background: color-mix(in srgb, var(--card) 70%, var(--sel));
+}
+.tinted .seg [aria-pressed='true'] {
+  outline: 2px solid var(--pri);
+  outline-offset: -2px;
+}
+.bricks {
+  margin-top: 1.75rem;
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.36;
+  text-wrap: pretty;
+}
+.bricks span {
+  color: var(--mut);
+}
+.big {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+.convert {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 2.25rem;
+}
+.convert :is(label, p) {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+}
+.convert textarea {
+  display: block;
+  width: 100%;
+  border: 0;
+  resize: vertical;
+  white-space: pre;
+}
+.convert .code {
+  height: 21rem;
+  overflow: auto;
+}
+@media (max-width: 860px) {
+  .pair,
+  .convert {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor {
+    height: 37.5rem;
+    padding: 0.6rem;
+  }
+}
+/* The editor needs a mouse and some width: a phone goes straight to the form. */
+@media (max-width: 720px) {
+  .editor {
+    display: none;
+  }
+  .hero-text {
+    margin-bottom: 0;
+    padding-bottom: 3rem;
+  }
+  .after-editor {
+    padding-top: 4.5rem;
+  }
+  .phone-only {
+    display: block;
+    margin-top: 0.9rem;
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,44 @@
+/* The colours of FormKrafter: teal, on the greens both the home page and the documentation share. */
+:root {
+  color-scheme: light;
+  --bg: #f6f9f8;
+  --fg: #142a2b;
+  --mut: #4d6566;
+  --line: #d3dfde;
+  --pri: #1d5a60;
+  --on: #fff;
+  --sel: #d6e8e5;
+  --card: #fff;
+  --ink: #0f2325;
+  --k: #8fd0ca;
+  --s: #e3cf96;
+  --band: #1d5a60;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0c1819;
+  --fg: #e4eeed;
+  --mut: #9db3b2;
+  --line: #26393a;
+  --pri: #7cc9c2;
+  --on: #052321;
+  --sel: #1b3738;
+  --card: #122324;
+  --ink: #081112;
+  --band: #174a4f;
+}
+/* The forms follow the page. */
+:root,
+:root[data-theme],
+[data-fk-theme] {
+  --fk-color-primary: var(--pri);
+  --fk-color-on-primary: var(--on);
+  --fk-color-surface: var(--card);
+  --fk-color-border: color-mix(in srgb, var(--line) 85%, var(--fg));
+  --fk-color-text: var(--fg);
+  --fk-color-muted: var(--mut);
+  --fk-font: 'Instrument Sans Variable', system-ui, sans-serif;
+}
+:root[data-theme='dark'] {
+  --fk-color-danger: #ff9d8a;
+}

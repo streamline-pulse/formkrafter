@@ -19,8 +19,7 @@ in this repository — never at an intention.
 
 ## Related
 
-- [ADOPTERS.md](../../ADOPTERS.md) — production deployments, independent ones
-  first.
+- [ADOPTERS.md](../../ADOPTERS.md) — who uses FormKrafter, and for what.
 - [Accessibility report](../govstack/accessibility-report.md) — generated from a
   real run of the automated gate.
 - [Accessibility and UX audit](../govstack/ux-ui-conformance.md) — including
