@@ -227,6 +227,7 @@ export const FkFormBuilder: StencilVueComponent<JSX.FkFormBuilder> = /*@__PURE__
   'contextFields',
   'locales',
   'locale',
+  'height',
   'specChange'
 ], [
   'specChange'

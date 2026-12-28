@@ -13,7 +13,7 @@ import '@streamline-pulse/formkrafter-wc/components/fk-form-render'
 
 type Data = Record<string, unknown>
 type Form = HTMLElement & { spec: BrickSpec; data?: Data; locale?: string; showSubmit?: boolean; submitLabel?: string }
-type Editor = HTMLElement & { spec: BrickSpec; locales?: string[] }
+type Editor = HTMLElement & { spec: BrickSpec; locales?: string[]; height?: string }
 
 const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en'
 const say = (en: string, fr: string) => (lang === 'fr' ? fr : en)
@@ -108,6 +108,7 @@ const wide = matchMedia('(min-width: 721px)')
 const draw = () => {
   if (!wide.matches || byId('editor').firstChild) return
   const editor = document.createElement('fk-form-builder') as Editor
+  editor.height = '100%'
   editor.locales = [lang]
   editor.spec = current
   editor.addEventListener('specChange', (event) => {

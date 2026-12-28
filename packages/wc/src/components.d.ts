@@ -295,6 +295,10 @@ export namespace Components {
          */
         "contextFields": FormAnswer[];
         "data"?: Record<string, unknown>;
+        /**
+          * The height of the builder, in any CSS unit (`42rem`, `100%`). Its palette, its canvas and its panel then scroll apart, under a toolbar that stays. Without it, the builder is as tall as what it holds.
+         */
+        "height"?: string;
         "locale"?: string;
         /**
           * The content languages, the first being the one the texts are written in. Empty: the languages the host gave `setFkContentLocales`.
@@ -1644,6 +1648,10 @@ declare namespace LocalJSX {
          */
         "contextFields"?: FormAnswer[];
         "data"?: Record<string, unknown>;
+        /**
+          * The height of the builder, in any CSS unit (`42rem`, `100%`). Its palette, its canvas and its panel then scroll apart, under a toolbar that stays. Without it, the builder is as tall as what it holds.
+         */
+        "height"?: string;
         "locale"?: string;
         /**
           * The content languages, the first being the one the texts are written in. Empty: the languages the host gave `setFkContentLocales`.
@@ -2132,6 +2140,7 @@ declare namespace LocalJSX {
     }
     interface FkFormBuilderAttributes {
         "locale": string;
+        "height": string;
     }
     interface FkFormRenderAttributes {
         "editable": boolean;

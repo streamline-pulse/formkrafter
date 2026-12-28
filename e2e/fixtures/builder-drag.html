@@ -17,6 +17,7 @@
       ?host=moved    taken out of the page once loaded, then put back
       ?host=scaled   in a shadow root, enlarged, in panes that scroll apart
       ?empty         starts from no form at all
+      ?height=600px  a builder of a given height
     -->
     <div id="place"></div>
     <script type="module">
@@ -49,6 +50,7 @@
       const builder = document.createElement('fk-form-builder')
       builder.id = 'builder'
       if (!params.has('empty')) builder.spec = spec
+      if (params.has('height')) builder.height = params.get('height')
 
       window.__specs = []
       builder.addEventListener('specChange', (event) => window.__specs.push(event.detail.spec))

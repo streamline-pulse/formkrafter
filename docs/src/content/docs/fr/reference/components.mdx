@@ -281,6 +281,7 @@ façon dans un shadow root :
 | `spec` | `BrickSpec` | — | Spec à charger dans le canvas. Omettez-le pour partir d'un formulaire vide. |
 | `data` | `Record<string, unknown>` | `{}` | Valeurs d'aperçu utilisées pendant l'édition. |
 | `context` | `Record<string, unknown>` | — | Valeurs d'exécution pour l'aperçu, même contrat que sur le renderer. |
+| `height` | `string` | — | La hauteur du builder, dans n'importe quelle unité CSS (`42rem`, `100%`). La palette, le formulaire et le panneau de propriétés défilent alors chacun de leur côté, sous une barre d'outils qui reste en place. Sans elle, le builder grandit avec son contenu. |
 | `locales` | `string[]` | `[]` | Active le sélecteur de langue d'édition ; les champs du panneau lisent et écrivent alors par locale. |
 | `locale` | `string` | — | La langue du chrome du builder : associée à `setFkTranslations`, la toolbar, la palette et le panneau se re-rendent à la volée — sans remontage. Distincte de la langue d'édition. |
 

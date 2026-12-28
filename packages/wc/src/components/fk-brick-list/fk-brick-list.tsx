@@ -47,15 +47,17 @@ export class FkBrickList {
     return (
       <Host>
         <div class="fk-palette">
-          <input
-            class="fk-palette__search"
-            type="search"
-            placeholder={fkT('palette.search')}
-            value={this.query}
-            onInput={(event) =>
-              (this.query = (event.target as HTMLInputElement).value)
-            }
-          />
+          <div class="fk-palette__head">
+            <input
+              class="fk-palette__search"
+              type="search"
+              placeholder={fkT('palette.search')}
+              value={this.query}
+              onInput={(event) =>
+                (this.query = (event.target as HTMLInputElement).value)
+              }
+            />
+          </div>
 
           {filtered.map(({ category, molds }) => {
             const isCollapsed = !query && this.collapsed[category];

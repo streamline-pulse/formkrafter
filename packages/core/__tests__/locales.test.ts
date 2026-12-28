@@ -151,3 +151,21 @@ describe("texts to translate", () => {
     expect(applyPatch(update.spec, update.inverse, true, false).newDocument).toEqual(spec);
   });
 });
+
+describe("brick names", () => {
+  test("every brick of the catalog and of the palette is named in English and French", async () => {
+    const { BRICK_CATALOG } = await import("../lib/ai/brick-catalog");
+    // Bricks of the builder's palette the AI catalog leaves out still need a name there.
+    const palette = ["geo-point", "geo-area", "geo-address", "geo-layer", "national-id", "mrz", "tax-id", "iban", "money", "appointment", "date-range"];
+    const ids = [...new Set([...BRICK_CATALOG.map((brick) => brick.id), ...palette])];
+    const missing = ids.flatMap((id) =>
+      [
+        ["en", enFkTranslations],
+        ["fr", frFkTranslations],
+      ]
+        .filter(([, words]) => !(words as Record<string, string>)[`brick.${id}.name`])
+        .map(([lang]) => `${lang}: brick.${id}.name`),
+    );
+    expect(missing).toEqual([]);
+  });
+});
