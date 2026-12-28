@@ -6,6 +6,12 @@ import { getAffectedProperties } from "../brick/utils.js";
 import { defaultValidationMessage } from "../validators/default-messages.js";
 import { services } from "../services/index.js";
 
+/**
+ * Who may give a `unique` answer again: `own`, whoever gave it, once what they gave it for is over;
+ * `never`, nobody. The value of the validation, `own` when it says nothing else.
+ */
+export type UniqueReuse = "own" | "never";
+
 /** An answer that no other submission may hold (`unique`), for the host to look up. */
 export interface UniqueCheck {
     /** Where the answer is, as errors are keyed: `code`, or `items[0].code`. */
@@ -14,6 +20,8 @@ export interface UniqueCheck {
     field: string;
     value: unknown;
     message: string;
+    /** The host applies it: it alone knows who answers, and what is over. */
+    reuse: UniqueReuse;
 }
 
 type Data = Record<string, unknown>;
@@ -51,6 +59,7 @@ export function collectUniqueChecks(spec: BrickSpec, data: unknown, locale?: str
                 field: `${field}${key}`,
                 value: present[key],
                 message: labelled(typeof message === "string" ? message : defaultValidationMessage("unique", locale), brick, locale),
+                reuse: validation.value === "never" ? "never" : "own",
             });
         }
         if (brick.type === "collection") {

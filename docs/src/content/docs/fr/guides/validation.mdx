@@ -31,7 +31,7 @@ ajv-errors et ajv-formats :
 | `inOptions` | choix | — (lit la liste du champ) |
 | `fileTypes` | fichiers | `".pdf, image/*"` |
 | `maxFileSize` | fichiers | mégaoctets, pour chaque fichier |
-| `unique` | tout | — (demande à l'hôte, voir [les réponses uniques](#réponses-uniques)) |
+| `unique` | tout | — ou `"never"` (demande à l'hôte, voir [les réponses uniques](#réponses-uniques)) |
 | `earliest` / `latest` | dates et heures | une limite fixe, ou comptée à partir d'aujourd'hui ou d'une autre réponse — voir [les dates](#dates-et-heures) |
 | `closedWeekdays` | dates | jours de `1` (lundi) à `7` (dimanche) |
 | `closedDates` | dates | des dates, des jours de chaque année, des périodes |
@@ -91,6 +91,16 @@ for (const { key, field, value, message } of collectUniqueChecks(spec, answers, 
   if (await db.isTaken(field, value, { except: recordId })) errors[key] ??= message
 }
 ```
+
+La valeur du contrôle dit qui peut redonner la réponse, et accompagne chaque question
+sous le nom `reuse` :
+
+| `value` | `reuse` | Qui peut la redonner |
+|---|---|---|
+| aucune | `own` | la même personne, une fois sa demande terminée : une carte, une plaque, un renouvellement |
+| `"never"` | `never` | personne : un reçu, un bon |
+
+FormKrafter ne sait ni qui répond ni ce qui est terminé : c'est l'hôte qui l'applique.
 
 Deux personnes peuvent envoyer la même réponse au même instant : c'est un index
 unique en base qui tranche.

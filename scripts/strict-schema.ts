@@ -119,7 +119,7 @@ export function buildStrictSchema(): Schema {
     value: {
       anyOf: [
         { type: "number", description: "For min, max, the lengths, the item and word counts, step, decimals and maxFileSize (in megabytes)." },
-        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*." },
+        { type: "string", description: "A regular expression for pattern; for earliest and latest a fixed limit, YYYY-MM-DD, YYYY-MM-DDTHH:MM or HH:MM; for fileTypes the types accepted, such as .pdf, image/*; for unique, never when nobody may give the answer again." },
         { $ref: "#/$defs/momentBound" },
         { type: "array", description: "For closedWeekdays: the days that cannot be chosen, 1 for Monday to 7 for Sunday.", items: { type: "integer" } },
         {
@@ -128,7 +128,7 @@ export function buildStrictSchema(): Schema {
           items: { anyOf: [{ type: "string" }, object({ from: { type: "string" }, to: { type: "string" } })] },
         },
         { $ref: "#/$defs/logic" },
-        { type: "null", description: "For required, email, url, inOptions and unique." },
+        { type: "null", description: "For required, email, url, inOptions, and unique when the same person may give the answer again once their request is over." },
       ],
     },
     message: { type: ["string", "null"], description: "Replaces the built-in message. Always give one with check, a logic that must be true: it reads the other answers, and _value for this one." },

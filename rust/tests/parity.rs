@@ -169,7 +169,7 @@ fn same_answers_to_look_up() {
             let found: Vec<Value> = checks
                 .into_iter()
                 .map(|check| {
-                    json!({"key": check.key, "field": check.field, "value": check.value.as_json(), "message": check.message})
+                    json!({"key": check.key, "field": check.field, "value": check.value.as_json(), "message": check.message, "reuse": check.reuse.as_str()})
                 })
                 .collect();
             assert_eq!(

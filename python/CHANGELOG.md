@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `unique` says who may give the answer again: `UniqueCheck.reuse` is `own` (the same person, once their request is over)
+  or `never` (the value of the validation).
+
 ## 0.4.0
 
 Follows `@streamline-pulse/formkrafter-core` 0.43.0.
