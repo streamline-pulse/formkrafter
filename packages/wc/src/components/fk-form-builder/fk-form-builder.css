@@ -11,29 +11,6 @@
   color: var(--fk-color-text);
 }
 
-@container (max-width: 820px) {
-  .fk-builder {
-    flex-wrap: wrap;
-  }
-
-  .fk-builder__palette,
-  .fk-builder__inspector {
-    width: 100%;
-  }
-
-  .fk-builder__main {
-    order: 2;
-    flex-basis: 100%;
-  }
-
-  .fk-builder__palette {
-    order: 1;
-  }
-
-  .fk-builder__inspector {
-    order: 3;
-  }
-}
 
 .fk-builder__palette {
   width: 220px;
@@ -128,64 +105,81 @@
   background: var(--fk-color-warning-bg, #fef3c7);
 }
 
-/* A height given: each part scrolls on its own, the toolbar stays. */
+/* A height given: the toolbar and the search stay, each part scrolls on its own. */
 .fk-builder--fixed {
   height: 100%;
-  align-items: stretch;
 }
 
-.fk-builder--fixed .fk-builder__palette,
-.fk-builder--fixed .fk-builder__inspector,
-.fk-builder--fixed .fk-builder__canvas {
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-
-.fk-builder--fixed .fk-builder__main {
-  min-height: 0;
-}
-
-.fk-builder--fixed .fk-builder__toolbar {
-  flex: none;
-}
-
-.fk-builder--fixed .fk-builder__canvas {
-  flex: 1;
-}
-
-/* The search stays above the bricks that scroll under it. */
 .fk-builder--fixed .fk-builder__palette {
   --fk-palette-head-position: sticky;
   --fk-palette-head-padding: calc(var(--fk-spacing) * 1.5) calc(var(--fk-spacing) / 2);
   padding-block-start: 0;
 }
 
-/* One column: the bricks keep to a band, the rest scrolls under it. */
-@container (max-width: 820px) {
-  .fk-builder--fixed {
-    flex-wrap: nowrap;
-    flex-direction: column;
+@container (min-width: 820.02px) {
+  .fk-builder.fk-builder--fixed {
+    align-items: stretch;
+  }
+
+  .fk-builder--fixed > .fk-builder__palette,
+  .fk-builder--fixed > .fk-builder__inspector,
+  .fk-builder--fixed .fk-builder__canvas {
+    min-height: 0;
     overflow: auto;
+    scrollbar-width: thin;
   }
 
-  .fk-builder--fixed .fk-builder__palette {
+  .fk-builder--fixed > .fk-builder__main {
+    min-height: 0;
+  }
+
+  .fk-builder--fixed .fk-builder__toolbar {
     flex: none;
-    box-sizing: border-box;
-    max-height: 40%;
-  }
-
-  .fk-builder--fixed .fk-builder__main,
-  .fk-builder--fixed .fk-builder__inspector {
-    flex: none;
-  }
-
-  .fk-builder--fixed .fk-builder__canvas,
-  .fk-builder--fixed .fk-builder__inspector {
-    overflow: visible;
   }
 
   .fk-builder--fixed .fk-builder__canvas {
-    overflow-x: auto;
+    flex: 1;
+  }
+}
+
+/*
+ * Last, and one class stronger than the rules above: Stencil scopes those
+ * (`.fk-builder__palette.sc-fk-form-builder`) but leaves the selectors inside
+ * `@container` as written, so they lost and the main column shrank to nothing.
+ */
+@container (max-width: 820px) {
+  .fk-builder {
+    flex-wrap: wrap;
+  }
+
+  .fk-builder > .fk-builder__palette,
+  .fk-builder > .fk-builder__inspector {
+    width: 100%;
+  }
+
+  .fk-builder > .fk-builder__palette {
+    order: 1;
+    max-height: 240px;
+    overflow: auto;
+  }
+
+  .fk-builder > .fk-builder__main {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .fk-builder > .fk-builder__inspector {
+    order: 3;
+  }
+
+  /* A height given: the bricks keep to their band, the rest scrolls under it. */
+  .fk-builder.fk-builder--fixed {
+    align-content: flex-start;
+    overflow: auto;
+  }
+
+  .fk-builder.fk-builder--fixed > .fk-builder__palette {
+    box-sizing: border-box;
+    max-height: min(240px, 40%);
   }
 }
