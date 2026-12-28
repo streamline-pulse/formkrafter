@@ -109,7 +109,7 @@ cd examples/tanstack-start && bun run dev   # :3000
 
 ## Who uses it
 
-[YALA Events](https://yala.events), [Tilenya](https://tilenya.com) and the
+YALA Events, [Tilenya](https://tilenya.com) and the
 [Streamline Pulse](https://streamline-pulse.com) suite use FormKrafter. [ADOPTERS.md](ADOPTERS.md) says what each one does with it.
 
 To show the answers as lists, kanbans or dashboards, see its sister tool
