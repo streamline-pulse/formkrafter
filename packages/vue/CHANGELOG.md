@@ -1,5 +1,18 @@
 # @streamline-pulse/formkrafter-vue
 
+## 0.45.0
+
+### Minor Changes
+
+- 5a710a7: `<fk-form-builder>` takes a `height`, in any CSS unit. Its palette, its canvas and its property panel then scroll apart:
+  the toolbar and the search of the palette stay in sight. Without it, the builder still grows with what it holds.
+
+### Patch Changes
+
+- Updated dependencies [5a710a7]
+- Updated dependencies [5d51206]
+  - @streamline-pulse/formkrafter-wc@0.45.0
+
 ## 0.44.0
 
 ### Minor Changes
