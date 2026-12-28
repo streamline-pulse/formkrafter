@@ -1,3 +1,5 @@
+<img src="./docs/public/logo.svg" width="72" alt="">
+
 # FormKrafter
 
 [![CI](https://github.com/streamline-pulse/formkrafter/actions/workflows/ci.yml/badge.svg)](https://github.com/streamline-pulse/formkrafter/actions/workflows/ci.yml)
