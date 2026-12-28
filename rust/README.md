@@ -6,7 +6,7 @@ reaches the same verdict: same error keys (`items[0].hs_code`), same messages, s
 
 ```toml
 [dependencies]
-formkrafter = "0.2"
+formkrafter = "0.3"
 ```
 
 ```rust

@@ -51,7 +51,7 @@ from formkrafter.validate import (
     validate_form_data,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 # The core release whose behaviour this version reproduces (parity/expected.json).
 CORE_VERSION = "0.44.0"
 
