@@ -127,3 +127,65 @@
   color: var(--fk-color-warning, #92400e);
   background: var(--fk-color-warning-bg, #fef3c7);
 }
+
+/* A height given: each part scrolls on its own, the toolbar stays. */
+.fk-builder--fixed {
+  height: 100%;
+  align-items: stretch;
+}
+
+.fk-builder--fixed .fk-builder__palette,
+.fk-builder--fixed .fk-builder__inspector,
+.fk-builder--fixed .fk-builder__canvas {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.fk-builder--fixed .fk-builder__main {
+  min-height: 0;
+}
+
+.fk-builder--fixed .fk-builder__toolbar {
+  flex: none;
+}
+
+.fk-builder--fixed .fk-builder__canvas {
+  flex: 1;
+}
+
+/* The search stays above the bricks that scroll under it. */
+.fk-builder--fixed .fk-builder__palette {
+  --fk-palette-head-position: sticky;
+  --fk-palette-head-padding: calc(var(--fk-spacing) * 1.5) calc(var(--fk-spacing) / 2);
+  padding-block-start: 0;
+}
+
+/* One column: the bricks keep to a band, the rest scrolls under it. */
+@container (max-width: 820px) {
+  .fk-builder--fixed {
+    flex-wrap: nowrap;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .fk-builder--fixed .fk-builder__palette {
+    flex: none;
+    box-sizing: border-box;
+    max-height: 40%;
+  }
+
+  .fk-builder--fixed .fk-builder__main,
+  .fk-builder--fixed .fk-builder__inspector {
+    flex: none;
+  }
+
+  .fk-builder--fixed .fk-builder__canvas,
+  .fk-builder--fixed .fk-builder__inspector {
+    overflow: visible;
+  }
+
+  .fk-builder--fixed .fk-builder__canvas {
+    overflow-x: auto;
+  }
+}

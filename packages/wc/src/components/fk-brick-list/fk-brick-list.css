@@ -5,7 +5,18 @@
   font-family: var(--fk-font);
 }
 
+/* A builder of a given height keeps the search in sight while the bricks scroll under it. */
+.fk-palette__head {
+  position: var(--fk-palette-head-position, static);
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--fk-palette-head-padding, 0);
+  background: var(--fk-color-surface);
+}
+
 .fk-palette__search {
+  box-sizing: border-box;
+  width: 100%;
   font: inherit;
   font-size: 0.85rem;
   padding: calc(var(--fk-spacing) / 1.5) var(--fk-spacing);
@@ -34,6 +45,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-align: start;
   text-transform: uppercase;
   color: var(--fk-color-muted);
   cursor: pointer;

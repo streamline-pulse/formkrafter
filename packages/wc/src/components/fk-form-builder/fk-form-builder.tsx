@@ -1,4 +1,14 @@
-import { Component, Element, Event, Listen, Prop, State, Watch, h } from '@stencil/core';
+import {
+  Component,
+  Element,
+  Event,
+  h,
+  Host,
+  Listen,
+  Prop,
+  State,
+  Watch,
+} from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
 import {
   SpecHistory,
@@ -67,6 +77,12 @@ export class FkFormBuilder {
   // The chrome language of the builder itself (toolbar, palette, panel) —
   // distinct from editLocale, which is the content language being edited.
   @Prop() locale?: string;
+  /**
+   * The height of the builder, in any CSS unit (`42rem`, `100%`). Its palette, its canvas and its
+   * panel then scroll apart, under a toolbar that stays. Without it, the builder is as tall as
+   * what it holds.
+   */
+  @Prop() height?: string;
 
   @Event() specChange!: EventEmitter<SpecChangeDetail>;
 
@@ -490,161 +506,163 @@ export class FkFormBuilder {
         : 0;
 
     return (
-      <div class="fk-builder">
-        <aside class="fk-builder__palette">
-          <fk-brick-list locale={this.locale} />
-        </aside>
+      <Host style={{ height: this.height }}>
+        <div class={{ 'fk-builder': true, 'fk-builder--fixed': Boolean(this.height) }}>
+          <aside class="fk-builder__palette">
+            <fk-brick-list locale={this.locale} />
+          </aside>
 
-        <main class="fk-builder__main">
-          <div class="fk-builder__toolbar">
-            <button
-              type="button"
-              class="fk-builder__tool"
-              disabled={!this.history.canUndo}
-              onClick={this.undo}
-            >
-              {fkIcon('undo')}
-              {fkT('builder.undo')}
-            </button>
-            <button
-              type="button"
-              class="fk-builder__tool"
-              disabled={!this.history.canRedo}
-              onClick={this.redo}
-            >
-              {fkIcon('redo')}
-              {fkT('builder.redo')}
-            </button>
-
-            <span class="fk-builder__spacer"></span>
-
-            {locales.length > 1 ? (
-              <select
+          <main class="fk-builder__main">
+            <div class="fk-builder__toolbar">
+              <button
+                type="button"
                 class="fk-builder__tool"
-                aria-label={fkT('builder.editLocale')}
-                data-edit-locale=""
-                onChange={(event) =>
-                  (this.editLocale = (event.target as HTMLSelectElement).value)
-                }
+                disabled={!this.history.canUndo}
+                onClick={this.undo}
               >
-                {locales.map(({ code }) => (
-                  <option value={code} selected={code === this.editLocale}>
-                    {this.nameOf(code)}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-
-            {missing > 0 ? (
-              <span class="fk-builder__missing" data-missing={String(missing)}>
-                {fkT('builder.missingCount', { count: missing })}
-              </span>
-            ) : null}
-
-            {locales.length > 1 && services.translationService && this.currentSpec ? (
-              <select
+                {fkIcon('undo')}
+                {fkT('builder.undo')}
+              </button>
+              <button
+                type="button"
                 class="fk-builder__tool"
-                aria-label={fkT('builder.translate')}
-                data-translate=""
-                onChange={(event) => {
-                  const select = event.target as HTMLSelectElement;
-                  this.translating = select.value || undefined;
-                  select.value = '';
-                }}
+                disabled={!this.history.canRedo}
+                onClick={this.redo}
               >
-                <option value="" selected>
-                  {fkT('builder.translate')}
-                </option>
-                {locales
-                  .filter(({ code }) => code !== source)
-                  .map(({ code }) => (
-                    <option value={code}>{this.nameOf(code)}</option>
+                {fkIcon('redo')}
+                {fkT('builder.redo')}
+              </button>
+
+              <span class="fk-builder__spacer"></span>
+
+              {locales.length > 1 ? (
+                <select
+                  class="fk-builder__tool"
+                  aria-label={fkT('builder.editLocale')}
+                  data-edit-locale=""
+                  onChange={(event) =>
+                    (this.editLocale = (event.target as HTMLSelectElement).value)
+                  }
+                >
+                  {locales.map(({ code }) => (
+                    <option value={code} selected={code === this.editLocale}>
+                      {this.nameOf(code)}
+                    </option>
                   ))}
-              </select>
-            ) : null}
+                </select>
+              ) : null}
 
-            {this.importError ? (
-              <span class="fk-builder__import-error">{this.importError}</span>
-            ) : null}
+              {missing > 0 ? (
+                <span class="fk-builder__missing" data-missing={String(missing)}>
+                  {fkT('builder.missingCount', { count: missing })}
+                </span>
+              ) : null}
 
-            <button
-              type="button"
-              class="fk-builder__tool"
-              onClick={this.importFromClipboard}
-            >
-              {fkIcon('import')}
-              {fkT('builder.importJson')}
-            </button>
-            <button
-              type="button"
-              class="fk-builder__tool"
-              disabled={!this.currentSpec}
-              onClick={this.copySpec}
-            >
-              {fkIcon('copy')}
-              {this.copied ? fkT('builder.copied') : fkT('builder.copyJson')}
-            </button>
-            <button
-              type="button"
-              class="fk-builder__tool"
-              disabled={!this.currentSpec}
-              onClick={this.downloadSpec}
-            >
-              {fkIcon('download')}
-              {fkT('builder.downloadJson')}
-            </button>
-          </div>
+              {locales.length > 1 && services.translationService && this.currentSpec ? (
+                <select
+                  class="fk-builder__tool"
+                  aria-label={fkT('builder.translate')}
+                  data-translate=""
+                  onChange={(event) => {
+                    const select = event.target as HTMLSelectElement;
+                    this.translating = select.value || undefined;
+                    select.value = '';
+                  }}
+                >
+                  <option value="" selected>
+                    {fkT('builder.translate')}
+                  </option>
+                  {locales
+                    .filter(({ code }) => code !== source)
+                    .map(({ code }) => (
+                      <option value={code}>{this.nameOf(code)}</option>
+                    ))}
+                </select>
+              ) : null}
 
-          <div class="fk-builder__canvas">
-            {this.translating && source && this.currentSpec ? (
-              <fk-translation-review
-                spec={this.currentSpec}
-                sourceLocale={source}
-                targetLocale={this.translating}
-                sourceName={this.nameOf(source)}
-                targetName={this.nameOf(this.translating)}
-                targetDir={this.dirOf(this.translating)}
+              {this.importError ? (
+                <span class="fk-builder__import-error">{this.importError}</span>
+              ) : null}
+
+              <button
+                type="button"
+                class="fk-builder__tool"
+                onClick={this.importFromClipboard}
+              >
+                {fkIcon('import')}
+                {fkT('builder.importJson')}
+              </button>
+              <button
+                type="button"
+                class="fk-builder__tool"
+                disabled={!this.currentSpec}
+                onClick={this.copySpec}
+              >
+                {fkIcon('copy')}
+                {this.copied ? fkT('builder.copied') : fkT('builder.copyJson')}
+              </button>
+              <button
+                type="button"
+                class="fk-builder__tool"
+                disabled={!this.currentSpec}
+                onClick={this.downloadSpec}
+              >
+                {fkIcon('download')}
+                {fkT('builder.downloadJson')}
+              </button>
+            </div>
+
+            <div class="fk-builder__canvas">
+              {this.translating && source && this.currentSpec ? (
+                <fk-translation-review
+                  spec={this.currentSpec}
+                  sourceLocale={source}
+                  targetLocale={this.translating}
+                  sourceName={this.nameOf(source)}
+                  targetName={this.nameOf(this.translating)}
+                  targetDir={this.dirOf(this.translating)}
+                  locale={this.locale}
+                  onTranslationApply={this.applyTranslation}
+                  onTranslationCancel={(event: CustomEvent) => {
+                    event.stopPropagation();
+                    this.translating = undefined;
+                  }}
+                />
+              ) : this.currentSpec ? (
+                <fk-form-render
+                  spec={this.currentSpec}
+                  data={this.currentData}
+                  context={this.context}
+                  editable={true}
+                  selectedPath={selected?.path}
+                  locale={this.editLocale}
+                  dir={this.dirOf(this.editLocale)}
+                />
+              ) : (
+                <fk-drop-area path="0" empty={true} />
+              )}
+            </div>
+          </main>
+
+          <aside class="fk-builder__inspector">
+            {selected ? (
+              <fk-property-panel
+                brick={selected.brick}
+                path={selected.path}
+                fields={this.inputFieldKeys()}
+                answers={this.answers()}
+                locales={codes}
                 locale={this.locale}
-                onTranslationApply={this.applyTranslation}
-                onTranslationCancel={(event: CustomEvent) => {
-                  event.stopPropagation();
-                  this.translating = undefined;
-                }}
-              />
-            ) : this.currentSpec ? (
-              <fk-form-render
-                spec={this.currentSpec}
-                data={this.currentData}
-                context={this.context}
-                editable={true}
-                selectedPath={selected?.path}
-                locale={this.editLocale}
-                dir={this.dirOf(this.editLocale)}
+                editLocale={this.editLocale}
+                sourceLocale={source}
+                editDir={this.dirOf(this.editLocale)}
               />
             ) : (
-              <fk-drop-area path="0" empty={true} />
+              <p class="fk-builder__hint">{fkT('builder.hint')}</p>
             )}
-          </div>
-        </main>
-
-        <aside class="fk-builder__inspector">
-          {selected ? (
-            <fk-property-panel
-              brick={selected.brick}
-              path={selected.path}
-              fields={this.inputFieldKeys()}
-              answers={this.answers()}
-              locales={codes}
-              locale={this.locale}
-              editLocale={this.editLocale}
-              sourceLocale={source}
-              editDir={this.dirOf(this.editLocale)}
-            />
-          ) : (
-            <p class="fk-builder__hint">{fkT('builder.hint')}</p>
-          )}
-        </aside>
-      </div>
+          </aside>
+        </div>
+      </Host>
     );
   }
 }
