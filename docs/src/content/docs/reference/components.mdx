@@ -269,6 +269,7 @@ inside a shadow root:
 | `spec` | `BrickSpec` | — | Spec to load into the canvas. Omit to start from an empty form. |
 | `data` | `Record<string, unknown>` | `{}` | Preview values used while editing. |
 | `context` | `Record<string, unknown>` | — | Runtime values for the live preview, same contract as on the renderer. |
+| `height` | `string` | — | The height of the builder, in any CSS unit (`42rem`, `100%`). The palette, the form and the property panel then scroll apart, under a toolbar that stays. Without it, the builder grows with what it holds. |
 | `locales` | `string[]` | `[]` | Enables the edit-language selector; panel fields then read and write per locale. |
 | `locale` | `string` | — | The builder chrome's own language: pair it with `setFkTranslations` and the toolbar, palette and panel re-render on the fly — no remount needed. Distinct from the edit language. |
 
