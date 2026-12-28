@@ -5471,7 +5471,8 @@
               },
               "validations": [
                 {
-                  "validator": "unique"
+                  "validator": "unique",
+                  "value": "never"
                 }
               ],
               "rules": [

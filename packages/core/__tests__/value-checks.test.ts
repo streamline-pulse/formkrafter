@@ -69,6 +69,12 @@ describe("answers no other submission may hold", () => {
     });
     const spec = form(field("code", "string", { validations: [{ validator: "unique" }] }));
 
+    it("tells the host who may give the answer again", () => {
+        const never = form(field("code", "string", { validations: [{ validator: "unique", value: "never" }] }));
+        expect(collectUniqueChecks(never, { code: "A1" })[0].reuse).toBe("never");
+        expect(collectUniqueChecks(spec, { code: "A1" })[0].reuse).toBe("own");
+    });
+
     it("asks the host once for each answer, and keeps what it said", async () => {
         const asked: unknown[] = [];
         services.uniquenessService = {
@@ -81,7 +87,7 @@ describe("answers no other submission may hold", () => {
         let answers = 0;
         const keeper = new UniquenessKeeper({ checks: () => collectUniqueChecks(spec, data), context: () => ({ id: 7 }), onAnswer: () => answers++ });
         await Promise.all([keeper.settle(), keeper.settle()]);
-        expect(asked).toEqual([{ key: "code", field: "code", value: "A1", context: { id: 7 } }]);
+        expect(asked).toEqual([{ key: "code", field: "code", value: "A1", reuse: "own", context: { id: 7 } }]);
         expect(keeper.errors()).toEqual({ code: "This value is already taken" });
         expect(answers).toBe(1);
 

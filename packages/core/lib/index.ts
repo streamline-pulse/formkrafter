@@ -56,7 +56,7 @@ export { CheckContext, DayRules, dayRules, valueRefusal } from "./validators/che
 // Values that follow the other answers: calculated fields, hidden fields emptied
 export { Calculation, calculate, calculationOf, isCalculated, sameValue } from "./utils/calculate.js";
 export { PrepareOptions, prepareFormData, tidyText } from "./utils/prepare.js";
-export { UniqueCheck, UniquenessKeeper, collectUniqueChecks, repeatedAnswers } from "./utils/unique.js";
+export { UniqueCheck, UniqueReuse, UniquenessKeeper, collectUniqueChecks, repeatedAnswers } from "./utils/unique.js";
 export { editNumberText, formatNumberText, parseNumberText } from "./utils/number-text.js";
 export { applyLogic, logicProblem, logicScope, roundTo } from "./utils/logic.js";
 export { FormulaError, parseFormula, printFormula } from "./utils/formula.js";

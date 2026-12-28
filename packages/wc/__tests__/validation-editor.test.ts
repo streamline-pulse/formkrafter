@@ -235,3 +235,16 @@ describe('the checks each kind of field offers', () => {
     expect(patches).toEqual([{ validateOn: 'blur' }]);
   });
 });
+
+test('who may give an answer again: the same person, or nobody', async () => {
+  await show(brick('text'));
+  await set(row('unique').querySelector('input'), true);
+  expect(last).toEqual([{ validator: 'unique' }]);
+  const choice = () => row('unique').querySelector('select') as HTMLSelectElement;
+  expect(choice().value).toBe('own');
+  await set(choice(), 'never');
+  expect(last).toEqual([{ validator: 'unique', value: 'never' }]);
+  expect(choice().value).toBe('never');
+  await set(choice(), 'own');
+  expect(JSON.parse(JSON.stringify(last))).toEqual([{ validator: 'unique' }]);
+});
