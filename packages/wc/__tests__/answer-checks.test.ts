@@ -159,7 +159,7 @@ describe('unique answers', () => {
     expect(errors()).toEqual([]);
     await leave(inputs()[0]);
     expect(errors()).toEqual([TAKEN]);
-    expect(asked).toEqual([{ key: 'code', field: 'code', value: 'A1', context: { _case: 7 } }]);
+    expect(asked).toEqual([{ key: 'code', field: 'code', value: 'A1', reuse: 'own', context: { _case: 7 } }]);
 
     await type(inputs()[0], 'B2');
     expect(errors()).toEqual([]);
