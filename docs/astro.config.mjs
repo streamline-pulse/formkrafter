@@ -11,6 +11,8 @@ export default defineConfig({
       description:
         'A form editor to use with the mouse, a display for web and mobile, and the same checks on your server.',
       favicon: '/favicon.svg',
+      logo: { light: './src/assets/mark-light.svg', dark: './src/assets/mark-dark.svg', alt: '' },
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } }],
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

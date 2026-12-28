@@ -127,6 +127,9 @@ h2 + .lead {
   min-height: 4.75rem;
 }
 .name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin-right: auto;
   font-size: 1.3rem;
   font-weight: 680;
