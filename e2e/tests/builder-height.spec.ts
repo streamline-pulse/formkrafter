@@ -55,6 +55,9 @@ test('on a narrow screen the builder keeps its height, with a band of bricks', a
   const palette = (await page.locator('.fk-builder__palette').boundingBox())!
   expect(palette.height).toBeLessThanOrEqual(257)
   await expect(page.locator('.fk-builder__toolbar')).toBeInViewport()
+  const main = (await page.locator('.fk-builder__main').boundingBox())!
+  expect(main.width).toBeGreaterThan(500)
+  expect(main.y).toBeGreaterThan(palette.y + palette.height)
   await page.locator('.fk-builder__inspector').scrollIntoViewIfNeeded()
   await expect(page.locator('.fk-builder__inspector')).toBeInViewport()
 })

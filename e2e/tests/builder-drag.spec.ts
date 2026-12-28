@@ -313,7 +313,9 @@ test.describe('with a finger', () => {
     await touch.slide(from, { x: from.x, y: from.y - 250 })
     await expect(page.locator('.fk-drag-ghost')).toHaveCount(0)
     await touch.up()
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    // On a narrow screen the palette is a band that scrolls by itself.
+    const palette = page.locator('.fk-builder__palette')
+    await expect.poll(() => palette.evaluate((pane) => pane.scrollTop + window.scrollY)).toBeGreaterThan(100)
     expect(await emitted(page)).toHaveLength(0)
   })
 
