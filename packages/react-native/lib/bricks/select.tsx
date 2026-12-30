@@ -23,7 +23,17 @@ import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
 
-type Props = NativeBrickProps & { multiple?: boolean }
+type Props = NativeBrickProps & {
+  multiple?: boolean
+  /** The control alone, for a brick that draws its own field around it. */
+  bare?: boolean
+  /** Said in place of the label of the choice, where room is short. */
+  summary?: string
+  accessibleLabel?: string
+}
+
+const folded = (text: string): string =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'").toLowerCase()
 
 function useOptions(props: Props, query: string, open: boolean) {
   // A choice made before shows its label without opening the list.
@@ -131,7 +141,7 @@ function useOptions(props: Props, query: string, open: boolean) {
   const filtered =
     query && !(source === 'remote' && searchParam)
       ? offered.filter((option) =>
-          option.label.toLowerCase().includes(query.toLowerCase()),
+          folded(option.label).includes(folded(query)),
         )
       : offered
 
@@ -148,7 +158,7 @@ function useOptions(props: Props, query: string, open: boolean) {
   return { options, filtered: searchable ? filtered : offered, loading, error, searchable }
 }
 
-function SelectControl(props: Props) {
+export function SelectControl(props: Props) {
   const theme = useFkTheme()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -161,28 +171,26 @@ function SelectControl(props: Props) {
       : []
     : []
   const selected = options.find((option) => option.value === props.data)
-  const summary = props.multiple
+  const choice = props.multiple
     ? options
         .filter((option) => values.includes(option.value))
         .map((option) => option.label)
         .join(', ')
     : selected?.label
+  const summary = props.summary ?? choice
 
   const close = () => {
     setOpen(false)
     setQuery('')
   }
 
-  return (
-    <Field
-      label={props.configs.label}
-      error={props.error ?? error}
-      required={props.validations?.some((v) => v.validator === 'required')}
-    >
+  const control = (
+    <>
       <Pressable
         disabled={props.disabled}
         accessibilityRole="button"
-        accessibilityLabel={props.configs.label ? String(props.configs.label) : undefined}
+        accessibilityLabel={props.accessibleLabel ?? (props.configs.label ? String(props.configs.label) : undefined)}
+        accessibilityValue={choice ? { text: choice } : undefined}
         onPress={() => setOpen(true)}
         style={{
           borderWidth: 1,
@@ -290,6 +298,16 @@ function SelectControl(props: Props) {
           </Pressable>
         </Pressable>
       </Modal>
+    </>
+  )
+  if (props.bare) return control
+  return (
+    <Field
+      label={props.configs.label}
+      error={props.error ?? error}
+      required={props.validations?.some((v) => v.validator === 'required')}
+    >
+      {control}
     </Field>
   )
 }

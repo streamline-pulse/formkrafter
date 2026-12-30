@@ -15,6 +15,9 @@ import { geoAddressBrick, geoAreaBrick, geoLayerBrick, geoPointBrick } from './g
 import { mrzBrick, nationalIdBrick } from './identity.js'
 import { ibanBrick, moneyBrick, taxIdBrick } from './finance.js'
 import { appointmentBrick, dateRangeBrick } from './time.js'
+import { consentBrick, ratingBrick, yesNoBrick } from './choices.js'
+import { alertBrick, dividerBrick, headingBrick, imageBrick } from './content.js'
+import { countryBrick, phoneBrick } from './countries.js'
 import { documentBrick } from './documents.js'
 import { measureBrick } from './measures.js'
 import { companyRegistryBrick, vehiclePlateBrick } from './registries.js'
@@ -28,6 +31,7 @@ export function registerDefaultNativeBricks(): void {
 
   const defaults = [
     ...textBricks,
+    phoneBrick,
     checkboxBrick,
     selectBrick,
     multiSelectBrick,
@@ -37,7 +41,15 @@ export function registerDefaultNativeBricks(): void {
     addressBrick,
     stepperBrick,
     tabsBrick,
+    ratingBrick,
+    yesNoBrick,
+    consentBrick,
+    countryBrick,
+    headingBrick,
     contentBrick,
+    alertBrick,
+    imageBrick,
+    dividerBrick,
     hiddenBrick,
     recapBrick,
     dataGridBrick,

@@ -2,7 +2,8 @@ import { describe, expect, mock, test } from 'bun:test'
 
 mock.module('react-native', () => ({
   View: 'View', Text: 'Text', TextInput: 'TextInput', Switch: 'Switch', Modal: 'Modal', Pressable: 'Pressable',
-  FlatList: 'FlatList', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', Platform: { OS: 'ios' },
+  FlatList: 'FlatList', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', Image: 'Image',
+  Linking: { openURL: async () => true }, Platform: { OS: 'ios' },
 }))
 let picked: unknown[] = []
 mock.module('expo-document-picker', () => ({ getDocumentAsync: async () => ({ canceled: false, assets: picked }) }))

@@ -3,6 +3,7 @@ import { collectRecapItems } from '@streamline-pulse/formkrafter-core'
 import { createNativeBrick } from '../registry.js'
 import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
+import { Markdown } from './markdown.js'
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
@@ -23,6 +24,7 @@ function textOf(html: string): string {
 
 function ContentControl(props: NativeBrickProps) {
   const theme = useFkTheme()
+  if (props.configs.format === 'markdown') return <Markdown text={props.configs.content} />
   const content = String(props.configs.content ?? '')
   return (
     <View>

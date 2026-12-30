@@ -16,6 +16,8 @@ const STUBS = new Map([
      export const FlatList = stub('FlatList')
      export const ScrollView = stub('ScrollView')
      export const ActivityIndicator = stub('ActivityIndicator')
+     export const Image = stub('Image')
+     export const Linking = { openURL: async () => true }
      export const StyleSheet = { create: (styles) => styles }
      export const Platform = { OS: 'ios' }
      export const PanResponder = { create: () => ({ panHandlers: {} }) }`,
