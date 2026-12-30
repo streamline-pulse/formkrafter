@@ -1,4 +1,4 @@
-import { parse } from "acorn";
+import { jsParser } from "./js-runtime.js";
 
 interface AstNode {
   type: string;
@@ -889,7 +889,7 @@ export function runSandboxed(
   code: string,
   globals: Record<string, unknown> = {}
 ): unknown {
-  const ast = parse(code, {
+  const ast = jsParser()(code, {
     ecmaVersion: "latest",
     allowReturnOutsideFunction: true,
   }) as unknown as AstNode;

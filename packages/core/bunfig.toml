@@ -1,0 +1,3 @@
+[test]
+# The tests read the sources, as the build of servers does: with the parser of JavaScript.
+preload = ["./__tests__/parser.ts"]

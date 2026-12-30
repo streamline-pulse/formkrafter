@@ -19,6 +19,7 @@ import { checkIdentity, formatIban } from "../packages/core/lib/utils/identity.t
 import { checkCompanyRegistry, checkPlate, formatCompanyRegistry, formatPlate } from "../packages/core/lib/utils/registries.ts";
 import { formatIsoMoment, resolveMoment, type MomentLimit } from "../packages/core/lib/utils/moments.ts";
 import { parseMrz } from "../packages/core/lib/utils/mrz.ts";
+import { loadJsRuntime } from "../packages/core/lib/services/js-runtime.ts";
 // the core's own copy: workspaces install dependencies per package
 import jsonLogic from "../packages/core/node_modules/json-logic-js/logic.js";
 
@@ -36,6 +37,8 @@ type Case = {
   /** Records the answers collectUniqueChecks asks the host to look up. */
   unique?: boolean;
 };
+
+await loadJsRuntime();
 
 const root = new URL("../parity/", import.meta.url);
 const cases = JSON.parse(readFileSync(new URL("cases.json", root), "utf8")) as Case[];

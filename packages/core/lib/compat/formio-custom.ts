@@ -1,4 +1,4 @@
-import { parse } from "acorn";
+import { JsRuntimeNotReadyError, jsParser } from "../services/js-runtime.js";
 import { applyLogic } from "../utils/logic.js";
 import { formatIsoMoment, parseMoment, type MomentBound, type MomentLimit } from "../utils/moments.js";
 import { linearRegExp } from "../validators/linear-regexp.js";
@@ -534,13 +534,15 @@ export function localMoment(text: string): string | undefined {
     return local && parseMoment(local) ? local : undefined;
 }
 
-const programOf = (code: string): Node[] => nodesOf((parse(code, { ecmaVersion: "latest" }) as unknown as Node).body);
+const programOf = (code: string): Node[] => nodesOf((jsParser()(code, { ecmaVersion: "latest" }) as unknown as Node).body);
 
 /** Runs a reading; undefined when the code says something the checks cannot. */
 const attempt = <T>(read: () => T): T | undefined => {
     try {
         return read();
-    } catch {
+    } catch (error) {
+        // Not a code without equivalent: nobody has read it.
+        if (error instanceof JsRuntimeNotReadyError) throw error;
         return undefined;
     }
 };
