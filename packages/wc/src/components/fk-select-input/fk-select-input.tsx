@@ -516,7 +516,7 @@ export class FkSelectInput {
                 aria-autocomplete="list"
                 aria-controls={`${this.instanceId}-listbox`}
                 aria-activedescendant={activeId}
-                ref={(element) => setTimeout(() => element?.focus(), 0)}
+                ref={(element) => setTimeout(() => this.open && element?.focus(), 0)}
                 onInput={(event) => {
                   this.activeIndex = 0;
                   this.onSearchInput((event.target as HTMLInputElement).value);

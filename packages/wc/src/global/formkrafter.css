@@ -481,6 +481,11 @@ select.fk-field__input:dir(rtl) {
   text-decoration: underline;
 }
 
+/* The primary colour is too light on the tinted background of a notice. */
+.fk-alert .fk-md__link {
+  color: inherit;
+}
+
 .fk-md__code {
   padding: 0 0.25em;
   border-radius: 4px;

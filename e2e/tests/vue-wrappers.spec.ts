@@ -38,7 +38,7 @@ test('registering a custom brick keeps the built-ins registered', async ({ page 
   const palette = page.locator('fk-form-builder .fk-mold')
 
   // The custom brick is there…
-  await expect(palette.filter({ hasText: 'Rating' })).toHaveCount(1)
+  await expect(palette.filter({ hasText: 'Mood' })).toHaveCount(1)
 
   // …and so are the built-ins. Registering a custom brick before mount used
   // to suppress all 30 of them.
@@ -114,14 +114,14 @@ test('a nested form is resolved through the spec source service', async ({ page 
 test('the custom brick renders and validates like a built-in', async ({ page }) => {
   await openDemo(page, 'custom')
 
-  const stars = form(page).getByRole('button', { name: /stars$/ })
-  await expect(stars).toHaveCount(5)
+  const faces = form(page).getByRole('button', { name: /out of 5$/ })
+  await expect(faces).toHaveCount(5)
 
   await page.getByTestId('validate').click()
   await expect(page.getByTestId('verdict')).toContainText('"valid": false')
 
-  await stars.nth(3).click()
-  await expect(page.getByTestId('data')).toContainText('"rating": 4')
+  await faces.nth(3).click()
+  await expect(page.getByTestId('data')).toContainText('"mood": 4')
 
   await page.getByTestId('validate').click()
   await expect(page.getByTestId('verdict')).toContainText('"valid": true')

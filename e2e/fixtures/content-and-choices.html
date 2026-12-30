@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FormKrafter — headings, notices, images, countries, phones, ratings and consents</title>
+    <link rel="stylesheet" href="/dist/formkrafter-wc.css" />
+    <style>
+      html { background: #fff; color-scheme: light; }
+      body { margin: 0; padding: 24px; max-width: 640px; font-family: ui-sans-serif, system-ui, sans-serif; }
+      body[data-fk-theme='dark'] { background: #0f181e; }
+    </style>
+  </head>
+  <body>
+    <main><fk-form-render id="renderer"></fk-form-render></main>
+    <script type="module">
+      import '/dist/formkrafter-wc.esm.js'
+
+      if (new URLSearchParams(location.search).get('theme') === 'dark') document.body.dataset.fkTheme = 'dark'
+
+      const drawing = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60"><rect width="160" height="60" rx="8" fill="#0f766e"/><circle cx="40" cy="30" r="16" fill="#fde68a"/></svg>',
+      )
+      const input = (id, dataType, key, configs) =>
+        ({ type: 'input', dataType, id, name: id, configs: { key, ...configs }, validations: [{ validator: 'required' }] })
+      const output = (id, configs) => ({ type: 'output', dataType: 'void', id, name: id, configs })
+
+      const renderer = document.getElementById('renderer')
+      window.__data = {}
+      renderer.addEventListener('formDataChange', (event) => { window.__data = event.detail.data })
+      renderer.locale = 'en'
+      renderer.spec = {
+        type: 'panel', id: 'column', name: 'Form', configs: { key: 'form' },
+        children: [
+          output('heading', { label: 'Workshop registration', description: 'It takes two minutes.', level: 1 }),
+          ...['info', 'warning', 'success', 'danger'].map((variant) =>
+            output('alert', { variant, label: 'Seats', content: 'They are **limited**: [read more](https://example.org/seats).' })),
+          output('content', { format: 'markdown', content: 'Bring:\n\n- a pen;\n- an *identity* card.' }),
+          output('image', { src: drawing, alt: 'The sun over the lagoon', description: 'The place', width: '160' }),
+          output('image', { src: drawing, decorative: true, width: '80' }),
+          output('image', { src: 'javascript:alert(1)', alt: 'Refused' }),
+          output('divider', {}),
+          input('country', 'string', 'country', { label: 'Country', preferredCountries: 'BJ, TG' }),
+          input('phone', 'string', 'phone', { label: 'Phone', countryPicker: true, countries: 'BJ, TG, FR', defaultCountry: 'BJ' }),
+          input('yes-no', 'boolean', 'first', { label: 'First workshop?' }),
+          input('rating', 'number', 'rating', { label: 'Interest', stars: 5 }),
+          input('consent', 'boolean', 'terms', { label: 'I accept the [terms](https://example.org/terms)', content: 'We keep your answers **one year**.' }),
+        ],
+      }
+      window.__ready = true
+    </script>
+  </body>
+</html>
