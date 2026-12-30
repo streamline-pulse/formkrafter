@@ -105,6 +105,15 @@ describe("lintSpec", () => {
             },
         ]);
     });
+
+    test("an image says what it shows, or that it is decorative; a row takes one", () => {
+        const image = (configs: object) => ({ type: "output", dataType: "void", id: "image", name: "Image", configs });
+        const src = "https://example.org/a.png";
+        const row = { type: "panel", id: "row", name: "Row", children: [input(), image({ src, alt: "The plan" })] };
+
+        expect(lintSpec(spec([row, image({ src, decorative: true }), image({ src: "" })]))).toEqual([]);
+        expect(lintSpec(spec([image({ src })])).map(({ code, path }) => [code, path])).toEqual([["image-without-text", "0.0"]]);
+    });
 });
 
 describe("validateFormData warnings", () => {

@@ -1,5 +1,5 @@
 import type { BrickSpec } from "../utils/brick-spec.js";
-import { buildValidationSchema, iterateSchemaBricks, labelled } from "../utils/brick-spec.js";
+import { buildValidationSchema, iterateSchemaBricks, labelled, requiredMessage } from "../utils/brick-spec.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
@@ -153,7 +153,7 @@ const ruleEffects = (
         const key = brick.configs?.key;
         if (isHidden && key) hidden.add(key);
         if (key && affected?.required === false) required.set(key, false);
-        if (key && affected?.required === true) required.set(key, labelled(defaultValidationMessage("required", locale), brick, locale));
+        if (key && affected?.required === true) required.set(key, labelled(requiredMessage(brick, locale), brick, locale));
 
         if (brick.type === "collection") return;
         for (const child of brick.children ?? []) walk(child, isHidden);

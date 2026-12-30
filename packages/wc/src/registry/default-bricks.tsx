@@ -6,6 +6,7 @@ import { asInlineStyle } from '../utils/style';
 import { normalizeOptions } from '../utils/options';
 import { applyMask } from '../utils/mask';
 import { safeHtml } from '../utils/html';
+import { fkIcon } from '../utils/icons';
 import { fkT, fkTOr } from '../i18n/i18n';
 import {
   collectRecapItems,
@@ -21,9 +22,15 @@ import {
   measureValue,
   formatPlate,
   formatCompanyRegistry,
+  listCountries,
+  parseInlineMarkdown,
+  parseMarkdown,
+  ratingStars,
+  safeImageSrc,
+  startingCountry,
 } from '@streamline-pulse/formkrafter-core';
 import type { SlotRules } from '@streamline-pulse/formkrafter-core';
-import type { BrickSpec, RecapItem, Validation } from '@streamline-pulse/formkrafter-core';
+import type { BrickSpec, InlineNode, RecapItem, Validation } from '@streamline-pulse/formkrafter-core';
 import type { WcBrickProps } from './create-brick';
 import type { UnitAmount } from '../components/fk-unit-input/fk-unit-input';
 
@@ -42,17 +49,17 @@ const isRequired = (props: WcBrickProps): boolean =>
   props.validations?.some((validation) => validation.validator === 'required') ===
   true;
 
-const labelNode = (props: WcBrickProps, fallback: string): VNode =>
+const labelNode = (props: WcBrickProps, fallback: string, text: unknown = labelOf(props, fallback)): VNode =>
   isRequired(props) ? (
     <span class="fk-field__label">
-      {labelOf(props, fallback)}
+      {text}
       <span class="fk-field__required" aria-hidden="true">
         *
       </span>
       <span class="fk-visually-hidden">{fkT('field.required')}</span>
     </span>
   ) : (
-    <span class="fk-field__label">{labelOf(props, fallback)}</span>
+    <span class="fk-field__label">{text}</span>
   );
 
 const adorned = (props: WcBrickProps, control: VNode): VNode => {
@@ -312,11 +319,45 @@ export const urlBrick = createTextVariant({
   name: 'URL',
   inputType: 'url',
 });
-export const phoneBrick = createTextVariant({
+const plainPhone = createTextVariant({
   id: 'phone',
   name: 'Phone',
   inputType: 'tel',
   maskable: true,
+});
+
+const preferredCountries = 'BJ, TG, CI, SN, BF, NE, FR';
+
+/** Free text, or with `configs.countryPicker` a country and a number, stored together as +2290197123456. */
+export const phoneBrick = createBrick({
+  type: 'input',
+  dataType: 'string',
+  id: 'phone',
+  name: 'Phone',
+  category: 'Inputs',
+  defaultConfigs: { ...plainPhone.defaultConfigs, countryPicker: true, defaultCountry: '', countries: '', preferredCountries },
+  render: (props) =>
+    props.configs?.countryPicker !== true
+      ? plainPhone.render(props)
+      : fieldBlock(
+          props,
+          'Phone',
+          <fk-phone-input
+            value={typeof props.data === 'string' ? props.data : undefined}
+            startingCountry={startingCountry(props.configs, props.locale)}
+            countries={props.configs?.countries}
+            preferredCountries={props.configs?.preferredCountries}
+            locale={props.locale}
+            mask={(props.configs?.mask as string) || undefined}
+            placeholder={props.configs?.placeholder as string}
+            accessibleLabel={labelOf(props, 'Phone')}
+            {...lockState(props)}
+            onPhoneChange={(event: CustomEvent<string | undefined>) => {
+              event.stopPropagation();
+              props.onDataChange?.(event.detail ?? undefined);
+            }}
+          />
+        ),
 });
 
 export const textareaBrick = createBrick({
@@ -1547,13 +1588,42 @@ export const hiddenBrick = createBrick({
     ),
 });
 
+const inlineNodes = (nodes: InlineNode[]): (VNode | string)[] =>
+  nodes.map((node) => {
+    switch (node.kind) {
+      case 'text':
+        return node.text;
+      case 'code':
+        return <code class="fk-md__code">{node.text}</code>;
+      case 'strong':
+        return <strong>{inlineNodes(node.children)}</strong>;
+      case 'em':
+        return <em>{inlineNodes(node.children)}</em>;
+      case 'link':
+        // Another page opens beside the form: opened in its place, it would lose the answers.
+        return (
+          <a class="fk-md__link" href={node.href} {...(/^(#|mailto:|tel:)/i.test(node.href) ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+            {inlineNodes(node.children)}
+          </a>
+        );
+    }
+  });
+
+const markdownNodes = (text: unknown): VNode[] =>
+  parseMarkdown(text).map((block) => {
+    if (block.kind === 'paragraph') return <p class="fk-content__line">{inlineNodes(block.children)}</p>;
+    const items = block.items.map((item) => <li>{inlineNodes(item)}</li>);
+    return block.ordered ? <ol class="fk-content__list">{items}</ol> : <ul class="fk-content__list">{items}</ul>;
+  });
+
+/** `configs.format`: plain text when absent, `markdown` for the limited Markdown, `html` for cleaned markup. */
 export const contentBrick = createBrick({
   type: 'output',
   dataType: 'void',
   id: 'content',
   name: 'Content',
-  category: 'Layout',
-  defaultConfigs: { content: 'Some text…' },
+  category: 'Content',
+  defaultConfigs: { content: 'Some text…', format: 'markdown' },
   render: (props) =>
     props.configs?.format === 'html' ? (
       <div
@@ -1563,13 +1633,106 @@ export const contentBrick = createBrick({
       />
     ) : (
       <div class="fk-content" style={asInlineStyle(props.styles)}>
-        {String(props.configs?.content ?? '')
-          .split('\n')
-          .map((line) => (
-            <p class="fk-content__line">{line}</p>
-          ))}
+        {props.configs?.format === 'markdown'
+          ? markdownNodes(props.configs?.content)
+          : String(props.configs?.content ?? '')
+              .split('\n')
+              .map((line) => <p class="fk-content__line">{line}</p>)}
       </div>
     ),
+});
+
+export const headingBrick = createBrick({
+  type: 'output',
+  dataType: 'void',
+  id: 'heading',
+  name: 'Heading',
+  category: 'Content',
+  defaultConfigs: { label: 'Section title', level: 2 },
+  render: (props) => {
+    const level = Math.min(4, Math.max(1, Math.round(Number(props.configs?.level)) || 2));
+    const Title = `h${level}`;
+    const subtitle = props.configs?.description;
+    return (
+      <div class={`fk-heading fk-heading--${level}`} style={asInlineStyle(props.styles)}>
+        <Title class="fk-heading__title">{labelOf(props, 'Section title')}</Title>
+        {subtitle ? <p class="fk-heading__subtitle">{String(subtitle)}</p> : null}
+      </div>
+    );
+  },
+});
+
+const ALERT_KINDS = ['info', 'warning', 'success', 'danger'] as const;
+type AlertKind = (typeof ALERT_KINDS)[number];
+
+export const alertBrick = createBrick({
+  type: 'output',
+  dataType: 'void',
+  id: 'alert',
+  name: 'Notice',
+  category: 'Content',
+  defaultConfigs: { label: '', content: 'Something to know before filling in the form.', variant: 'info' },
+  render: (props) => {
+    const kind = ALERT_KINDS.find((variant) => variant === props.configs?.variant) ?? ('info' as AlertKind);
+    const title = props.configs?.label;
+    return (
+      <div class={`fk-alert fk-alert--${kind}`} role="note" style={asInlineStyle(props.styles)}>
+        <span class="fk-alert__icon">{fkIcon(kind)}</span>
+        <div class="fk-alert__body">
+          <p class="fk-alert__title">
+            {title ? [<span class="fk-visually-hidden">{`${fkT(`alert.${kind}`)} `}</span>, String(title)] : fkT(`alert.${kind}`)}
+          </p>
+          {markdownNodes(props.configs?.content)}
+        </div>
+      </div>
+    );
+  },
+});
+
+const cssLength = (raw: unknown): string | undefined => {
+  const value = String(raw ?? '').trim();
+  if (/^\d+(\.\d+)?$/.test(value)) return `${value}px`;
+  return /^\d+(\.\d+)?(px|%|rem|em)$/.test(value) ? value : undefined;
+};
+
+export const imageBrick = createBrick({
+  type: 'output',
+  dataType: 'void',
+  id: 'image',
+  name: 'Image',
+  category: 'Content',
+  defaultConfigs: { src: '', alt: '', width: '', decorative: false },
+  render: (props) => {
+    const src = safeImageSrc(props.configs?.src);
+    const caption = props.configs?.description;
+    if (!src && !props.editable) return <div class="fk-image" hidden />;
+    return (
+      <figure class="fk-image" style={asInlineStyle(props.styles)}>
+        {src ? (
+          <img
+            class="fk-image__img"
+            src={src}
+            alt={props.configs?.decorative === true ? '' : String(props.configs?.alt ?? '')}
+            loading="lazy"
+            style={{ width: cssLength(props.configs?.width) ?? 'auto' }}
+          />
+        ) : (
+          <div class="fk-image__missing">{fkT('image.missing')}</div>
+        )}
+        {caption ? <figcaption class="fk-image__caption">{String(caption)}</figcaption> : null}
+      </figure>
+    );
+  },
+});
+
+export const dividerBrick = createBrick({
+  type: 'output',
+  dataType: 'void',
+  id: 'divider',
+  name: 'Divider',
+  category: 'Content',
+  defaultConfigs: {},
+  render: (props) => <hr class="fk-divider" style={asInlineStyle(props.styles)} />,
 });
 
 export const stepperBrick = createBrick({
@@ -1637,6 +1800,149 @@ export const checkboxBrick = createBrick({
       {fieldNote(props)}
     </div>
   ),
+});
+
+// The path too: the rows of a table hold the same keys, and radios of one name exclude each other.
+const radioName = (props: WcBrickProps): string => `${props.configs?.key ?? 'field'}@${props.path}`;
+
+export const ratingBrick = createBrick({
+  type: 'input',
+  dataType: 'number',
+  id: 'rating',
+  name: 'Rating',
+  category: 'Inputs',
+  defaultConfigs: { label: 'Rating', stars: 5 },
+  render: (props) => {
+    const stars = ratingStars(props.configs);
+    const value = typeof props.data === 'number' ? props.data : 0;
+    const locked = props.editable || props.readOnly || props.disabled;
+    return fieldBlock(
+      props,
+      'Rating',
+      <div class="fk-rating" role="radiogroup" aria-label={labelOf(props, 'Rating')} {...invalidAttr(props)}>
+        {Array.from({ length: stars }, (_, index) => index + 1).map((star) => (
+          <label class={{ 'fk-rating__star': true, 'fk-rating__star--on': star <= value }} key={star}>
+            <input
+              class="fk-visually-hidden"
+              type="radio"
+              name={radioName(props)}
+              value={String(star)}
+              checked={value === star}
+              aria-label={fkT('rating.value', { value: star, max: stars })}
+              {...lock(props, false)}
+              onChange={() => props.onDataChange?.(star)}
+            />
+            {fkIcon('star')}
+          </label>
+        ))}
+        {value && !locked && !isRequired(props) ? (
+          <button type="button" class="fk-rating__clear" aria-label={fkT('rating.clear')} title={fkT('rating.clear')} onClick={() => props.onDataChange?.(undefined)}>
+            ✕
+          </button>
+        ) : null}
+      </div>
+    );
+  },
+});
+
+export const yesNoBrick = createBrick({
+  type: 'input',
+  dataType: 'boolean',
+  id: 'yes-no',
+  name: 'Yes / No',
+  category: 'Inputs',
+  defaultConfigs: { label: 'Yes / No', yesLabel: '', noLabel: '' },
+  render: (props) => {
+    const choices = [
+      { value: true, label: props.configs?.yesLabel || fkT('yesNo.yes') },
+      { value: false, label: props.configs?.noLabel || fkT('yesNo.no') },
+    ];
+    return fieldBlock(
+      props,
+      'Yes / No',
+      <div class="fk-yes-no" role="radiogroup" aria-label={labelOf(props, 'Yes / No')} {...invalidAttr(props)}>
+        {choices.map(({ value, label }) => (
+          <label class={{ 'fk-yes-no__choice': true, 'fk-yes-no__choice--on': props.data === value }} key={String(value)}>
+            <input
+              type="radio"
+              name={radioName(props)}
+              checked={props.data === value}
+              {...lock(props, false)}
+              onChange={() => props.onDataChange?.(value)}
+            />
+            <span>{String(label)}</span>
+          </label>
+        ))}
+      </div>
+    );
+  },
+});
+
+/** A text to accept (`content`, Markdown) above its box; the label takes links and bold too. */
+export const consentBrick = createBrick({
+  type: 'input',
+  dataType: 'boolean',
+  id: 'consent',
+  name: 'Consent',
+  category: 'Inputs',
+  defaultConfigs: { label: 'I have read and accept the terms', content: '' },
+  render: (props) => (
+    <div class={fieldClass(props, 'fk-field--check fk-consent')} style={asInlineStyle(props.styles)}>
+      {props.configs?.content ? <div class="fk-content fk-consent__text">{markdownNodes(props.configs.content)}</div> : null}
+      <label class="fk-field--inline fk-field__main">
+        <input
+          {...invalidAttr(props)}
+          class="fk-field__checkbox"
+          type="checkbox"
+          checked={props.data === true}
+          {...lock(props, false)}
+          onChange={(event) => props.onDataChange?.((event.target as HTMLInputElement).checked)}
+        />
+        {labelNode(props, 'Consent', inlineNodes(parseInlineMarkdown(labelOf(props, 'Consent'))))}
+      </label>
+      {fieldHint(props)}
+      {fieldError(props)}
+      {fieldNote(props)}
+    </div>
+  ),
+});
+
+/** An ISO 3166-1 alpha-2 code (BJ), chosen by its name in the language of the form. */
+export const countryBrick = createBrick({
+  type: 'input',
+  dataType: 'string',
+  id: 'country',
+  name: 'Country',
+  category: 'Inputs',
+  defaultConfigs: { label: 'Country', countries: '', preferredCountries: '' },
+  render: (props) => {
+    const { preferred, others } = listCountries({
+      locale: props.locale,
+      only: props.configs?.countries,
+      preferred: props.configs?.preferredCountries,
+    });
+    return fieldBlock(
+      props,
+      'Country',
+      <fk-select-input
+        configs={{
+          ...props.configs,
+          optionsSource: 'static',
+          options: [...preferred, ...others].map(({ code, name }) => ({ label: name, value: code })),
+          placeholder: props.configs?.placeholder || fkT('country.placeholder'),
+        }}
+        accessibleLabel={labelOf(props, 'Country')}
+        value={(props.data as string) ?? ''}
+        {...lock(props, false)}
+        invalid={!!props.error}
+        required={isRequired(props)}
+        onSelectValueChange={(event: CustomEvent<string | string[] | undefined>) => {
+          event.stopPropagation();
+          props.onDataChange?.(event.detail ?? undefined);
+        }}
+      />
+    );
+  },
 });
 
 export const groupBrick = createBrick({
@@ -1918,6 +2224,10 @@ const defaults = [
     radioBrick,
     selectBoxesBrick,
     checkboxBrick,
+    yesNoBrick,
+    consentBrick,
+    ratingBrick,
+    countryBrick,
     tagsBrick,
     signatureBrick,
     geoPointBrick,
@@ -1941,7 +2251,11 @@ const defaults = [
     dataGridBrick,
     keyValueBrick,
     hiddenBrick,
+    headingBrick,
     contentBrick,
+    alertBrick,
+    imageBrick,
+    dividerBrick,
     recapBrick,
     nestedFormBrick,
     groupBrick,

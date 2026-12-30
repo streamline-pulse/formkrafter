@@ -41,7 +41,7 @@ const toBrick = (node: unknown, path: string): BrickSpec => {
   const entry = catalogBrick(id);
   if (!entry) throw new Error(`fromStrictSpec: ${path} has an unknown brick id "${id}"`);
 
-  const configs = isNode(node.configs) ? present(node.configs) : {};
+  const configs = { ...entry.defaults, ...(isNode(node.configs) ? present(node.configs) : {}) };
   for (const name of ["calculate", "defaultValue"]) if (isNode(configs[name])) configs[name] = present(configs[name]);
   if ("options" in configs && (id === "select" || id === "multi-select")) configs.optionsSource = "static";
 

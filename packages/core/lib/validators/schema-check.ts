@@ -1,5 +1,6 @@
 import { fullFormats } from "ajv-formats/dist/formats.js";
 import { checkIdentity } from "../utils/identity.js";
+import { countryByCode, isE164 } from "../utils/countries.js";
 import { parseMrz } from "../utils/mrz.js";
 import { PLATE_FORMATS, REGISTRY_FORMATS, checkCompanyRegistry, checkPlate } from "../utils/registries.js";
 import { parseMoment } from "../utils/moments.js";
@@ -17,6 +18,11 @@ type PropertySchema = Record<string, unknown> & {
     type?: string | string[];
     nullable?: boolean;
     missingIsEmpty?: boolean;
+    /** A consent that is not given counts as an answer that is missing. */
+    missingUnlessTrue?: boolean;
+    /** The codes a country, or the country of an international number, has to be among. */
+    countries?: string[];
+    stars?: number;
     checks?: SchemaCheck[];
     errorMessage?: Record<string, string | undefined>;
 };
@@ -38,6 +44,8 @@ const FORMATS: Record<string, (value: string) => boolean> = {
     date: (value) => parseMoment(value)?.kind === "date",
     datetime: (value) => parseMoment(value)?.kind === "datetime",
     time: (value) => parseMoment(value)?.kind === "time",
+    country: (value) => countryByCode(value)?.code === value,
+    "phone-e164": isE164,
     ...Object.fromEntries(IDENTITY_FORMATS.map((f) => [`identity-${f}`, (value: string) => checkIdentity(f, value)])),
     ...Object.fromEntries(PLATE_FORMATS.map(({ id }) => [`plate-${id}`, (value: string) => checkPlate(id, value)])),
     ...Object.fromEntries(REGISTRY_FORMATS.map(({ id }) => [`registry-${id}`, (value: string) => checkCompanyRegistry(id, value)])),
@@ -113,8 +121,11 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
             if (typeof property.maxLength === "number" && length > property.maxLength) out.add("maxLength");
             if (typeof property.pattern === "string" && !patterns.get(property.pattern)!.test(value)) out.add("pattern");
             if (typeof property.format === "string" && !FORMATS[property.format](value)) out.add("format");
+            if (property.countries && !property.countries.some((code) => (property.format === "country" ? value === code : value.startsWith(`+${countryByCode(code)?.dial}`))))
+                out.add("countries");
         }
         if (isNumber(value)) {
+            if (property.stars !== undefined && !(isInteger(value) && value >= 1 && value <= property.stars)) out.add("stars");
             if (typeof property.minimum === "number" && value < property.minimum) out.add("minimum");
             if (typeof property.maximum === "number" && value > property.maximum) out.add("maximum");
         }
@@ -143,6 +154,7 @@ export function compileSchema(schema: FormSchema): CompiledSchema {
     // A period with one end is a period not given yet.
     const isMissing = (key: string, value: unknown): boolean =>
         value === undefined ||
+        (schema.properties[key]?.missingUnlessTrue === true && value !== true) ||
         (schema.properties[key]?.dateRange === true && isObject(value) && !(value.from && value.to));
 
     return (data, context = {}) => {

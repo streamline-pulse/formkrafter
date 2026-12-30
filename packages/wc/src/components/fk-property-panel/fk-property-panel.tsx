@@ -5,7 +5,9 @@ import {
   isLocalizedObject,
   listedOptions,
   normalizeOptions,
+  parseCountryList,
   parseOptionsRef,
+  ratingStars,
   services,
   writeOptionsRef,
 } from '@streamline-pulse/formkrafter-core';
@@ -576,7 +578,7 @@ export class FkPropertyPanel {
   }
 
   private renderConfigTab() {
-    const configs = this.brick.configs;
+    const { configs, id } = this.brick;
     const isInput = this.brick.type === 'input';
 
     return (
@@ -584,11 +586,13 @@ export class FkPropertyPanel {
         {this.textField(fkT('panel.key'), configs?.key, (value) =>
           this.emitConfigs({ key: value })
         )}
-        {this.localizedField(fkT('panel.label'), configs?.label, (value) =>
-          this.writeTextConfig('label', value)
-        )}
-        {configs
-          ? this.localizedField(fkTOr('panel.description', 'Help text under the field'), configs.description, (value) =>
+        {id === 'image' || id === 'divider'
+          ? null
+          : this.localizedField(fkT(id === 'alert' ? 'panel.title' : 'panel.label'), configs?.label, (value) =>
+              this.writeTextConfig('label', value)
+            )}
+        {configs && id !== 'alert' && id !== 'divider'
+          ? this.localizedField(fkT(id === 'heading' ? 'panel.subtitle' : id === 'image' ? 'panel.caption' : 'panel.description'), configs.description, (value) =>
               this.writeTextConfig('description', value)
             )
           : null}
@@ -607,6 +611,8 @@ export class FkPropertyPanel {
               ),
             ]
           : null}
+        {this.contentSettings()}
+        {this.countrySettings()}
         {configs && 'specRef' in configs
           ? this.textField(
               fkTOr('panel.specRef', 'Referenced form (specRef)'),
@@ -786,12 +792,59 @@ this.localizedField(
     );
   }
 
+  private contentSettings(): VNode[] {
+    const { id, configs } = this.brick;
+    const text = (key: string, label: string) =>
+      this.localizedField(fkT(label), configs?.[key], (value) => this.writeTextConfig(key, value));
+    switch (id) {
+      case 'heading':
+        return [
+          this.choiceField('level', fkT('panel.level'), String(configs?.level ?? 2), ['1', '2', '3', '4'].map((level) => [level, `H${level}`]), Number),
+        ];
+      case 'content':
+        return [
+          this.choiceField('format', fkT('panel.format'), configs?.format, [
+            ['', fkT('panel.format.plain')],
+            ['markdown', fkT('panel.format.markdown')],
+            ['html', fkT('panel.format.html')],
+          ]),
+        ];
+      case 'alert':
+        return [
+          this.choiceField('variant', fkT('panel.variant'), configs?.variant, ['info', 'warning', 'success', 'danger'].map((kind) => [kind, fkT(`alert.${kind}`)])),
+        ];
+      case 'image':
+        return [
+          this.textField(fkT('panel.src'), configs?.src, (value) => this.emitConfigs({ src: value.trim() })),
+          ...(configs?.decorative === true ? [] : [text('alt', 'panel.alt')]),
+          this.textField(fkT('panel.width'), configs?.width, (value) => this.emitConfigs({ width: value.trim() })),
+        ];
+      case 'yes-no':
+        return [text('yesLabel', 'panel.yesLabel'), text('noLabel', 'panel.noLabel')];
+      default:
+        return [];
+    }
+  }
+
+  private countrySettings(): VNode[] {
+    const { id, configs } = this.brick;
+    const picker = id === 'phone' && configs?.countryPicker === true;
+    if (id === 'rating') {
+      return [this.textField(fkT('panel.stars'), configs?.stars, (value) => this.emitConfigs({ stars: ratingStars({ stars: value }) }))];
+    }
+    if (id !== 'country' && !picker) return [];
+    const codes = (key: string) =>
+      this.textField(fkT(`panel.${key}`), configs?.[key], (value) => this.emitConfigs({ [key]: parseCountryList(value).join(', ') }));
+    return [...(picker ? [codes('defaultCountry')] : []), codes('countries'), codes('preferredCountries')];
+  }
+
   /** The switches every brick of its kind has, those its settings do not hold yet included. */
   private switches(): Record<string, boolean> {
     const { type, id, configs } = this.brick;
     return {
       ...(type === 'input' && TYPED_TEXTS.has(id) ? { trim: configs?.trim === true } : {}),
       ...(type === 'input' && id === 'number' ? { thousands: configs?.thousands === true } : {}),
+      ...(type === 'input' && id === 'phone' ? { countryPicker: configs?.countryPicker === true } : {}),
       clearWhenHidden: configs?.clearWhenHidden === true,
     };
   }
@@ -825,14 +878,14 @@ this.localizedField(
     ].filter((node): node is VNode => node !== null);
   }
 
-  private choiceField(name: string, label: string, value: unknown, choices: [string, string][]): VNode {
+  private choiceField(name: string, label: string, value: unknown, choices: string[][], read: (choice: string) => unknown = (choice) => choice || undefined): VNode {
     return (
       <label class="fk-props__field">
         <span class="fk-props__label">{label}</span>
         <select
           class="fk-props__input"
           data-setting={name}
-          onChange={(event) => this.emitConfigs({ [name]: (event.target as HTMLSelectElement).value || undefined })}
+          onChange={(event) => this.emitConfigs({ [name]: read((event.target as HTMLSelectElement).value) })}
         >
           {choices.map(([choice, text]) => (
             <option value={choice} selected={choice === ((value as string) ?? '')}>
