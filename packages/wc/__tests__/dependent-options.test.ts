@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
+import { eventually } from './eventually';
 
 const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -214,14 +215,20 @@ describe('the builder', () => {
   });
 
   test('sets a filter by choosing a field, or one value', async () => {
-    const lists = builder.querySelector('[data-catalog]')!;
-    expect(optionsOf(lists)).toEqual(['Choose a list', 'Countries', 'Legal forms', 'Towns']);
+    // the lists, then the values of one, come from the host
+    const lists = await eventually(() => {
+      const shown = builder.querySelector('[data-catalog]')!;
+      expect(optionsOf(shown)).toEqual(['Choose a list', 'Countries', 'Legal forms', 'Towns']);
+      return shown;
+    });
     await choose(lists, 'legal_form');
     expect(ref()).toBe('legal_form');
 
-    expect(optionsOf(filter('country'))).toEqual([
-      'No filter: all the choices', 'Type of account', 'Country of origin', 'Togo', 'Ghana',
-    ]);
+    await eventually(() =>
+      expect(optionsOf(filter('country'))).toEqual([
+        'No filter: all the choices', 'Type of account', 'Country of origin', 'Togo', 'Ghana',
+      ])
+    );
     await choose(filter('country'), 'field:country_of_origin');
     expect(ref()).toBe('legal_form?country={country_of_origin}');
     await choose(filter('country'), 'value:TG');
