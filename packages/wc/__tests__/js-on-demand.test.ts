@@ -1,10 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
+import { eventually } from './eventually';
 
 const tick = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const globals = globalThis as unknown as Record<symbol, { parse?: unknown; loading?: unknown } | undefined>;
 const store = (globals[Symbol.for('formkrafter.core.jsRuntime')] ??= {});
+
+let parser: unknown;
 
 const HIDE = [
   {
@@ -39,6 +42,9 @@ beforeAll(async () => {
     if (value !== undefined) (globalThis as Record<string, unknown>)[key] = value;
   }
   (globalThis as Record<string, unknown>).window = window;
+  // the build for servers has the parser from the start
+  await import('../../core/dist/index.js');
+  parser = store.parse;
   (await import('../dist/components/fk-form-render.js')).defineCustomElement();
 });
 
@@ -72,9 +78,15 @@ describe('the parser of JavaScript', () => {
   });
 
   test('is waited for: what a rule hides never shows, and the first verdict is the right one', async () => {
+    let arrives = () => {};
+    store.loading = new Promise<void>((resolve) => (arrives = resolve)).then(() => void (store.parse = parser));
     const { el, seen, verdicts } = await mount(HIDE);
-    expect(store.parse).toBeDefined();
-    expect(shown(el)).toEqual(['Mode']);
+    expect(shown(el)).toEqual([]);
+    expect(verdicts).toEqual([]);
+
+    arrives();
+    await eventually(() => expect(shown(el)).toEqual(['Mode']));
+    await tick();
     expect([...seen]).toEqual(['Mode']);
     expect(verdicts).toEqual([true]);
   });
@@ -82,8 +94,8 @@ describe('the parser of JavaScript', () => {
   test('is loaded when a form gains JavaScript', async () => {
     const { el } = await mount([]);
     el.spec = spec(HIDE);
-    await tick();
-    expect(shown(el)).toEqual(['Mode']);
+    await eventually(() => expect(shown(el)).toEqual(['Mode']));
+    expect(store.parse).toBeDefined();
     expect((await el.validate()).valid).toBe(true);
   });
 
@@ -96,8 +108,7 @@ describe('the parser of JavaScript', () => {
     expect((await el.validate()).valid).toBe(false);
     delete store.loading;
     expect((await el.validate()).valid).toBe(true);
-    await tick();
-    expect(el.querySelector('.fk-field__error')).toBeNull();
+    await eventually(() => expect(el.querySelectorAll('.fk-field__error').length).toBe(0));
   });
 
   test('missing, a form that calculates, holds a table and looks answers up can still be typed in', async () => {
@@ -126,11 +137,11 @@ describe('the parser of JavaScript', () => {
     input.value = 'ok';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await tick();
-    expect(told.at(-1)).toMatchObject({ data: { first: 'ok', rows: [{ cell: 'b' }] }, isValid: false, errors: { $schema: 'offline' } });
+    expect(told[told.length - 1]).toMatchObject({ data: { first: 'ok', rows: [{ cell: 'b' }] }, isValid: false, errors: { $schema: 'offline' } });
     expect((await el.validate()).valid).toBe(false);
 
     delete store.loading;
     expect((await el.validate()).errors).toEqual({ 'rows[0].cell': 'Not ok' });
-    expect(told.at(-1)?.data).toMatchObject({ first: 'ok', rows: [{ cell: 'b' }] });
+    expect(told[told.length - 1]?.data).toMatchObject({ first: 'ok', rows: [{ cell: 'b' }] });
   });
 });
