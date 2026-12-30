@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `country` must be a known ISO code, among the `countries` of the field; a `phone` with `countryPicker` must be an
+  international number (`+2290197123456`), of one of its countries.
+- `rating` must be a whole number from 1 to its `stars`.
+- A required `consent` must be `true`: `false`, accepted until now, counts as missing and has its own message.
+- `lint_spec` reports an image that says nothing to somebody who cannot see it (`image-without-text`), and no longer
+  an image placed in a row.
+
 ## 0.5.0
 
 Follows `@streamline-pulse/formkrafter-core` 0.44.0.

@@ -6574,5 +6574,520 @@
     "locales": [
       "en"
     ]
+  },
+  {
+    "name": "countries, phones, ratings and consents",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "key": "form"
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "country",
+          "name": "country",
+          "configs": {
+            "key": "country"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "country",
+          "name": "near",
+          "configs": {
+            "key": "near",
+            "countries": "bj; TG, zz"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "country",
+          "name": "listed",
+          "configs": {
+            "key": "listed",
+            "countries": [
+              "ci",
+              "SN"
+            ]
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "country",
+          "name": "unknown_list",
+          "configs": {
+            "key": "unknown_list",
+            "countries": "zz"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "phone",
+          "name": "phone",
+          "configs": {
+            "key": "phone",
+            "countryPicker": true
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "phone",
+          "name": "local",
+          "configs": {
+            "key": "local",
+            "countryPicker": true,
+            "countries": "BJ, FR"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "phone",
+          "name": "free",
+          "configs": {
+            "key": "free"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "rating",
+          "name": "service",
+          "configs": {
+            "key": "service",
+            "stars": 5
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "rating",
+          "name": "wide",
+          "configs": {
+            "key": "wide",
+            "stars": "40"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "rating",
+          "name": "odd",
+          "configs": {
+            "key": "odd",
+            "stars": 3.5
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "number",
+          "id": "rating",
+          "name": "own_scale",
+          "configs": {
+            "key": "own_scale"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "yes-no",
+          "name": "adult",
+          "configs": {
+            "key": "adult"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "consent",
+          "name": "terms",
+          "configs": {
+            "key": "terms",
+            "label": "I accept"
+          },
+          "validations": [
+            {
+              "validator": "required"
+            }
+          ]
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "consent",
+          "name": "news",
+          "configs": {
+            "key": "news"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "consent",
+          "name": "worded",
+          "configs": {
+            "key": "worded",
+            "label": {
+              "en": "the terms",
+              "fr": "les conditions"
+            }
+          },
+          "validations": [
+            {
+              "validator": "required",
+              "message": {
+                "en": "Accept {label}",
+                "fr": "Acceptez {label}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "data": [
+      {
+        "country": "BJ",
+        "near": "TG",
+        "listed": "SN",
+        "unknown_list": "FR",
+        "phone": "+2290197123456",
+        "local": "+33612345678",
+        "free": "01 97",
+        "service": 5,
+        "wide": 10,
+        "odd": 4,
+        "own_scale": 42,
+        "adult": false,
+        "terms": true,
+        "news": false,
+        "worded": true
+      },
+      {
+        "country": "bj",
+        "near": "FR",
+        "listed": "ZZ",
+        "unknown_list": " BJ",
+        "phone": "97123456",
+        "local": "+22890123456",
+        "service": 0,
+        "wide": 11,
+        "odd": 5,
+        "own_scale": -1,
+        "terms": false,
+        "worded": false
+      },
+      {
+        "country": "Bénin",
+        "near": "",
+        "phone": "+0197123456",
+        "local": "+229 01 97",
+        "service": 2.5,
+        "wide": "3",
+        "terms": "yes",
+        "worded": null
+      },
+      {
+        "country": "XX",
+        "phone": "+1234567890123456",
+        "local": "+123",
+        "service": 6,
+        "terms": 1
+      },
+      {
+        "country": 12,
+        "phone": "+2290197123456\n",
+        "near": "TG\n",
+        "service": true,
+        "terms": null
+      },
+      {}
+    ]
+  },
+  {
+    "name": "consent and country in rows and by rule",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "key": "form"
+      },
+      "children": [
+        {
+          "type": "input",
+          "dataType": "string",
+          "id": "text",
+          "name": "kind",
+          "configs": {
+            "key": "kind"
+          }
+        },
+        {
+          "type": "input",
+          "dataType": "boolean",
+          "id": "consent",
+          "name": "guardian",
+          "configs": {
+            "key": "guardian",
+            "label": "Guardian"
+          },
+          "rules": [
+            {
+              "name": "r",
+              "type": "jsonLogic",
+              "logic": {
+                "==": [
+                  {
+                    "var": "kind"
+                  },
+                  "minor"
+                ]
+              },
+              "effects": [
+                {
+                  "property": {
+                    "target": "required",
+                    "type": "boolean"
+                  },
+                  "boolean": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "collection",
+          "dataType": "array",
+          "id": "data-grid",
+          "name": "People",
+          "configs": {
+            "key": "people"
+          },
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "country",
+              "name": "birth",
+              "configs": {
+                "key": "birth",
+                "countries": "BJ"
+              },
+              "validations": [
+                {
+                  "validator": "required"
+                }
+              ]
+            },
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "phone",
+              "name": "phone",
+              "configs": {
+                "key": "phone",
+                "countryPicker": true
+              }
+            },
+            {
+              "type": "input",
+              "dataType": "boolean",
+              "id": "consent",
+              "name": "ok",
+              "configs": {
+                "key": "ok"
+              },
+              "validations": [
+                {
+                  "validator": "required"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "fr"
+    ],
+    "data": [
+      {
+        "kind": "minor",
+        "guardian": false,
+        "people": [
+          {
+            "birth": "TG",
+            "phone": "0197",
+            "ok": false
+          },
+          {
+            "birth": "BJ",
+            "ok": true
+          }
+        ]
+      },
+      {
+        "kind": "minor"
+      },
+      {
+        "kind": "minor",
+        "guardian": true
+      },
+      {
+        "kind": "adult",
+        "guardian": false
+      }
+    ]
+  },
+  {
+    "name": "content bricks",
+    "spec": {
+      "type": "panel",
+      "id": "column",
+      "name": "Form",
+      "configs": {
+        "key": "form"
+      },
+      "children": [
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "heading",
+          "name": "heading",
+          "configs": {
+            "label": "Identity",
+            "level": 2
+          }
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "alert",
+          "name": "alert",
+          "configs": {
+            "content": "**Now**",
+            "variant": "warning"
+          }
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "divider",
+          "name": "divider",
+          "configs": {}
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "image",
+          "name": "image",
+          "configs": {
+            "src": "https://example.org/a.png"
+          }
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "image",
+          "name": "image",
+          "configs": {
+            "src": "https://example.org/a.png",
+            "alt": "The plan"
+          }
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "image",
+          "name": "image",
+          "configs": {
+            "src": "https://example.org/a.png",
+            "decorative": true
+          }
+        },
+        {
+          "type": "output",
+          "dataType": "void",
+          "id": "image",
+          "name": "image",
+          "configs": {
+            "src": ""
+          }
+        },
+        {
+          "type": "panel",
+          "id": "row",
+          "name": "Row",
+          "children": [
+            {
+              "type": "input",
+              "dataType": "string",
+              "id": "text",
+              "name": "name",
+              "configs": {
+                "key": "name"
+              }
+            },
+            {
+              "type": "output",
+              "dataType": "void",
+              "id": "image",
+              "name": "image",
+              "configs": {
+                "src": "https://example.org/a.png",
+                "alt": {
+                  "en": "The plan"
+                }
+              }
+            },
+            {
+              "type": "output",
+              "dataType": "void",
+              "id": "heading",
+              "name": "heading",
+              "configs": {
+                "label": "No"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "locales": [
+      "en"
+    ],
+    "data": [
+      {
+        "name": "Ada"
+      }
+    ]
   }
 ]

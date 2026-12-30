@@ -15,6 +15,7 @@ SpecIssueCode = Literal[
     "collection-without-children",
     "content-in-row",
     "options-not-in-form",
+    "image-without-text",
 ]
 
 
@@ -107,9 +108,25 @@ def lint_spec(spec: Any) -> list[SpecIssue]:
                 )
             )
 
+        configs = configs_of(brick)
+        if (
+            brick.get("id") == "image"
+            and truthy(configs.get("src"))
+            and not truthy(configs.get("alt"))
+            and configs.get("decorative") is not True
+        ):
+            issues.append(
+                SpecIssue(
+                    "image-without-text",
+                    path,
+                    "this image has no alternative text and is not marked as decorative — "
+                    "somebody who cannot see it is told nothing",
+                )
+            )
+
         if brick_type == "panel" and brick.get("id") == "row":
             for index, child in enumerate(brick.get("children") or []):
-                if not isinstance(child, dict) or child.get("type") != "output":
+                if not isinstance(child, dict) or child.get("type") != "output" or child.get("id") == "image":
                     continue
                 issues.append(
                     SpecIssue(

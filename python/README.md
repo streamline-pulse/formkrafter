@@ -51,6 +51,8 @@ Every function takes a plain dict or a `formkrafter.models.BrickSpec`.
   On top of those:
   - `national-id` and `tax-id` check their `idFormat`, `iban` its key;
   - `vehicle-plate` and `company-registry` check their format;
+  - `country` checks its code, and a `phone` with `countryPicker` its international number, both against `countries`;
+  - `rating` stays between 1 and its `stars`, and a required `consent` must be `true`;
   - `date`, `datetime`, `time` and both ends of a `date-range` must exist (no 31 February);
   - `date-range` must not end before it starts;
   - `mrz` must hold a readable zone whose check digits match.

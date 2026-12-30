@@ -3,6 +3,7 @@
 
 pub mod calculate;
 mod checks;
+mod countries;
 pub mod identity;
 pub mod js;
 pub mod jsonlogic;

@@ -11,6 +11,7 @@ use regex::Regex;
 use serde_json::{Map, Value};
 
 use crate::checks::{check_failure, check_problem, CheckContext};
+use crate::countries::{dial_code, is_e164};
 use crate::identity::{self, parse_mrz};
 use crate::js::{self, Js};
 use crate::lint::validation_warnings;
@@ -167,6 +168,8 @@ fn format_check(format: &str) -> Option<FormatCheck> {
             is_moment(value, MomentKind::DateTime)
         })),
         "time" => Some(Box::new(|value: &str| is_moment(value, MomentKind::Time))),
+        "country" => Some(Box::new(|value: &str| dial_code(value).is_some())),
+        "phone-e164" => Some(Box::new(is_e164)),
         _ => None,
     }
 }
@@ -238,9 +241,17 @@ fn failing_keywords(prop: &Map<String, Value>, value: &Js, compiled: &Compiled) 
                 }
             }
         }
+        if !among_countries(prop, text) {
+            failing.push("countries".to_string());
+        }
     }
     if is_number(value) {
         let n = js::to_number(value);
+        if let Some(stars) = prop.get("stars").and_then(Value::as_f64) {
+            if n.fract() != 0.0 || !(1.0..=stars).contains(&n) {
+                failing.push("stars".to_string());
+            }
+        }
         if let Some(min) = prop.get("minimum").and_then(Value::as_f64) {
             if n < min {
                 failing.push("minimum".to_string());
@@ -295,6 +306,21 @@ fn failing_keywords(prop: &Map<String, Value>, value: &Js, compiled: &Compiled) 
         }
     }
     failing
+}
+
+/// A country among those of the field, or a number that starts with the dial code of one of them.
+fn among_countries(prop: &Map<String, Value>, text: &str) -> bool {
+    let Some(Value::Array(countries)) = prop.get("countries") else {
+        return true;
+    };
+    let is_country = prop.get("format").and_then(Value::as_str) == Some("country");
+    countries.iter().filter_map(Value::as_str).any(|code| {
+        if is_country {
+            return text == code;
+        }
+        let digits = text.strip_prefix('+').unwrap_or("");
+        dial_code(code).is_some_and(|dial| digits.starts_with(dial))
+    })
 }
 
 fn mrz_valid(value: &Js) -> bool {
@@ -405,11 +431,14 @@ fn pattern_failure(check: &Map<String, Value>, value: &Js, compiled: &Compiled) 
 }
 
 fn is_missing(prop: Option<&Value>, value: Option<&Js>) -> bool {
+    let has = |name: &str| prop.and_then(|p| p.get(name)) == Some(&Value::Bool(true));
     match value {
         None => true,
+        // A consent that is not given is an answer that is missing.
+        Some(answer) if has("missingUnlessTrue") => *answer != Js::Bool(true),
         // A period with one end is a period not given yet.
         Some(period @ Js::Obj(_)) => {
-            prop.and_then(|p| p.get("dateRange")) == Some(&Value::Bool(true))
+            has("dateRange")
                 && !(js::js_truthy(period.get("from")) && js::js_truthy(period.get("to")))
         }
         Some(_) => false,
@@ -429,6 +458,8 @@ fn validator_of(keyword: &str) -> &str {
         "dateRange" => "dateRange",
         "mrzValid" => "mrz",
         "rangeDates" => "date",
+        "countries" => "country",
+        "stars" => "rating",
         _ => keyword,
     }
 }
@@ -457,6 +488,14 @@ fn detail(keyword: &str, prop: &Map<String, Value>, message: &str) -> ErrorDetai
                     message: message.to_string(),
                     value: Value::Null,
                 }
+            }
+            "country" | "phone-e164" => {
+                let validator = name.split('-').next().unwrap_or(name);
+                return ErrorDetail {
+                    validator: validator.to_string(),
+                    message: message.to_string(),
+                    value: Value::Null,
+                };
             }
             "identity-iban" => {
                 return ErrorDetail {
@@ -742,10 +781,13 @@ fn validate_level(
         let is_field = |brick: &&&Map<String, Value>| {
             configs_of(brick).get("key").and_then(Value::as_str) == Some(key)
         };
-        let message = default_validation_message("required", locale, None);
         match bricks.iter().rfind(is_field) {
-            Some(brick) => labelled(message, configs_of(brick), locale),
-            None => message,
+            Some(brick) => labelled(
+                default_validation_message(spec::required_validator(brick), locale, None),
+                configs_of(brick),
+                locale,
+            ),
+            None => default_validation_message("required", locale, None),
         }
     };
     let always = required

@@ -203,3 +203,29 @@ def test_assert_matches_core_runs_the_real_core() -> None:
         register_validation_messages("fr", {"min": "Minimum {value}"})
     # `min` sits in a row: the top-level schema agrees, the row's verdict does not
     assert len(differences) == 1 and differences[0].startswith("verdict [fr]")
+
+
+def test_country_phone_rating_and_consent_errors_name_their_check() -> None:
+    def field(brick_id: str, data_type: str, **configs: object) -> dict[str, object]:
+        return {
+            "type": "input",
+            "id": brick_id,
+            "name": brick_id,
+            "dataType": data_type,
+            "configs": {"key": brick_id, **configs},
+        }
+
+    consent = {**field("consent", "boolean"), "validations": [{"validator": "required"}]}
+    spec = form(
+        field("country", "string", countries="BJ, TG"),
+        field("phone", "string", countryPicker=True),
+        field("rating", "number", stars=4),
+        consent,
+    )
+    details = validate_form_data(spec, {"country": "FR", "phone": "97 12", "rating": 5, "consent": False}).details
+    assert {k: (d.validator, d.value) for k, d in details.items()} == {
+        "country": ("country", ["BJ", "TG"]),
+        "phone": ("phone", None),
+        "rating": ("rating", 4),
+        "consent": ("required", None),
+    }

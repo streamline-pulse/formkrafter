@@ -16,6 +16,7 @@ from typing import Any
 from formkrafter._js import FORMATS, UNDEFINED, compile_pattern, js_compare, js_truthy
 from formkrafter._linear import LinearPattern
 from formkrafter.checks import CheckContext, check_failure, check_problem
+from formkrafter.countries import DIAL_CODES, is_country, is_e164
 from formkrafter.identity import (
     PLATE_FORMATS,
     REGISTRY_FORMATS,
@@ -35,6 +36,7 @@ from formkrafter.spec import (
     configs_of,
     iterate_bricks,
     iterate_schema_bricks,
+    required_validator,
     row_scope,
 )
 from formkrafter.texts import labelled
@@ -91,6 +93,8 @@ _VALIDATOR_OF = {
     "dateRange": "dateRange",
     "mrzValid": "mrz",
     "rangeDates": "date",
+    "countries": "country",
+    "stars": "rating",
 }
 _FORMAT_VALIDATOR = {
     "email": "email",
@@ -99,6 +103,8 @@ _FORMAT_VALIDATOR = {
     "date": "date",
     "datetime": "datetime",
     "time": "time",
+    "country": "country",
+    "phone-e164": "phone",
 }
 _COUNTS = ("minLength", "maxLength", "minItems", "maxItems")
 
@@ -115,6 +121,8 @@ def _is_moment(kind: str, value: Any) -> bool:
 
 _FORMAT_CHECKS: dict[str, Callable[[str], bool]] = {
     **FORMATS,
+    "country": is_country,
+    "phone-e164": is_e164,
     **{kind: partial(_is_moment, kind) for kind in ("date", "datetime", "time")},
     **{f"identity-{name}": partial(check_identity, name) for name in _IDENTITY_FORMATS},
     **{f"plate-{rule.id}": partial(check_plate, rule.id) for rule in PLATE_FORMATS},
@@ -154,7 +162,11 @@ def _failing_keywords(prop: Mapping[str, Any], value: Any, patterns: Mapping[str
             yield "pattern"
         if "format" in prop and not _FORMAT_CHECKS[prop["format"]](value):
             yield "format"
+        if "countries" in prop and not _among_countries(prop, value):
+            yield "countries"
     if _is_number(value):
+        if "stars" in prop and not (math.isfinite(value) and float(value).is_integer() and 1 <= value <= prop["stars"]):
+            yield "stars"
         if "minimum" in prop and value < prop["minimum"]:
             yield "minimum"
         if "maximum" in prop and value > prop["maximum"]:
@@ -174,6 +186,12 @@ def _failing_keywords(prop: Mapping[str, Any], value: Any, patterns: Mapping[str
             yield "dateRange"
     if prop.get("mrzValid") and isinstance(value, Mapping) and not _mrz_valid(value):
         yield "mrzValid"
+
+
+def _among_countries(prop: Mapping[str, Any], value: str) -> bool:
+    if prop["format"] == "country":
+        return value in prop["countries"]
+    return value.startswith(tuple(f"+{DIAL_CODES[code]}" for code in prop["countries"]))
 
 
 def _mrz_valid(value: Mapping[str, Any]) -> bool:
@@ -318,6 +336,9 @@ def _is_missing(prop: Mapping[str, Any], data: Mapping[str, Any], key: str) -> b
     if key not in data:
         return True
     value = data[key]
+    # A consent that is not given is an answer that is missing.
+    if prop.get("missingUnlessTrue"):
+        return value is not True
     # A period with one end is a period not given yet.
     return bool(prop.get("dateRange")) and isinstance(value, Mapping) and not (value.get("from") and value.get("to"))
 
@@ -364,12 +385,13 @@ def _validate_level(
         for key, required in effects.required.items()
         if required and key not in schema["required"] and key in schema["properties"]
     ]
-    labels = (
-        {configs_of(brick).get("key"): configs_of(brick) for brick in iterate_schema_bricks(spec)} if by_rule else {}
-    )
-    default = default_validation_message("required", locale)
+    bricks = {configs_of(brick).get("key"): brick for brick in iterate_schema_bricks(spec)} if by_rule else {}
     for key in [*always, *by_rule]:
-        message = required_messages.get(key) if key in always else labelled(default, labels[key], locale)
+        if key in always:
+            message = required_messages.get(key)
+        else:
+            brick = bricks[key]
+            message = labelled(default_validation_message(required_validator(brick), locale), configs_of(brick), locale)
         if key not in details and message and _is_missing(schema["properties"][key], data, key):
             details[key] = ErrorDetail("required", message)
     # a field the rules hide is not checked (its rows still are, as in the core)
