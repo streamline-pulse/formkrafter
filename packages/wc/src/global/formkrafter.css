@@ -474,6 +474,12 @@ select.fk-field__input:dir(rtl) {
   margin: 0 0 calc(var(--fk-spacing) / 2);
   padding-inline-start: calc(var(--fk-spacing) * 2.5);
   font-size: 0.9rem;
+  /* Said again for the pages whose reset removes it (Tailwind). */
+  list-style: disc;
+}
+
+ol.fk-content__list {
+  list-style: decimal;
 }
 
 .fk-md__link {

@@ -502,11 +502,13 @@ export class FkSelectInput {
           </span>
         </div>
 
+        {/* No tab stop in the list (a scrolling box is one in Chrome): Tab pressed while it closes would lose the focus in it. */}
         {this.open ? (
           <div class="fk-select__dropdown">
             {searchable ? (
               <input
                 class="fk-select__search"
+                tabIndex={-1}
                 type="text"
                 placeholder={fkT('select.search')}
                 value={this.query}
@@ -526,6 +528,7 @@ export class FkSelectInput {
             ) : null}
             <div
               class="fk-select__options"
+              tabIndex={-1}
               role="listbox"
               id={`${this.instanceId}-listbox`}
               aria-multiselectable={this.multiple ? 'true' : undefined}

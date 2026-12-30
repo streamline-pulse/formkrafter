@@ -16,8 +16,8 @@ Bricks to explain a form, and bricks to choose.
   of the form).
 - `countryPicker` on `phone`: the country beside the number, stored together as `+2290197123456`. A phone without it is
   the free text it was; the ones added from the palette have it.
-- A list with a search box finds « Bénin » when « benin » is typed, and an option chosen right after a key press leaves the
-  focus on the field.
+- A list with a search box finds « Bénin » when « benin » is typed, and keys pressed in a row (an arrow, Enter, Tab) no
+  longer lose the focus while it closes.
 - `lintSpec` reports `image-without-text`, and lets an image sit in a row.
 
 What an app may notice:

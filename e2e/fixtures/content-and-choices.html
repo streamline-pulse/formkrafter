@@ -8,6 +8,7 @@
     <style>
       html { background: #fff; color-scheme: light; }
       body { margin: 0; padding: 24px; max-width: 640px; font-family: ui-sans-serif, system-ui, sans-serif; }
+      ol, ul { list-style: none; margin: 0; padding: 0; } /* as Tailwind's reset does */
       body[data-fk-theme='dark'] { background: #0f181e; }
     </style>
   </head>
@@ -35,7 +36,7 @@
           output('heading', { label: 'Workshop registration', description: 'It takes two minutes.', level: 1 }),
           ...['info', 'warning', 'success', 'danger'].map((variant) =>
             output('alert', { variant, label: 'Seats', content: 'They are **limited**: [read more](https://example.org/seats).' })),
-          output('content', { format: 'markdown', content: 'Bring:\n\n- a pen;\n- an *identity* card.' }),
+          output('content', { format: 'markdown', content: 'Bring:\n\n- a pen;\n- an *identity* card.\n\n1. sign;\n2. sit down.' }),
           output('image', { src: drawing, alt: 'The sun over the lagoon', description: 'The place', width: '160' }),
           output('image', { src: drawing, decorative: true, width: '80' }),
           output('image', { src: 'javascript:alert(1)', alt: 'Refused' }),

@@ -39,7 +39,9 @@ test.describe('content bricks', () => {
           - text: "."
     `)
     await expect(notices.nth(3)).toContainText('Danger')
-    await expect(page.getByRole('listitem')).toHaveText(['a pen;', 'an identity card.'])
+    await expect(page.getByRole('listitem')).toHaveText(['a pen;', 'an identity card.', 'sign;', 'sit down.'])
+    await expect(page.locator('ul.fk-content__list')).toHaveCSS('list-style-type', 'disc')
+    await expect(page.locator('ol.fk-content__list')).toHaveCSS('list-style-type', 'decimal')
     await expect(page.getByRole('separator')).toHaveCount(1)
   })
 
@@ -124,6 +126,21 @@ test.describe('choice bricks, with the keyboard alone', () => {
     })
     await expect(page.locator('.fk-select__search')).toHaveCount(0)
     await expect(country).toBeFocused()
+  })
+
+  test('Tab pressed before the list is gone goes to the next field', async ({ page }) => {
+    await open(page)
+    await page.getByRole('combobox', { name: /^Country/ }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.fk-select__search')).toBeFocused()
+    await page.evaluate(() => {
+      const real = window.requestAnimationFrame
+      window.requestAnimationFrame = (run) => setTimeout(() => real(run), 400) as unknown as number
+    })
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.fk-select__search')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: 'Phone, country' })).toBeFocused()
   })
 
   test('the focused star and choice show it', async ({ page }) => {
