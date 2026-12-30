@@ -10,7 +10,13 @@ import type {
 import type { VNode } from '@stencil/core';
 
 export type WcBrickConfigs = BrickBaseConfigs & Record<string, unknown>;
-export type WcBrickProps = BrickProps<unknown, WcBrickConfigs, Record<string, unknown>>;
+export type WcBrickProps = BrickProps<unknown, WcBrickConfigs, Record<string, unknown>> & {
+  /**
+   * One per field on the page, for a radio's `name`, an `id` or an `aria-*` that points to one. The key and the path
+   * are not enough: the rows of a grid, and the forms of a page, repeat them.
+   */
+  fieldId?: string;
+};
 export type BrickRenderFn = (props: WcBrickProps) => VNode;
 
 export function createBrick(params: {

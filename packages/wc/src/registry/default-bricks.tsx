@@ -1400,7 +1400,7 @@ export const radioBrick = createBrick({
           <label class="fk-radio" key={option.value}>
             <input
               type="radio"
-              name={props.configs?.key ?? props.path}
+              name={props.fieldId}
               checked={props.data === option.value}
               {...lock(props, false)}
               onChange={() => props.onDataChange?.(option.value)}
@@ -1802,9 +1802,6 @@ export const checkboxBrick = createBrick({
   ),
 });
 
-// The path too: the rows of a table hold the same keys, and radios of one name exclude each other.
-const radioName = (props: WcBrickProps): string => `${props.configs?.key ?? 'field'}@${props.path}`;
-
 export const ratingBrick = createBrick({
   type: 'input',
   dataType: 'number',
@@ -1825,7 +1822,7 @@ export const ratingBrick = createBrick({
             <input
               class="fk-visually-hidden"
               type="radio"
-              name={radioName(props)}
+              name={props.fieldId}
               value={String(star)}
               checked={value === star}
               aria-label={fkT('rating.value', { value: star, max: stars })}
@@ -1865,7 +1862,7 @@ export const yesNoBrick = createBrick({
           <label class={{ 'fk-yes-no__choice': true, 'fk-yes-no__choice--on': props.data === value }} key={String(value)}>
             <input
               type="radio"
-              name={radioName(props)}
+              name={props.fieldId}
               checked={props.data === value}
               {...lock(props, false)}
               onChange={() => props.onDataChange?.(value)}

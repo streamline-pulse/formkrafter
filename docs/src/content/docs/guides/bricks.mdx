@@ -340,7 +340,9 @@ receives the brick's props and returns a virtual node:
 <Aside>
 `h` and the `VNode` type are re-exported by `formkrafter-wc`, so your app needs
 no Stencil dependency of its own. `renderBuilder` is optional — provide it when
-the brick should look different while being edited.
+the brick should look different while being edited. `props.fieldId` is unique on
+the page: use it for the `name` of radios, or for an `id`, since the rows of a
+grid repeat the same key.
 </Aside>
 
 <Aside type="tip" title="A value made of several parts">

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FormKrafter — choices in rows, in rows of rows, and in two forms of one page</title>
+    <link rel="stylesheet" href="/dist/formkrafter-wc.css" />
+  </head>
+  <body>
+    <fk-form-render id="first"></fk-form-render>
+    <fk-form-render id="second"></fk-form-render>
+    <script type="module">
+      import '/dist/formkrafter-wc.esm.js'
+
+      const input = (id, dataType, key, configs = {}) =>
+        ({ type: 'input', dataType, id, name: id, configs: { key, label: key, ...configs } })
+      const choices = () => [
+        input('radio', 'string', 'size', { options: 'Small\nLarge' }),
+        input('yes-no', 'boolean', 'ready'),
+        input('rating', 'number', 'stars', { stars: 3 }),
+      ]
+      const grid = (key, children) => ({ type: 'collection', dataType: 'array', id: 'data-grid', name: key, configs: { key, label: key }, children })
+      const spec = () => ({
+        type: 'panel', id: 'column', name: 'Form', configs: { key: 'form' },
+        children: [...choices(), grid('items', [...choices(), grid('parts', choices())]), grid('others', choices())],
+      })
+      const answer = () => ({ size: 'Large', ready: false, stars: 3 })
+      const row = () => ({ ...answer(), parts: [answer(), answer()] })
+
+      window.__data = {}
+      for (const id of ['first', 'second']) {
+        const form = document.getElementById(id)
+        form.locale = 'en'
+        form.addEventListener('formDataChange', (event) => { window.__data[id] = event.detail.data })
+        form.data = { ...answer(), items: [row(), row()], others: [answer(), answer()] }
+        form.spec = spec()
+      }
+    </script>
+  </body>
+</html>
