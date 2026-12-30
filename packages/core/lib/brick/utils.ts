@@ -1,6 +1,6 @@
 import { jsonLogic } from "../utils/logic.js";
 import { services } from "../services/index.js";
-import { loadJsRuntime } from "../services/js-runtime.js";
+import { JsRuntimeNotReadyError, loadJsRuntime } from "../services/js-runtime.js";
 import type { Rule } from "../rules/rule.js";
 import { iterateBricks, type BrickSpec } from "../utils/brick-spec.js";
 
@@ -57,6 +57,11 @@ export const awaitsJsRuntime = (spec: BrickSpec): boolean =>
 /** Loads what the JavaScript of this form needs, if anything; renderers wait for it before they show the form. */
 export const prepareJsRuntime = async (spec: BrickSpec): Promise<void> => {
   if (awaitsJsRuntime(spec)) await loadJsRuntime();
+};
+
+/** Throws when the JavaScript of this form cannot run yet: skipped, its rules would give a wrong answer, not a late one. */
+export const requireJsRuntime = (spec: BrickSpec, caller: string): void => {
+  if (awaitsJsRuntime(spec)) throw new JsRuntimeNotReadyError(caller);
 };
 
 const evalRule = (rule: Rule, dataMap?: Record<string, unknown>): boolean => {

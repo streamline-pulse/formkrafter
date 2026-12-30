@@ -114,8 +114,9 @@ validateFormData(spec, data)
 await loadJsRuntime() // before runSandboxed, or convertFormioForm
 ```
 
-Before that, a form with JavaScript is refused rather than half checked, and
-`runSandboxed` throws `JsRuntimeNotReadyError`.
+Forgotten, the call that needed it throws `JsRuntimeNotReadyError`: `validateFormData`,
+`validateBrickSpecData`, `prepareFormData` and `collectUniqueChecks` for a form with
+JavaScript, `runSandboxed` for any code. The message names the function and what to await.
 
 <Aside type="danger">
 A trusted environment can opt back into full JavaScript by swapping the runner:

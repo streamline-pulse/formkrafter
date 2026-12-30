@@ -99,4 +99,38 @@ describe('the parser of JavaScript', () => {
     await tick();
     expect(el.querySelector('.fk-field__error')).toBeNull();
   });
+
+  test('missing, a form that calculates, holds a table and looks answers up can still be typed in', async () => {
+    const offline = Promise.reject(new Error('offline'));
+    offline.catch(() => undefined);
+    store.loading = offline;
+    const code = { validator: 'custom', customValidator: "return !value || value === 'ok' || 'Not ok';" };
+    const text = (key: string, more = {}) =>
+      ({ type: 'input', dataType: 'string', id: 'text', name: key, configs: { key, label: key, clearWhenHidden: true }, validations: [code, { validator: 'unique' }], ...more });
+    const panel = (id: string, key: string, children: unknown[], configs = {}) => ({ type: 'panel', id, name: key, configs: { key, label: key, ...configs }, children });
+    const el = document.createElement('fk-form-render') as RenderEl & { data?: unknown };
+    const told: { data: Record<string, unknown>; isValid: boolean; errors: Record<string, string> }[] = [];
+    el.addEventListener('formDataChange', (event) => told.push((event as CustomEvent).detail));
+    el.data = { first: 'a', rows: [{ cell: 'b' }] };
+    el.spec = panel('column', 'form', [
+      panel('stepper', 'steps', [
+        panel('column', 'one', [text('first'), { type: 'collection', dataType: 'array', id: 'data-grid', name: 'rows', configs: { key: 'rows', label: 'rows' }, children: [text('cell')] }]),
+        panel('column', 'two', [text('second')]),
+      ]),
+    ]);
+    document.body.appendChild(el);
+    await tick();
+    expect(shown(el)).toContain('first');
+
+    const input = el.querySelector('input') as HTMLInputElement;
+    input.value = 'ok';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    expect(told.at(-1)).toMatchObject({ data: { first: 'ok', rows: [{ cell: 'b' }] }, isValid: false, errors: { $schema: 'offline' } });
+    expect((await el.validate()).valid).toBe(false);
+
+    delete store.loading;
+    expect((await el.validate()).errors).toEqual({ 'rows[0].cell': 'Not ok' });
+    expect(told.at(-1)?.data).toMatchObject({ first: 'ok', rows: [{ cell: 'b' }] });
+  });
 });

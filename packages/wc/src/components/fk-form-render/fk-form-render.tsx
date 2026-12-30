@@ -12,11 +12,13 @@ import {
 import type { EventEmitter } from '@stencil/core';
 import {
   ChoiceKeeper,
+  SCHEMA_ERROR_KEY,
   UniquenessKeeper,
   awaitsJsRuntime,
   checkedWhen,
   collectUniqueChecks,
   defaultFormData,
+  defaultValidationMessage,
   expandSpec,
   hasNestedForms,
   iterateBricks,
@@ -206,11 +208,17 @@ export class FkFormRender {
     tidy = false
   ): Record<string, unknown> {
     // A form that is only shown keeps the answers as they were given.
-    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec()) return data;
+    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec() || this.awaitsJs()) return data;
     return prepareFormData(this.effectiveSpec(), data, {
       context: this.context,
       filling: { before, cleared: this.cleared, tidy },
     });
+  }
+
+  /** Its JavaScript is on its way, or could not be downloaded: nothing is calculated, and nothing is accepted. */
+  private awaitsJs(): boolean {
+    const spec = this.effectiveSpec();
+    return !!spec && awaitsJsRuntime(spec);
   }
 
   private effectiveSpec(): BrickSpec {
@@ -307,6 +315,7 @@ export class FkFormRender {
   @State() lookups = 0;
 
   private uniqueChecks() {
+    if (this.awaitsJs()) return [];
     return collectUniqueChecks(this.effectiveSpec(), this.currentData, this.locale, this.context);
   }
 
@@ -396,6 +405,10 @@ export class FkFormRender {
   }
 
   private runValidation(): ValidationResult {
+    if (this.awaitsJs()) {
+      return { valid: false, errors: { [SCHEMA_ERROR_KEY]: this.expandError ?? defaultValidationMessage('schema', this.locale) } };
+    }
+
     const presentData = Object.fromEntries(
       Object.entries(this.currentData).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined

@@ -1,6 +1,6 @@
 import { Component, Element, Event, Listen, Method, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { ChoiceKeeper, checkedWhen, iterateSchemaBricks, rowScope, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
+import { ChoiceKeeper, awaitsJsRuntime, checkedWhen, iterateSchemaBricks, rowScope, validateBrickSpecDataDetailed } from '@streamline-pulse/formkrafter-core';
 import type {
   BrickSpec,
   FieldAnnotations,
@@ -141,6 +141,8 @@ export class FkDataGrid {
   }
 
   private rowErrors(row: Record<string, unknown>, index: number): Record<string, string> {
+    // The form around it is refused as a whole, and says why.
+    if (awaitsJsRuntime(this.rowSpec())) return this.rowScoped(this.errors, index) ?? {};
     const present = Object.fromEntries(
       Object.entries(row).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined

@@ -10,6 +10,7 @@ Browsers download the JavaScript parser (acorn, about 35 KB gzipped) only for a 
 effect, a custom check or a computed list. The renderers wait for it before they show such a form. Servers, workers and
 React Native have it from the start, as before, and the sandbox runs the same code under the same limits.
 
-In a browser, code that checks answers without a renderer awaits `prepareJsRuntime(spec)` first. Until then a form with
-JavaScript is refused (`valid: false`), never accepted unchecked, and `convertFormioForm` throws
-`JsRuntimeNotReadyError` for a form with a custom check: await `loadJsRuntime()`.
+In a browser, code that checks answers without a renderer awaits `prepareJsRuntime(spec)` first. Forgotten,
+`validateFormData`, `validateBrickSpecData`, `prepareFormData` and `collectUniqueChecks` throw `JsRuntimeNotReadyError`
+for a form with JavaScript, naming the call and what to await; so does `convertFormioForm` for a form with a custom
+check: await `loadJsRuntime()`.

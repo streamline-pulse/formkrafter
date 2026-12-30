@@ -3,7 +3,7 @@ import { buildValidationSchema, iterateSchemaBricks, labelled, requiredMessage }
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
-import { awaitsJsRuntime, evalBrickCode, getAffectedProperties } from "../brick/utils.js";
+import { evalBrickCode, getAffectedProperties, requireJsRuntime } from "../brick/utils.js";
 import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
 import type { FormClock } from "../utils/moments.js";
 import { rowScope } from "../utils/brick-spec.js";
@@ -46,9 +46,6 @@ export type ValidationResult = {
 /** Key of the error a result carries when the spec's validation schema does not compile. */
 export const SCHEMA_ERROR_KEY = "$schema";
 export const COMPILE_FAILURE_PREFIX = "the validation schema failed to compile, so the data was refused: ";
-
-// A rule that cannot run neither hides nor requires anything: the verdict would be wrong, not late.
-const JS_NOT_READY = "the form contains JavaScript and its parser is not loaded, so the data was refused: await loadJsRuntime() first";
 
 type Compiled = { validate?: CompiledSchema; failure?: string };
 
@@ -173,8 +170,9 @@ export const validateBrickSpecDataDetailed = (
     ruleScope?: Record<string, unknown>,
     clock?: FormClock
 ): ValidationResult => {
-    const failure = validationSchemaFailure(brickSpec, locale) ?? (awaitsJsRuntime(brickSpec) ? JS_NOT_READY : undefined);
+    const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
+    requireJsRuntime(brickSpec, "validateBrickSpecDataDetailed");
     const { validate } = compiledValidator(brickSpec, locale);
 
     const dataMap =
@@ -243,8 +241,9 @@ export const validateFormData = (
     ruleScope?: Record<string, unknown>,
     clock?: FormClock
 ): ValidationResult => {
-    const failure = validationSchemaFailure(brickSpec, locale) ?? (awaitsJsRuntime(brickSpec) ? JS_NOT_READY : undefined);
+    const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
+    requireJsRuntime(brickSpec, "validateFormData");
 
     const present = stripEmpty(data);
     // Every check of a submission reads the same instant.

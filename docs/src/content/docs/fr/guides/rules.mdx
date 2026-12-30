@@ -120,8 +120,10 @@ validateFormData(spec, data)
 await loadJsRuntime() // avant runSandboxed, ou convertFormioForm
 ```
 
-Avant cela, un formulaire qui contient du JavaScript est refusé plutôt que contrôlé à
-moitié, et `runSandboxed` lève `JsRuntimeNotReadyError`.
+En cas d'oubli, l'appel qui en avait besoin lève `JsRuntimeNotReadyError` :
+`validateFormData`, `validateBrickSpecData`, `prepareFormData` et `collectUniqueChecks`
+pour un formulaire qui contient du JavaScript, `runSandboxed` pour tout code. Le message
+nomme la fonction et ce qu'il faut attendre.
 
 <Aside type="danger">
 Un environnement de confiance peut revenir au JavaScript complet en changeant le

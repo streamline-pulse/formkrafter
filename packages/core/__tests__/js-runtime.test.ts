@@ -5,7 +5,10 @@ import { services } from "../lib/services/index";
 import { JsRuntimeNotReadyError, isJsRuntimeReady, loadJsRuntime } from "../lib/services/js-runtime";
 import { runSandboxed } from "../lib/services/sandbox-interpreter";
 import type { BrickSpec } from "../lib/utils/brick-spec";
-import { validateFormData } from "../lib/validators/validator";
+import { partIsValid } from "../lib/utils/checked-when";
+import { prepareFormData } from "../lib/utils/prepare";
+import { collectUniqueChecks } from "../lib/utils/unique";
+import { validateBrickSpecData, validateBrickSpecDataDetailed, validateFormData } from "../lib/validators/validator";
 
 const store = (globalThis as unknown as Record<symbol, { parse?: unknown; loading?: unknown }>)[Symbol.for("formkrafter.core.jsRuntime")];
 
@@ -49,12 +52,32 @@ describe("in a browser, before the parser is loaded", () => {
   });
   afterEach(() => void Object.assign(store, saved));
 
-  test("answers are refused, never accepted unchecked", async () => {
-    const early = validateFormData(custom(), { a: 1 });
-    expect(early.valid).toBe(false);
-    expect(Object.keys(early.errors)).toEqual(["$schema"]);
-    expect(early.warnings?.[0]).toContain("loadJsRuntime");
+  test("a forgotten prepareJsRuntime is told by name, never taken for refused answers", async () => {
+    const spec = form({ validations: [{ validator: "custom", customValidator: "return true;" }, { validator: "unique" }], configs: { key: "a", clearWhenHidden: true } });
+    const calls = {
+      validateFormData: () => validateFormData(spec, { a: 1 }),
+      validateBrickSpecDataDetailed: () => validateBrickSpecDataDetailed(spec, { a: 1 }),
+      prepareFormData: () => prepareFormData(spec, { a: 1 }),
+      collectUniqueChecks: () => collectUniqueChecks(spec, { a: 1 }),
+    };
+    for (const [name, call] of Object.entries(calls)) {
+      expect(call).toThrow(JsRuntimeNotReadyError);
+      expect(call).toThrow(`${name}: this form contains JavaScript`);
+      expect(call).toThrow("Await prepareJsRuntime(spec) before the call.");
+    }
+    expect(() => validateBrickSpecData(spec, { a: 1 })).toThrow(JsRuntimeNotReadyError);
+    expect(partIsValid(spec, ["a"], { dataMap: { a: 1 } })).toBe(false);
 
+    await prepareJsRuntime(spec);
+    for (const call of Object.values(calls)) expect(call).not.toThrow();
+  });
+
+  test("in a table too", () => {
+    const table = form({ type: "collection", children: custom().children });
+    expect(() => validateFormData(table, { a: [{ a: 1 }] })).toThrow(JsRuntimeNotReadyError);
+  });
+
+  test("once awaited, the answers are checked", async () => {
     await prepareJsRuntime(custom());
     expect(validateFormData(custom(), { a: 1 }).errors).toEqual({ a: "Too low" });
     expect(validateFormData(custom(), { a: 2 }).valid).toBe(true);

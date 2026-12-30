@@ -12,10 +12,17 @@ const KEY = Symbol.for("formkrafter.core.jsRuntime");
 const globalStore = globalThis as unknown as Record<symbol, Store | undefined>;
 const store: Store = (globalStore[KEY] ??= {});
 
-/** Thrown in a browser by code that needs JavaScript before {@link loadJsRuntime} has resolved. */
+/**
+ * Thrown in a browser by code that needs JavaScript before its parser is loaded. `caller` is the function that
+ * checks or reads a form and was called too early.
+ */
 export class JsRuntimeNotReadyError extends Error {
-  constructor() {
-    super("The JavaScript parser is not loaded yet: await loadJsRuntime() first.");
+  constructor(caller?: string) {
+    super(
+      caller
+        ? `${caller}: this form contains JavaScript, and a browser downloads what reads it on demand. Await prepareJsRuntime(spec) before the call.`
+        : "The JavaScript parser is not loaded yet: await loadJsRuntime() first."
+    );
     this.name = "JsRuntimeNotReadyError";
   }
 }
