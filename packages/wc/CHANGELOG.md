@@ -1,5 +1,48 @@
 # @streamline-pulse/formkrafter-wc
 
+## 0.46.0
+
+### Minor Changes
+
+- ff1099f: Bricks to explain a form, and bricks to choose.
+
+  - A Content category: `heading` (h1 to h4, with a subtitle), `alert` (information, warning, success, danger), `image`
+    (safe addresses only, an alternative text or marked as decorative, a caption) and `divider`.
+  - `content` takes a small part of Markdown with `format: 'markdown'`: bold, italic, code, links and lists. A form written
+    before keeps what it shows: plain text without `format`, cleaned HTML with `format: 'html'`.
+  - `rating` (stars), `yes-no`, `consent` (a text to accept) and `country` (an ISO code, chosen by its name in the language
+    of the form).
+  - `countryPicker` on `phone`: the country beside the number, stored together as `+2290197123456`. A phone without it is
+    the free text it was; the ones added from the palette have it.
+  - A list with a search box finds « Bénin » when « benin » is typed, and keys pressed in a row (an arrow, Enter, Tab) no
+    longer lose the focus while it closes.
+  - `lintSpec` reports `image-without-text`, and lets an image sit in a row.
+
+  What an app may notice:
+
+  - a required `consent` must be `true`. An app that had registered its own brick under this id accepted `false`;
+  - an app that had its own `country` brick must store ISO codes, and its own `rating` brick is checked from 1 to
+    `configs.stars` when that is set. A brick the app registers still replaces the drawing of the default one.
+
+- bb7c2fd: Browsers download the JavaScript parser (acorn, about 35 KB gzipped) only for a form that contains JavaScript: a rule, an
+  effect, a custom check or a computed list. The renderers wait for it before they show such a form. Servers, workers and
+  React Native have it from the start, as before, and the sandbox runs the same code under the same limits.
+
+  In a browser, code that checks answers without a renderer awaits `prepareJsRuntime(spec)` first. Forgotten,
+  `validateFormData`, `validateBrickSpecData`, `prepareFormData` and `collectUniqueChecks` throw `JsRuntimeNotReadyError`
+  for a form with JavaScript, naming the call and what to await; so does `convertFormioForm` for a form with a custom
+  check: await `loadJsRuntime()`.
+
+### Patch Changes
+
+- d21b525: The buttons of `radio`, `yes-no` and `rating` keep one answer per field wherever they stand: rows of a grid, a grid
+  within a grid, two grids, two forms of one page. Rows shared a group name, so choosing in one emptied the others on
+  screen. The `name` of these inputs is no longer the key of the field. A brick of your own finds the same guarantee in `props.fieldId`.
+- Updated dependencies [ff1099f]
+- Updated dependencies [bb7c2fd]
+- Updated dependencies [d21b525]
+  - @streamline-pulse/formkrafter-core@0.46.0
+
 ## 0.45.0
 
 ### Minor Changes

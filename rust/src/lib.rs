@@ -18,7 +18,7 @@ pub mod validate;
 mod value_checks;
 
 /// The core version these fixtures were generated from.
-pub const CORE_VERSION: &str = "0.45.0";
+pub const CORE_VERSION: &str = "0.46.0";
 
 pub use identity::{
     check_company_registry, check_iban, check_identity, check_plate, format_company_registry,
