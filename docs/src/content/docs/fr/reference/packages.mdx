@@ -39,7 +39,8 @@ Node, Bun et workers.
 | Santé des specs | `lintSpec`, `SpecIssue`, `SpecIssueCode` |
 | Formulaires écrits par un modèle | `fromStrictSpec`, `BRICK_CATALOG`, `AI_EXCLUDED_BRICKS`, `catalogBrick`, et `schema/form-spec.strict.schema.json` |
 | Bricks personnalisées | `getBrickData`, `wrapBrickData`, `normalizeOptions`, `interpolateTemplate`, `parseHeaderLines`, `appendSearchParam` |
-| Règles | `runSandboxed`, `evalBrickCode`, `getAffectedProperties`, `SandboxJsRunnerService`, `UnsafeEvalJsRunnerService` |
+| Règles | `runSandboxed`, `evalBrickCode`, `getAffectedProperties`, `prepareJsRuntime`, `loadJsRuntime`, `SandboxJsRunnerService`, `UnsafeEvalJsRunnerService` |
+| Pays, textes | `listCountries`, `countryName`, `readPhone`, `formatPhone`, `parseMarkdown`, `safeHref`, `safeImageSrc` |
 | Services | `services`, `FetchDataSourceService`, `Base64FileUploadService`, `UrlFileUploadService`, `FetchSpecSourceService`, `FetchOptionSourceService` |
 | Formulaires imbriqués | `expandSpec`, `hasNestedForms` |
 | Form.io | `convertFormioForm` |
@@ -59,7 +60,7 @@ custom elements** — tree-shakeable et ESM uniquement :
   <TabItem label="Bundler">
     ```ts
     import '@streamline-pulse/formkrafter-wc'            // enregistre les éléments
-    import '@streamline-pulse/formkrafter-wc/styles.css' // opt-in, 3 Ko gzippé
+    import '@streamline-pulse/formkrafter-wc/styles.css' // opt-in, 4 Ko gzippé
     ```
   </TabItem>
   <TabItem label="Balise script / CDN">
@@ -86,7 +87,7 @@ traductions du chrome :
 | Domaine | Exports |
 |---|---|
 | Registre | `registerBrick`, `registerBricks`, `getBrick`, `getBrickMolds`, `getBrickMoldsGroupedByCategory`, `newBrickSpec`, `createBrick`, `h` |
-| Bricks intégrées | `registerDefaultBricks`, plus les 30 instances de bricks (`textInputBrick`, `selectBrick`, `dataGridBrick`, …) |
+| Bricks intégrées | `registerDefaultBricks`, plus l'instance de chaque brick (`textInputBrick`, `selectBrick`, `dataGridBrick`, …) |
 | i18n | `setFkTranslations`, `frFkTranslations`, `fkT`, `fkTOr` |
 | Types d'événements | `SpecChangeDetail`, `DataChangeDetail`, `BrickConfigsChangeDetail`, … |
 
@@ -134,7 +135,8 @@ Couverture des bricks : variantes texte, nombre, case à cocher, select et
 sélection multiple avec les mêmes sources d'options que le web (statique, HTTP
 distant avec recherche et interpolation `{token}`, catalogue, dataMap, JS
 sandboxé), boutons radio, cases à cocher multiples, étiquettes, adresse,
-contenu, champ caché, la grille de données (lignes en cartes, validation par
+note, oui / non, consentement, pays, téléphones avec leur pays, titres, encadrés,
+images, traits, contenu, champ caché, la grille de données (lignes en cartes, validation par
 ligne), le récapitulatif (même parcours `collectRecapItems` que la brick web)
 le wizard à étapes avec validation par étape et le layout à onglets avec sa
 garde de validation avant de quitter, plus les layouts colonne/ligne/groupe —

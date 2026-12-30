@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { convertFormioForm } from '@streamline-pulse/formkrafter-core'
+import { convertFormioForm, loadJsRuntime } from '@streamline-pulse/formkrafter-core'
 import { FkFormBuilder } from '@streamline-pulse/formkrafter-react'
 
 import FormDemo from './FormDemo'
@@ -68,8 +68,9 @@ export default function FormioImportDemo() {
   const [parseError, setParseError] = useState<string>()
   const [sizes, setSizes] = useState<{ formio: number; fk: number }>()
 
-  function convert() {
+  async function convert() {
     try {
+      await loadJsRuntime()
       const parsed = JSON.parse(source)
       const result = convertFormioForm(parsed)
       setSpec(result.spec)

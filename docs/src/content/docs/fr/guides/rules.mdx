@@ -101,6 +101,28 @@ runSandboxed('return items.filter((i) => i > 2)', { items: [1, 2, 3] })
 // → [3]
 ```
 
+### Chargé à la demande
+
+Dans un navigateur, l'analyseur (environ 35 Ko gzippés) n'est téléchargé que pour un
+formulaire qui contient du JavaScript : une règle, un effet, un contrôle personnalisé ou
+une liste calculée par du code. `fk-form-render` l'attend avant d'afficher ce
+formulaire. Les serveurs, les workers et React Native l'ont dès le départ.
+
+Votre propre code qui contrôle un formulaire ou utilise le bac à sable dans un
+navigateur l'attend aussi :
+
+```ts
+import { loadJsRuntime, prepareJsRuntime, validateFormData } from '@streamline-pulse/formkrafter-core'
+
+await prepareJsRuntime(spec) // ne charge rien pour un formulaire sans JavaScript
+validateFormData(spec, data)
+
+await loadJsRuntime() // avant runSandboxed, ou convertFormioForm
+```
+
+Avant cela, un formulaire qui contient du JavaScript est refusé plutôt que contrôlé à
+moitié, et `runSandboxed` lève `JsRuntimeNotReadyError`.
+
 <Aside type="danger">
 Un environnement de confiance peut revenir au JavaScript complet en changeant le
 runner :

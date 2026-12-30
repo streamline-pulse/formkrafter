@@ -204,14 +204,14 @@ export const addressSubSpec = column('address', [
   },
 ])
 
-/** Uses the custom "rating" brick registered by the demo. */
+/** Uses the custom "mood" brick registered by the demo. */
 export const customBrickSpec = column('review', [
   {
     type: 'input',
     dataType: 'number',
-    id: 'rating',
-    name: 'Rating',
-    configs: { key: 'rating', label: 'How was it?' },
+    id: 'mood',
+    name: 'Mood',
+    configs: { key: 'mood', label: 'How was it?' },
     validations: [{ validator: 'required' }],
   },
   {

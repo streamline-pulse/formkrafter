@@ -7,28 +7,25 @@ import {
 } from '@streamline-pulse/formkrafter-react-native'
 import type { NativeBrickProps } from '@streamline-pulse/formkrafter-react-native'
 
-function Stars(props: NativeBrickProps) {
+const FACES = ['😡', '🙁', '😐', '🙂', '😍']
+
+function Faces(props: NativeBrickProps) {
   const theme = useFkTheme()
-  const value = typeof props.data === 'number' ? props.data : 0
 
   return (
     <Field label={props.configs.label} error={props.error}>
       <View style={{ flexDirection: 'row', gap: theme.spacing }}>
-        {[1, 2, 3, 4, 5].map((star) => (
+        {FACES.map((face, index) => (
           <Pressable
-            key={star}
+            key={face}
             accessibilityRole="button"
-            accessibilityLabel={`${star} / 5`}
+            accessibilityLabel={`${index + 1} / 5`}
+            accessibilityState={{ selected: props.data === index + 1 }}
             disabled={props.disabled}
-            onPress={() => props.onDataChange(star)}
+            onPress={() => props.onDataChange(index + 1)}
           >
-            <Text
-              style={{
-                fontSize: 30,
-                color: star <= value ? theme.colorPrimary : theme.colorMuted,
-              }}
-            >
-              {star <= value ? '★' : '☆'}
+            <Text style={{ fontSize: 30, opacity: props.data === index + 1 ? 1 : 0.45 }}>
+              {face}
             </Text>
           </Pressable>
         ))}
@@ -38,12 +35,12 @@ function Stars(props: NativeBrickProps) {
 }
 
 // Registered before the first render — the defaults never clobber it.
-export function registerRatingBrick(): void {
+export function registerMoodBrick(): void {
   registerNativeBrick(
     createNativeBrick({
       type: 'input',
-      id: 'rating',
-      render: (props) => <Stars {...props} />,
+      id: 'mood',
+      render: (props) => <Faces {...props} />,
     }),
   )
 }

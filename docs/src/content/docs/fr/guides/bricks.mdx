@@ -1,12 +1,12 @@
 ---
 title: Bricks
-description: Les 46 bricks intégrées, les comportements à connaître pour chaque famille, et comment enregistrer vos propres bricks.
+description: Les 54 bricks intégrées, les comportements à connaître pour chaque famille, et comment enregistrer vos propres bricks.
 ---
 
 import { Aside, Steps, CardGrid, LinkCard } from '@astrojs/starlight/components'
 
 Une brick est un nœud d'un [spec de formulaire](../form-specs/) — un champ, un
-conteneur de mise en page, ou un élément d'affichage. Quarante-six sont livrées
+conteneur de mise en page, ou un élément d'affichage. Cinquante-quatre sont livrées
 d'origine, et le registre qui les contient est ouvert : vos propres bricks
 s'enregistrent de la même façon et apparaissent dans la même palette.
 
@@ -17,13 +17,18 @@ s'enregistrent de la même façon et apparaissent dans la même palette.
 | `id` de brick | Type de données | Notes |
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` accepte les masques et les adornments |
-| `email`, `url`, `phone` | string | à associer aux validateurs correspondants |
+| `email`, `url` | string | à associer aux validateurs correspondants |
+| `phone` | string | texte libre, ou avec `countryPicker` [un pays et un numéro](#pays-et-téléphones) stockés ensemble : `+2290197123456` |
+| `country` | string | un code ISO (`BJ`), choisi par son nom dans la langue du formulaire |
 | `number` | number | `min` / `max` / `step`, `thousands` |
 | `date`, `datetime` | string | tapée, ou choisie dans un calendrier qui grise ce que les [contrôles de dates](../validation/#dates-et-heures) refusent |
 | `time` | string | sélecteur natif |
 | `select`, `radio` | string | choix unique |
 | `multi-select`, `select-boxes`, `tags` | array | choix multiple |
 | `checkbox` | boolean | libellé en ligne |
+| `yes-no` | boolean | deux boutons, pour que « non » soit une réponse ; `yesLabel`, `noLabel` |
+| `consent` | boolean | une case sous le texte à accepter (`content`) ; obligatoire, [elle doit être cochée](#consentement) |
+| `rating` | number | des `stars` à donner, de 2 à 10 (5 par défaut) |
 | `signature` | string | canvas, stocké en data URL |
 | `address` | object | champ composite |
 | `code` | string | CodeMirror, chargé en lazy |
@@ -60,10 +65,21 @@ s'enregistrent de la même façon et apparaissent dans la même palette.
 | `stepper` | panel | wizard avec validation par étape |
 | `tabs` | panel | validation optionnelle avant de quitter l'onglet |
 | `nested-form` | panel | référence un autre formulaire par `specRef` |
-| `content` | output | texte riche statique |
 | `recap` | output | résumé vivant de tout le formulaire |
 
-#### Lignes
+### Content
+
+Ce que le formulaire dit sans rien demander. Ces bricks ne portent aucune donnée.
+
+| `id` de brick | Type | Notes |
+|---|---|---|
+| `heading` | output | un titre (`label`) de `level` 1 à 4, un vrai `h1` à `h4`, avec un sous-titre (`description`) |
+| `content` | output | un texte : brut, [Markdown](#textes-et-markdown) ou HTML, selon son `format` |
+| `alert` | output | un encadré d'une `variant` (`info`, `warning`, `success`, `danger`), avec un titre (`label`) et un texte Markdown (`content`) |
+| `image` | output | `src`, son texte de remplacement (`alt`) ou `decorative: true`, une légende (`description`) et une largeur (`width`) |
+| `divider` | output | un trait entre deux parties |
+
+### Lignes
 
 Les champs d'une `row` se partagent sa largeur. Un champ masqué par une règle
 n'occupe ni colonne ni espacement : les champs encore affichés se partagent
@@ -96,7 +112,7 @@ par ligne. Trois réglages `layout` l'ajustent :
   ] }
 ```
 
-##### Tableaux denses
+#### Tableaux denses
 
 Tailles de colonnes et libellés masqués font ensemble une ligne de tableau : une
 case à cocher, un menu et une adresse sur une seule ligne, dans un conteneur de
@@ -127,7 +143,8 @@ case à cocher, un menu et une adresse sur une seule ligne, dans un conteneur de
 
 Une brick `content` se place au-dessus ou au-dessous d'une ligne, pas dedans :
 elle y prendrait une colonne et se lirait comme un libellé sans champ.
-`lintSpec` la signale (`content-in-row`).
+`lintSpec` la signale (`content-in-row`). Une `image` peut se placer à côté d'un
+champ.
 
 ## Comportements à connaître
 
@@ -221,6 +238,55 @@ Tout autre caractère est un littéral et s'insère tout seul — avec le masque
 `+229 99 99 99 99`, l'utilisateur ne tape que les chiffres : le préfixe et
 les espaces apparaissent d'eux-mêmes.
 
+### Pays et téléphones
+
+`country` et un `phone` avec `countryPicker: true` prennent les mêmes réglages, en
+codes ISO :
+
+| Config | Effet |
+|---|---|
+| `countries` | les seuls pays proposés, `"BJ, TG"` ; les autres sont refusés, dans le navigateur et sur le serveur |
+| `preferredCountries` | ceux du haut de la liste |
+| `defaultCountry` | le pays de départ d'un téléphone |
+
+Sans `defaultCountry`, un téléphone part du seul pays proposé, ou de celui de la langue
+du formulaire (`fr-BJ`). Sinon, la personne choisit. Un numéro collé avec son `+` ou son
+`00` apporte son pays, et le premier `0` d'un numéro français est retiré, alors que
+celui d'un numéro du Bénin est gardé.
+
+Un téléphone sans `countryPicker` reste le texte libre qu'il était. Ceux qu'on ajoute
+depuis la palette du builder l'ont.
+
+### Consentement
+
+`content` est le texte à accepter, en Markdown, et le `label` peut porter un lien vers
+le texte complet. Un consentement `required` doit valoir `true` : une case cochée puis
+décochée est refusée, là où une `checkbox` garderait son `false`.
+
+```json
+{ "type": "input", "dataType": "boolean", "id": "consent", "name": "Consent",
+  "configs": { "key": "terms", "label": "J'accepte les [conditions](https://example.org/terms)" },
+  "validations": [{ "validator": "required" }] }
+```
+
+### Textes et Markdown
+
+`content` lit son texte selon son `format` :
+
+- absent : du texte brut, un paragraphe par ligne ;
+- `markdown` : `**gras**`, `*italique*`, `` `code` ``, `[liens](https://…)`, listes à
+  puces et numérotées. Rien d'autre n'est lu, et du HTML s'y affiche comme du texte ;
+- `html` : du HTML, débarrassé des scripts, des styles et des gestionnaires
+  d'événements.
+
+`alert` et `consent` lisent le même Markdown. Un lien ou une image dont l'adresse n'est
+pas en `http(s)`, un chemin de votre site, `mailto:` ou `tel:` (`data:image` pour une
+image) n'est pas suivi.
+
+Une image dit ce qu'elle montre dans `alt`. Celle qui ne fait que décorer a
+`decorative: true`, et les lecteurs d'écran la passent. `lintSpec` signale celles qui
+n'ont ni l'un ni l'autre (`image-without-text`).
+
 ### Recap
 
 Un résumé vivant, en lecture seule, de tout ce qui a été rempli jusqu'ici.
@@ -236,29 +302,32 @@ reçoit les props de la brick et renvoie un nœud virtuel :
 
 1. Décrivez-la et rendez-la.
 
-   ```tsx title="rating-brick.tsx"
+   ```tsx title="mood-brick.tsx"
    import { createBrick, h, registerBrick } from '@streamline-pulse/formkrafter-wc'
 
-   export const ratingBrick = createBrick({
+   const FACES = ['😡', '🙁', '😐', '🙂', '😍']
+
+   export const moodBrick = createBrick({
      type: 'input',
      dataType: 'number',
-     id: 'rating',
-     name: 'Rating',
+     id: 'mood',
+     name: 'Mood',
      category: 'Inputs',
-     defaultConfigs: { label: 'Note' },
+     defaultConfigs: { label: 'Humeur' },
      render: (props) =>
        h(
          'div',
          { class: { 'fk-field': true } },
-         ...[1, 2, 3, 4, 5].map((star) =>
+         ...FACES.map((face, index) =>
            h(
              'button',
              {
                type: 'button',
-               'aria-label': `${star} étoiles`,
-               onClick: () => props.onDataChange?.(star),
+               'aria-label': `${index + 1} sur 5`,
+               'aria-pressed': String(props.data === index + 1),
+               onClick: () => props.onDataChange?.(index + 1),
              },
-             star <= Number(props.data ?? 0) ? '★' : '☆'
+             face
            )
          )
        ),
@@ -268,11 +337,11 @@ reçoit les props de la brick et renvoie un nœud virtuel :
 2. Enregistrez-la une fois, avant le montage du builder.
 
    ```ts
-   registerBrick(ratingBrick)
+   registerBrick(moodBrick)
    ```
 
 3. Elle apparaît désormais dans la palette sous sa `category`, et se rend partout
-   où un spec utilise `"id": "rating"`.
+   où un spec utilise `"id": "mood"`.
 
 </Steps>
 

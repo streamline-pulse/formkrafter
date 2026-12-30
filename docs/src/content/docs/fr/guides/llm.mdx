@@ -38,9 +38,10 @@ import schema from '@streamline-pulse/formkrafter-core/schema/form-spec.strict.s
 
 Le schéma est généré à partir du catalogue de briques du core
 (`BRICK_CATALOG`). Un modèle peut écrire ces briques : `text`, `textarea`,
-`email`, `url`, `phone`, `number`, `date`, `time`, `datetime`, `checkbox`,
-`select`, `radio`, `multi-select`, `select-boxes`, `data-grid`, `content`,
-`group`, `row`, `column`. Les autres (pièces d'identité, cartes, envois de
+`email`, `url`, `phone`, `country`, `number`, `date`, `time`, `datetime`,
+`checkbox`, `yes-no`, `consent`, `rating`, `select`, `radio`, `multi-select`,
+`select-boxes`, `data-grid`, `heading`, `content`, `alert`, `group`, `row`,
+`column`. Les autres (pièces d'identité, cartes, envois de
 fichiers, signatures, étapes…) dépendent de vos services ou de choix de
 conception ; `AI_EXCLUDED_BRICKS` donne la raison, brique par brique.
 
@@ -84,7 +85,8 @@ const verdict = validateFormData(spec, answers, 'fr')
 
 `fromStrictSpec` déballe `form`, retire les `null`, rétablit `type`, `dataType`
 et `name` d'après l'id de la brique, et transforme `hiddenWhen` /
-`disabledWhen` en règles. Elle lève une erreur pour un id de brique absent du
+`disabledWhen` en règles. Elle ajoute ce que le schéma ne demande pas au modèle :
+un `phone` a son pays à côté, un `content` se lit en Markdown. Elle lève une erreur pour un id de brique absent du
 catalogue. Elle n'ajoute pas d'`uid` : le rendu et la validation n'en ont pas
 besoin, et le builder pose les siens.
 

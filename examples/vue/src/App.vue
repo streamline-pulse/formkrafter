@@ -57,30 +57,33 @@ services.specSourceService = {
  * Registered once, then usable from any spec by its id. `h` comes from the
  * wc package so the app needs no Stencil dependency of its own.
  */
+const FACES = ['😡', '🙁', '😐', '🙂', '😍']
+
 registerBrick(
   createBrick({
     type: 'input',
     dataType: 'number',
-    id: 'rating',
-    name: 'Rating',
+    id: 'mood',
+    name: 'Mood',
     category: 'Inputs',
-    defaultConfigs: { label: 'Rating' },
+    defaultConfigs: { label: 'Mood' },
     render: (props) =>
       h('label', { class: { 'fk-field': true } }, [
-        h('span', { class: { 'fk-field__label': true } }, String(props.configs?.label ?? 'Rating')),
+        h('span', { class: { 'fk-field__label': true } }, String(props.configs?.label ?? 'Mood')),
         h(
           'span',
-          { class: { 'fk-rating': true } },
-          [1, 2, 3, 4, 5].map((star) =>
+          { class: { mood: true } },
+          FACES.map((face, index) =>
             h(
               'button',
               {
                 type: 'button',
-                'aria-label': `${star} stars`,
-                class: { 'fk-rating__star': true },
-                onClick: () => props.onDataChange?.(star),
+                'aria-label': `${index + 1} out of 5`,
+                'aria-pressed': String(props.data === index + 1),
+                class: { mood__face: true },
+                onClick: () => props.onDataChange?.(index + 1),
               },
-              star <= Number(props.data ?? 0) ? '★' : '☆'
+              face
             )
           )
         ),
@@ -118,7 +121,7 @@ const notes: Record<string, string> = {
   rules: 'Pick “Shipping” — a JSON Logic rule reveals the address field, and hidden fields are excluded from validation.',
   grid: 'A collection: each row validates on its own and errors report as members[0].email.',
   nested: 'The address block is a separate spec, resolved at render time through services.specSourceService.',
-  custom: 'A star-rating brick registered at runtime with registerBrick, validated like any built-in.',
+  custom: 'A mood brick registered at runtime with registerBrick, validated like any built-in.',
 }
 
 /* -------------------------------------------------------------- builder -- */

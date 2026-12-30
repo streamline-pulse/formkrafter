@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as ExamplesAuthContextRouteImport } from './routes/examples/auth-context'
+import { Route as ExamplesContentRouteImport } from './routes/examples/content'
 import { Route as ExamplesCustomBrickRouteImport } from './routes/examples/custom-brick'
 import { Route as ExamplesDataGridRouteImport } from './routes/examples/data-grid'
 import { Route as ExamplesFormioImportRouteImport } from './routes/examples/formio-import'
@@ -37,6 +38,11 @@ const PlaygroundRoute = PlaygroundRouteImport.update({
 const ExamplesAuthContextRoute = ExamplesAuthContextRouteImport.update({
   id: '/examples/auth-context',
   path: '/examples/auth-context',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamplesContentRoute = ExamplesContentRouteImport.update({
+  id: '/examples/content',
+  path: '/examples/content',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExamplesCustomBrickRoute = ExamplesCustomBrickRouteImport.update({
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/playground': typeof PlaygroundRoute
   '/examples/auth-context': typeof ExamplesAuthContextRoute
+  '/examples/content': typeof ExamplesContentRoute
   '/examples/custom-brick': typeof ExamplesCustomBrickRoute
   '/examples/data-grid': typeof ExamplesDataGridRoute
   '/examples/formio-import': typeof ExamplesFormioImportRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/playground': typeof PlaygroundRoute
   '/examples/auth-context': typeof ExamplesAuthContextRoute
+  '/examples/content': typeof ExamplesContentRoute
   '/examples/custom-brick': typeof ExamplesCustomBrickRoute
   '/examples/data-grid': typeof ExamplesDataGridRoute
   '/examples/formio-import': typeof ExamplesFormioImportRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/playground': typeof PlaygroundRoute
   '/examples/auth-context': typeof ExamplesAuthContextRoute
+  '/examples/content': typeof ExamplesContentRoute
   '/examples/custom-brick': typeof ExamplesCustomBrickRoute
   '/examples/data-grid': typeof ExamplesDataGridRoute
   '/examples/formio-import': typeof ExamplesFormioImportRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/playground'
     | '/examples/auth-context'
+    | '/examples/content'
     | '/examples/custom-brick'
     | '/examples/data-grid'
     | '/examples/formio-import'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/'
     | '/playground'
     | '/examples/auth-context'
+    | '/examples/content'
     | '/examples/custom-brick'
     | '/examples/data-grid'
     | '/examples/formio-import'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/'
     | '/playground'
     | '/examples/auth-context'
+    | '/examples/content'
     | '/examples/custom-brick'
     | '/examples/data-grid'
     | '/examples/formio-import'
@@ -200,6 +212,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PlaygroundRoute: typeof PlaygroundRoute
   ExamplesAuthContextRoute: typeof ExamplesAuthContextRoute
+  ExamplesContentRoute: typeof ExamplesContentRoute
   ExamplesCustomBrickRoute: typeof ExamplesCustomBrickRoute
   ExamplesDataGridRoute: typeof ExamplesDataGridRoute
   ExamplesFormioImportRoute: typeof ExamplesFormioImportRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/examples/auth-context'
       fullPath: '/examples/auth-context'
       preLoaderRoute: typeof ExamplesAuthContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/examples/content': {
+      id: '/examples/content'
+      path: '/examples/content'
+      fullPath: '/examples/content'
+      preLoaderRoute: typeof ExamplesContentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/examples/custom-brick': {
@@ -320,6 +340,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PlaygroundRoute: PlaygroundRoute,
   ExamplesAuthContextRoute: ExamplesAuthContextRoute,
+  ExamplesContentRoute: ExamplesContentRoute,
   ExamplesCustomBrickRoute: ExamplesCustomBrickRoute,
   ExamplesDataGridRoute: ExamplesDataGridRoute,
   ExamplesFormioImportRoute: ExamplesFormioImportRoute,

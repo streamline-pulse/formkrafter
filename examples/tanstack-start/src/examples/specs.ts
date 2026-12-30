@@ -35,6 +35,106 @@ export const contactSpec: BrickSpec = column('contact', [
   },
 ])
 
+export const registrationSpec: BrickSpec = column('registration', [
+  {
+    type: 'output',
+    dataType: 'void',
+    id: 'heading',
+    name: 'Heading',
+    configs: {
+      label: { en: 'Workshop registration', fr: "Inscription à l'atelier" },
+      description: { en: 'It takes two minutes.', fr: 'Deux minutes suffisent.' },
+      level: 2,
+    },
+  },
+  {
+    type: 'output',
+    dataType: 'void',
+    id: 'alert',
+    name: 'Notice',
+    configs: {
+      variant: 'info',
+      label: { en: 'Before you start', fr: 'Avant de commencer' },
+      content: {
+        en: 'Seats are **limited**. We confirm by phone.',
+        fr: 'Les places sont **limitées**. Nous confirmons par téléphone.',
+      },
+    },
+  },
+  {
+    type: 'input',
+    dataType: 'string',
+    id: 'country',
+    name: 'Country',
+    configs: {
+      key: 'country',
+      label: { en: 'Country', fr: 'Pays' },
+      preferredCountries: 'BJ, TG, CI, SN',
+    },
+    validations: [{ validator: 'required' }],
+  },
+  {
+    type: 'input',
+    dataType: 'string',
+    id: 'phone',
+    name: 'Phone',
+    configs: {
+      key: 'phone',
+      label: { en: 'Phone', fr: 'Téléphone' },
+      countryPicker: true,
+      preferredCountries: 'BJ, TG, CI, SN',
+      defaultCountry: 'BJ',
+    },
+    validations: [{ validator: 'required' }],
+  },
+  {
+    type: 'input',
+    dataType: 'boolean',
+    id: 'yes-no',
+    name: 'Yes / no',
+    configs: {
+      key: 'first_time',
+      label: { en: 'Is it your first workshop?', fr: 'Est-ce votre premier atelier ?' },
+    },
+    validations: [{ validator: 'required' }],
+  },
+  {
+    type: 'input',
+    dataType: 'number',
+    id: 'rating',
+    name: 'Rating',
+    configs: {
+      key: 'last_rating',
+      label: { en: 'How was the last one?', fr: 'Et le dernier, qu’en avez-vous pensé ?' },
+      stars: 5,
+    },
+    rules: [
+      {
+        name: 'only-for-regulars',
+        type: 'jsonLogic',
+        logic: { '!==': [{ var: 'first_time' }, false] },
+        effects: [{ property: { target: 'hidden', type: 'boolean' }, boolean: true }],
+      },
+    ],
+  },
+  { type: 'output', dataType: 'void', id: 'divider', name: 'Divider', configs: {} },
+  {
+    type: 'input',
+    dataType: 'boolean',
+    id: 'consent',
+    name: 'Consent',
+    configs: {
+      key: 'terms',
+      label: { en: 'I accept the terms', fr: "J'accepte les conditions" },
+      content: {
+        en: 'Your answers are used for this workshop only, and deleted after:\n\n- the attendance list;\n- the certificate.',
+        fr: "Vos réponses servent à cet atelier seulement, puis sont effacées :\n\n- la liste de présence ;\n- l'attestation.",
+      },
+    },
+    validations: [{ validator: 'required' }],
+  },
+])
+
 export const wizardSpec: BrickSpec = column('wizard', [
   {
     type: 'panel',
@@ -342,7 +442,7 @@ export const rulesSpec: BrickSpec = column('rules', [
   },
 ])
 
-export const ratingSpec: BrickSpec = column('rating', [
+export const moodSpec: BrickSpec = column('mood', [
   {
     type: 'input',
     dataType: 'string',
@@ -353,12 +453,12 @@ export const ratingSpec: BrickSpec = column('rating', [
   {
     type: 'input',
     dataType: 'number',
-    id: 'rating',
-    name: 'Rating',
-    configs: { key: 'rating', label: 'How was it?' },
+    id: 'mood',
+    name: 'Mood',
+    configs: { key: 'mood', label: 'How was it?' },
     validations: [
       { validator: 'required' },
-      { validator: 'min', value: 3, message: 'We aim for at least 3 stars 😉' },
+      { validator: 'min', value: 3, message: 'We aim for at least 3 out of 5 😉' },
     ],
   },
 ])

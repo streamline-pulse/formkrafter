@@ -167,9 +167,9 @@ import {
 registerNativeBrick(
   createNativeBrick({
     type: 'input',
-    id: 'rating',
+    id: 'mood',
     render: (props) => (
-      <Stars value={props.data} onChange={props.onDataChange} error={props.error} />
+      <Faces value={props.data} onChange={props.onDataChange} error={props.error} />
     ),
   }),
 )
