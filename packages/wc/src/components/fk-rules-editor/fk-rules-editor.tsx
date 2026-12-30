@@ -1,6 +1,6 @@
 import { Component, Event, Prop, State, h } from '@stencil/core';
 import type { EventEmitter } from '@stencil/core';
-import { services } from '@streamline-pulse/formkrafter-core';
+import { loadJsRuntime, services } from '@streamline-pulse/formkrafter-core';
 import type { BrickSpec, Effect, Rule } from '@streamline-pulse/formkrafter-core';
 import {
   OPERATORS,
@@ -125,13 +125,16 @@ export class FkRulesEditor {
     }
   }
 
-  private commitCode(index: number, code: string) {
+  private async commitCode(index: number, code: string) {
+    this.updateRule(index, { code });
+    const { path } = this;
+    await loadJsRuntime().catch(() => undefined);
+    if (this.path !== path) return;
     const validation = services.jsRunnerService.validateJs(`(() => {${code}})();`);
     this.codeErrors = {
       ...this.codeErrors,
       [index]: validation.valid ? '' : (validation.error?.message ?? 'Invalid code'),
     };
-    this.updateRule(index, { code });
   }
 
   private updateEffect(ruleIndex: number, effectIndex: number, effect: Effect) {

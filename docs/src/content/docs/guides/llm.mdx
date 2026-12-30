@@ -33,8 +33,9 @@ import schema from '@streamline-pulse/formkrafter-core/schema/form-spec.strict.s
 
 The schema is generated from the core's brick catalog (`BRICK_CATALOG`). A
 model can write these bricks: `text`, `textarea`, `email`, `url`, `phone`,
-`number`, `date`, `time`, `datetime`, `checkbox`, `select`, `radio`,
-`multi-select`, `select-boxes`, `data-grid`, `content`, `group`, `row`, `column`.
+`country`, `number`, `date`, `time`, `datetime`, `checkbox`, `yes-no`, `consent`,
+`rating`, `select`, `radio`, `multi-select`, `select-boxes`, `data-grid`, `heading`,
+`content`, `alert`, `group`, `row`, `column`.
 The others (identity documents, maps, uploads, signatures, steppers…) depend on
 your services or on design decisions; `AI_EXCLUDED_BRICKS` says why, brick by brick.
 
@@ -77,7 +78,9 @@ const verdict = validateFormData(spec, answers, 'fr')
 ```
 
 `fromStrictSpec` unwraps `form`, drops the nulls, restores `type`, `dataType` and
-`name` from the brick id, and turns `hiddenWhen` / `disabledWhen` into rules. It
+`name` from the brick id, and turns `hiddenWhen` / `disabledWhen` into rules. It adds
+what the schema does not ask the model for: a `phone` has its country beside it, a
+`content` is read as Markdown. It
 throws on a brick id the catalog does not list. It does not add `uid`s: the
 renderer and the validator do not need them, and the builder adds its own.
 

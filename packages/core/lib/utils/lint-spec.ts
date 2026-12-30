@@ -8,7 +8,8 @@ export type SpecIssueCode =
     | "duplicate-key"
     | "collection-without-children"
     | "content-in-row"
-    | "options-not-in-form";
+    | "options-not-in-form"
+    | "image-without-text";
 
 export interface SpecIssue {
     code: SpecIssueCode;
@@ -82,9 +83,17 @@ export function lintSpec(spec?: BrickSpec): SpecIssue[] {
             });
         }
 
+        if (brick.id === "image" && brick.configs?.src && !brick.configs.alt && brick.configs.decorative !== true) {
+            issues.push({
+                code: "image-without-text",
+                path,
+                message: "this image has no alternative text and is not marked as decorative — somebody who cannot see it is told nothing",
+            });
+        }
+
         if (isRow(brick)) {
             for (const [index, child] of (brick.children ?? []).entries()) {
-                if (child?.type !== "output") continue;
+                if (child?.type !== "output" || child.id === "image") continue;
                 issues.push({
                     code: "content-in-row",
                     path: `${path}.${index}`,

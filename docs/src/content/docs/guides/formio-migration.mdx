@@ -23,6 +23,9 @@ hundred forms and get a work list instead of a stack trace.
    const { spec, warnings } = convertFormioForm(formioJson)
    ```
 
+   In a browser, `await loadJsRuntime()` first: the converter
+   [reads the JavaScript](../rules/#loaded-on-demand) of the custom checks.
+
 2. Review the warnings. Unknown components are skipped and listed here rather
    than aborting the conversion.
 

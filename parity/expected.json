@@ -1004,6 +1004,7 @@
               "terms": {
                 "type": "boolean",
                 "nullable": false,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Valeur invalide"
                 }
@@ -1011,6 +1012,7 @@
               "marketing": {
                 "type": "boolean",
                 "nullable": true,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Valeur invalide"
                 }
@@ -1018,6 +1020,7 @@
               "custom_consent": {
                 "type": "boolean",
                 "nullable": false,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Valeur invalide"
                 }
@@ -1036,8 +1039,10 @@
               "phone": {
                 "type": "string",
                 "nullable": true,
+                "format": "phone-e164",
                 "errorMessage": {
-                  "type": "Valeur invalide"
+                  "type": "Valeur invalide",
+                  "format": "Numéro de téléphone invalide"
                 }
               },
               "local_phone": {
@@ -1063,7 +1068,7 @@
             "errorMessage": {
               "required": {
                 "tags": "Ce champ est obligatoire",
-                "terms": "Ce champ est obligatoire",
+                "terms": "Vous devez accepter pour continuer",
                 "custom_consent": "Acceptez les conditions"
               }
             },
@@ -1077,7 +1082,9 @@
             {
               "valid": false,
               "errors": {
-                "tags": "Sélectionnez au moins 1 élément(s)"
+                "tags": "Sélectionnez au moins 1 élément(s)",
+                "terms": "Vous devez accepter pour continuer",
+                "custom_consent": "Acceptez les conditions"
               }
             },
             {
@@ -1099,12 +1106,15 @@
             {
               "valid": false,
               "errors": {
+                "phone": "Numéro de téléphone invalide",
                 "meta": "Valeur invalide"
               }
             },
             {
-              "valid": true,
-              "errors": {}
+              "valid": false,
+              "errors": {
+                "phone": "Numéro de téléphone invalide"
+              }
             },
             {
               "valid": false,
@@ -1141,6 +1151,7 @@
               "terms": {
                 "type": "boolean",
                 "nullable": false,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Invalid value"
                 }
@@ -1148,6 +1159,7 @@
               "marketing": {
                 "type": "boolean",
                 "nullable": true,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Invalid value"
                 }
@@ -1155,6 +1167,7 @@
               "custom_consent": {
                 "type": "boolean",
                 "nullable": false,
+                "missingUnlessTrue": true,
                 "errorMessage": {
                   "type": "Invalid value"
                 }
@@ -1173,8 +1186,10 @@
               "phone": {
                 "type": "string",
                 "nullable": true,
+                "format": "phone-e164",
                 "errorMessage": {
-                  "type": "Invalid value"
+                  "type": "Invalid value",
+                  "format": "Invalid phone number"
                 }
               },
               "local_phone": {
@@ -1200,7 +1215,7 @@
             "errorMessage": {
               "required": {
                 "tags": "This field is required",
-                "terms": "This field is required",
+                "terms": "You must accept to continue",
                 "custom_consent": "Acceptez les conditions"
               }
             },
@@ -1214,7 +1229,9 @@
             {
               "valid": false,
               "errors": {
-                "tags": "Select at least 1 item(s)"
+                "tags": "Select at least 1 item(s)",
+                "terms": "You must accept to continue",
+                "custom_consent": "Acceptez les conditions"
               }
             },
             {
@@ -1236,12 +1253,15 @@
             {
               "valid": false,
               "errors": {
+                "phone": "Invalid phone number",
                 "meta": "Invalid value"
               }
             },
             {
-              "valid": true,
-              "errors": {}
+              "valid": false,
+              "errors": {
+                "phone": "Invalid phone number"
+              }
             },
             {
               "valid": false,
@@ -8583,6 +8603,587 @@
               "errors": {
                 "kind": "Choose a value from the list"
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "countries, phones, ratings and consents",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string",
+                "nullable": false,
+                "format": "country",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Choose a country from the list"
+                }
+              },
+              "near": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "countries": [
+                  "BJ",
+                  "TG"
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Choose a country from the list",
+                  "countries": "Choose a country from the list"
+                }
+              },
+              "listed": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "countries": [
+                  "CI",
+                  "SN"
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Choose a country from the list",
+                  "countries": "Choose a country from the list"
+                }
+              },
+              "unknown_list": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Choose a country from the list"
+                }
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true,
+                "format": "phone-e164",
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid phone number"
+                }
+              },
+              "local": {
+                "type": "string",
+                "nullable": true,
+                "format": "phone-e164",
+                "countries": [
+                  "BJ",
+                  "FR"
+                ],
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "format": "Invalid phone number",
+                  "countries": "Choose a country from the list"
+                }
+              },
+              "free": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "service": {
+                "type": "number",
+                "nullable": false,
+                "stars": 5,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "stars": "Give a rating from 1 to 5"
+                }
+              },
+              "wide": {
+                "type": "number",
+                "nullable": true,
+                "stars": 10,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "stars": "Give a rating from 1 to 10"
+                }
+              },
+              "odd": {
+                "type": "number",
+                "nullable": true,
+                "stars": 4,
+                "errorMessage": {
+                  "type": "Invalid value",
+                  "stars": "Give a rating from 1 to 4"
+                }
+              },
+              "own_scale": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "adult": {
+                "type": "boolean",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "terms": {
+                "type": "boolean",
+                "nullable": false,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "news": {
+                "type": "boolean",
+                "nullable": true,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              },
+              "worded": {
+                "type": "boolean",
+                "nullable": false,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [
+              "country",
+              "service",
+              "adult",
+              "terms",
+              "worded"
+            ],
+            "errorMessage": {
+              "required": {
+                "country": "This field is required",
+                "service": "This field is required",
+                "adult": "This field is required",
+                "terms": "You must accept to continue",
+                "worded": "Accept the terms"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choose a country from the list",
+                "near": "Choose a country from the list",
+                "listed": "Choose a country from the list",
+                "unknown_list": "Choose a country from the list",
+                "phone": "Invalid phone number",
+                "local": "Choose a country from the list",
+                "service": "Give a rating from 1 to 5",
+                "wide": "Give a rating from 1 to 10",
+                "odd": "Give a rating from 1 to 4",
+                "adult": "This field is required",
+                "terms": "You must accept to continue",
+                "worded": "Accept the terms"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choose a country from the list",
+                "phone": "Invalid phone number",
+                "local": "Invalid phone number",
+                "service": "Give a rating from 1 to 5",
+                "wide": "Invalid value",
+                "terms": "Invalid value",
+                "adult": "This field is required",
+                "worded": "Accept the terms"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choose a country from the list",
+                "phone": "Invalid phone number",
+                "local": "Invalid phone number",
+                "service": "Give a rating from 1 to 5",
+                "terms": "Invalid value",
+                "adult": "This field is required",
+                "worded": "Accept the terms"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Invalid value",
+                "near": "Choose a country from the list",
+                "phone": "Invalid phone number",
+                "service": "Invalid value",
+                "adult": "This field is required",
+                "terms": "You must accept to continue",
+                "worded": "Accept the terms"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "This field is required",
+                "service": "This field is required",
+                "adult": "This field is required",
+                "terms": "You must accept to continue",
+                "worded": "Accept the terms"
+              }
+            }
+          ]
+        },
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string",
+                "nullable": false,
+                "format": "country",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Choisissez un pays de la liste"
+                }
+              },
+              "near": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "countries": [
+                  "BJ",
+                  "TG"
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Choisissez un pays de la liste",
+                  "countries": "Choisissez un pays de la liste"
+                }
+              },
+              "listed": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "countries": [
+                  "CI",
+                  "SN"
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Choisissez un pays de la liste",
+                  "countries": "Choisissez un pays de la liste"
+                }
+              },
+              "unknown_list": {
+                "type": "string",
+                "nullable": true,
+                "format": "country",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Choisissez un pays de la liste"
+                }
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true,
+                "format": "phone-e164",
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Numéro de téléphone invalide"
+                }
+              },
+              "local": {
+                "type": "string",
+                "nullable": true,
+                "format": "phone-e164",
+                "countries": [
+                  "BJ",
+                  "FR"
+                ],
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "format": "Numéro de téléphone invalide",
+                  "countries": "Choisissez un pays de la liste"
+                }
+              },
+              "free": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "service": {
+                "type": "number",
+                "nullable": false,
+                "stars": 5,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "stars": "Donnez une note de 1 à 5"
+                }
+              },
+              "wide": {
+                "type": "number",
+                "nullable": true,
+                "stars": 10,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "stars": "Donnez une note de 1 à 10"
+                }
+              },
+              "odd": {
+                "type": "number",
+                "nullable": true,
+                "stars": 4,
+                "errorMessage": {
+                  "type": "Valeur invalide",
+                  "stars": "Donnez une note de 1 à 4"
+                }
+              },
+              "own_scale": {
+                "type": "number",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "adult": {
+                "type": "boolean",
+                "nullable": false,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "terms": {
+                "type": "boolean",
+                "nullable": false,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "news": {
+                "type": "boolean",
+                "nullable": true,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "worded": {
+                "type": "boolean",
+                "nullable": false,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [
+              "country",
+              "service",
+              "adult",
+              "terms",
+              "worded"
+            ],
+            "errorMessage": {
+              "required": {
+                "country": "Ce champ est obligatoire",
+                "service": "Ce champ est obligatoire",
+                "adult": "Ce champ est obligatoire",
+                "terms": "Vous devez accepter pour continuer",
+                "worded": "Acceptez les conditions"
+              }
+            },
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choisissez un pays de la liste",
+                "near": "Choisissez un pays de la liste",
+                "listed": "Choisissez un pays de la liste",
+                "unknown_list": "Choisissez un pays de la liste",
+                "phone": "Numéro de téléphone invalide",
+                "local": "Choisissez un pays de la liste",
+                "service": "Donnez une note de 1 à 5",
+                "wide": "Donnez une note de 1 à 10",
+                "odd": "Donnez une note de 1 à 4",
+                "adult": "Ce champ est obligatoire",
+                "terms": "Vous devez accepter pour continuer",
+                "worded": "Acceptez les conditions"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choisissez un pays de la liste",
+                "phone": "Numéro de téléphone invalide",
+                "local": "Numéro de téléphone invalide",
+                "service": "Donnez une note de 1 à 5",
+                "wide": "Valeur invalide",
+                "terms": "Valeur invalide",
+                "adult": "Ce champ est obligatoire",
+                "worded": "Acceptez les conditions"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Choisissez un pays de la liste",
+                "phone": "Numéro de téléphone invalide",
+                "local": "Numéro de téléphone invalide",
+                "service": "Donnez une note de 1 à 5",
+                "terms": "Valeur invalide",
+                "adult": "Ce champ est obligatoire",
+                "worded": "Acceptez les conditions"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Valeur invalide",
+                "near": "Choisissez un pays de la liste",
+                "phone": "Numéro de téléphone invalide",
+                "service": "Valeur invalide",
+                "adult": "Ce champ est obligatoire",
+                "terms": "Vous devez accepter pour continuer",
+                "worded": "Acceptez les conditions"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "country": "Ce champ est obligatoire",
+                "service": "Ce champ est obligatoire",
+                "adult": "Ce champ est obligatoire",
+                "terms": "Vous devez accepter pour continuer",
+                "worded": "Acceptez les conditions"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "consent and country in rows and by rule",
+      "lint": [],
+      "locales": [
+        {
+          "locale": "fr",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "guardian": {
+                "type": "boolean",
+                "nullable": true,
+                "missingUnlessTrue": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              },
+              "people": {
+                "type": "array",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Valeur invalide"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": false,
+              "errors": {
+                "guardian": "Vous devez accepter pour continuer",
+                "people[0].birth": "Choisissez un pays de la liste",
+                "people[0].phone": "Numéro de téléphone invalide",
+                "people[0].ok": "Vous devez accepter pour continuer"
+              }
+            },
+            {
+              "valid": false,
+              "errors": {
+                "guardian": "Vous devez accepter pour continuer"
+              }
+            },
+            {
+              "valid": true,
+              "errors": {}
+            },
+            {
+              "valid": true,
+              "errors": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "content bricks",
+      "lint": [
+        {
+          "code": "image-without-text",
+          "path": "0.3",
+          "message": "this image has no alternative text and is not marked as decorative — somebody who cannot see it is told nothing"
+        },
+        {
+          "code": "content-in-row",
+          "path": "0.7.2",
+          "message": "heading brick in a row takes a column like a field and reads as a label without one — place it above or below the row"
+        }
+      ],
+      "locales": [
+        {
+          "locale": "en",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "nullable": true,
+                "errorMessage": {
+                  "type": "Invalid value"
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "results": [
+            {
+              "valid": true,
+              "errors": {}
             }
           ]
         }

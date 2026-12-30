@@ -1,9 +1,9 @@
 import type { BrickSpec } from "../utils/brick-spec.js";
-import { buildValidationSchema, iterateSchemaBricks, labelled } from "../utils/brick-spec.js";
+import { buildValidationSchema, iterateSchemaBricks, labelled, requiredMessage } from "../utils/brick-spec.js";
 import { resolveLocalizedText } from "../utils/localized-text.js";
 import { validationWarnings } from "../utils/lint-spec.js";
 import { defaultValidationMessage } from "./default-messages.js";
-import { evalBrickCode, getAffectedProperties } from "../brick/utils.js";
+import { evalBrickCode, getAffectedProperties, requireJsRuntime } from "../brick/utils.js";
 import { compileSchema, type CompiledSchema, type FormSchema } from "./schema-check.js";
 import type { FormClock } from "../utils/moments.js";
 import { rowScope } from "../utils/brick-spec.js";
@@ -153,7 +153,7 @@ const ruleEffects = (
         const key = brick.configs?.key;
         if (isHidden && key) hidden.add(key);
         if (key && affected?.required === false) required.set(key, false);
-        if (key && affected?.required === true) required.set(key, labelled(defaultValidationMessage("required", locale), brick, locale));
+        if (key && affected?.required === true) required.set(key, labelled(requiredMessage(brick, locale), brick, locale));
 
         if (brick.type === "collection") return;
         for (const child of brick.children ?? []) walk(child, isHidden);
@@ -172,6 +172,7 @@ export const validateBrickSpecDataDetailed = (
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
+    requireJsRuntime(brickSpec, "validateBrickSpecDataDetailed");
     const { validate } = compiledValidator(brickSpec, locale);
 
     const dataMap =
@@ -242,6 +243,7 @@ export const validateFormData = (
 ): ValidationResult => {
     const failure = validationSchemaFailure(brickSpec, locale);
     if (failure) return refused(failure, locale);
+    requireJsRuntime(brickSpec, "validateFormData");
 
     const present = stripEmpty(data);
     // Every check of a submission reads the same instant.

@@ -128,13 +128,29 @@ pub fn lint_spec(spec: &Value) -> Vec<SpecIssue> {
             });
         }
 
+        let configs = configs_of(brick);
+        let is_set = |name: &str| configs.get(name).is_some_and(truthy);
+        if brick.get("id").and_then(Value::as_str) == Some("image")
+            && is_set("src")
+            && !is_set("alt")
+            && configs.get("decorative") != Some(&Value::Bool(true))
+        {
+            issues.push(SpecIssue {
+                code: "image-without-text",
+                path: path.clone(),
+                message: "this image has no alternative text and is not marked as decorative — somebody who cannot see it is told nothing".to_string(),
+                key: None,
+            });
+        }
+
         if brick_type == Some("panel") && brick.get("id").and_then(Value::as_str) == Some("row") {
             if let Some(Value::Array(children)) = brick.get("children") {
                 for (index, child) in children.iter().enumerate() {
                     let Some(child) = child.as_object() else {
                         continue;
                     };
-                    if child.get("type").and_then(Value::as_str) != Some("output") {
+                    let text = |name: &str| child.get(name).and_then(Value::as_str);
+                    if text("type") != Some("output") || text("id") == Some("image") {
                         continue;
                     }
                     issues.push(SpecIssue {

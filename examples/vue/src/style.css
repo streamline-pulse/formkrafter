@@ -178,17 +178,21 @@ fk-form-builder {
   background: var(--bg);
 }
 
-/* ---- custom rating brick ---- */
-.fk-rating {
+/* ---- custom mood brick ---- */
+.mood {
   display: inline-flex;
   gap: 0.15rem;
 }
 
-.fk-rating__star {
+.mood__face {
   border: 0;
   background: none;
   padding: 0 0.1rem;
   font-size: 1.35rem;
   line-height: 1;
-  color: var(--accent);
+  opacity: 0.45;
+}
+
+.mood__face[aria-pressed='true'] {
+  opacity: 1;
 }

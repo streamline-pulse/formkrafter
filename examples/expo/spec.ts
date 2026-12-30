@@ -375,16 +375,16 @@ export const customSpec = cast({
       name: 'Content',
       configs: {
         content:
-          'The stars below are a custom brick registered with registerNativeBrick.',
+          'The faces below are a custom brick registered with registerNativeBrick.',
       },
     },
     {
       type: 'input',
       dataType: 'number',
-      id: 'rating',
-      name: 'Rating',
+      id: 'mood',
+      name: 'Mood',
       configs: {
-        key: 'rating',
+        key: 'mood',
         label: { en: 'How was it?', fr: "C'était comment ?" },
       },
       validations: [{ validator: 'required' }],
@@ -413,7 +413,7 @@ export const customSpec = cast({
         {
           name: 'only-when-rated-low',
           type: 'jsonLogic',
-          logic: { '>': [{ var: 'rating' }, 3] },
+          logic: { '>': [{ var: 'mood' }, 3] },
           effects: [
             { property: { target: 'hidden', type: 'boolean' }, boolean: true },
           ],

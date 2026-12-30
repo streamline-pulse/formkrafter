@@ -3,6 +3,7 @@
 use serde_json::{Map, Value};
 
 use crate::checks::{calculated_check, schema_check};
+use crate::countries::parse_country_list;
 use crate::js::{self, Js};
 use crate::messages::{default_validation_message, labelled};
 use crate::moments::{align_limit, resolve_moment, Moment, MomentKind};
@@ -193,6 +194,25 @@ fn message_or_default(
     message_of(raw, locale).unwrap_or_else(|| default_validation_message(validator, locale, value))
 }
 
+/// The default message of an empty required field: a consent has its own.
+pub(crate) fn required_validator(brick: &Map<String, Value>) -> &'static str {
+    match brick.get("id").and_then(Value::as_str) {
+        Some("consent") => "consent",
+        _ => "required",
+    }
+}
+
+/// How many stars a rating shows: `configs.stars`, from 2 to 10; 5 when it is not a number.
+fn rating_stars(configs: &Map<String, Value>) -> u64 {
+    let stars = configs.get("stars").map(Js::from_json);
+    let stars = (js::to_number(&stars.unwrap_or(Js::Null)) + 0.5).floor();
+    if stars >= 2.0 {
+        stars.min(10.0) as u64
+    } else {
+        5
+    }
+}
+
 /// The Ajv schema of the spec's top level, exactly as `buildValidationSchema` builds it.
 ///
 /// It holds `nullable` and ajv-errors `errorMessage` keywords; collections are a single `array`
@@ -381,6 +401,36 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                     Value::String(default_validation_message("registry", locale, None)),
                 );
             }
+            Some("country") => {
+                prop.insert("format".to_string(), Value::String("country".to_string()));
+                messages.insert(
+                    "format".to_string(),
+                    Value::String(default_validation_message("country", locale, None)),
+                );
+            }
+            Some("phone") if configs.get("countryPicker") == Some(&Value::Bool(true)) => {
+                prop.insert(
+                    "format".to_string(),
+                    Value::String("phone-e164".to_string()),
+                );
+                messages.insert(
+                    "format".to_string(),
+                    Value::String(default_validation_message("phone", locale, None)),
+                );
+            }
+            // Without `stars`, it may be a brick the app registered under this id, with its own
+            // scale.
+            Some("rating") if configs.get("stars").is_some_and(|stars| !stars.is_null()) => {
+                let stars = Value::from(rating_stars(configs));
+                messages.insert(
+                    "stars".to_string(),
+                    Value::String(default_validation_message("rating", locale, Some(&stars))),
+                );
+                prop.insert("stars".to_string(), stars);
+            }
+            Some("consent") => {
+                prop.insert("missingUnlessTrue".to_string(), Value::Bool(true));
+            }
             Some("mrz") => {
                 prop.insert("mrzValid".to_string(), Value::Bool(true));
                 messages.insert(
@@ -389,6 +439,18 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                 );
             }
             _ => {}
+        }
+
+        let format = prop.get("format").and_then(Value::as_str);
+        if matches!(format, Some("country" | "phone-e164")) {
+            let countries = parse_country_list(configs.get("countries"));
+            if !countries.is_empty() {
+                prop.insert("countries".to_string(), Value::from(countries));
+                messages.insert(
+                    "countries".to_string(),
+                    Value::String(default_validation_message("country", locale, None)),
+                );
+            }
         }
 
         checks.extend(calculated_check(configs, &data_type, locale));
@@ -414,7 +476,7 @@ pub fn build_validation_schema(spec: &Map<String, Value>, locale: Option<&str>) 
                 Value::String(labelled(
                     message_or_default(
                         required_validation.get("message"),
-                        "required",
+                        required_validator(brick),
                         None,
                         locale,
                     ),

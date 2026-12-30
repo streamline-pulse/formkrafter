@@ -96,6 +96,28 @@ runSandboxed('return items.filter((i) => i > 2)', { items: [1, 2, 3] })
 // → [3]
 ```
 
+### Loaded on demand
+
+In a browser, the parser (about 35 KB gzipped) is downloaded only for a form that
+contains JavaScript: a rule, an effect, a custom check, or a list computed by code.
+`fk-form-render` waits for it before it shows such a form. Servers, workers and React
+Native have it from the start.
+
+Code of your own that checks a form or runs the sandbox in a browser waits for it too:
+
+```ts
+import { loadJsRuntime, prepareJsRuntime, validateFormData } from '@streamline-pulse/formkrafter-core'
+
+await prepareJsRuntime(spec) // loads nothing for a form without JavaScript
+validateFormData(spec, data)
+
+await loadJsRuntime() // before runSandboxed, or convertFormioForm
+```
+
+Forgotten, the call that needed it throws `JsRuntimeNotReadyError`: `validateFormData`,
+`validateBrickSpecData`, `prepareFormData` and `collectUniqueChecks` for a form with
+JavaScript, `runSandboxed` for any code. The message names the function and what to await.
+
 <Aside type="danger">
 A trusted environment can opt back into full JavaScript by swapping the runner:
 

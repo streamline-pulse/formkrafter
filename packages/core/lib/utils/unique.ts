@@ -2,7 +2,7 @@ import type { BrickSpec } from "./brick-spec.js";
 import { labelled, rowScope } from "./brick-spec.js";
 import { isEmptyValue, withoutEmpty } from "./calculate.js";
 import { resolveLocalizedText } from "./localized-text.js";
-import { getAffectedProperties } from "../brick/utils.js";
+import { getAffectedProperties, requireJsRuntime } from "../brick/utils.js";
 import { defaultValidationMessage } from "../validators/default-messages.js";
 import { services } from "../services/index.js";
 
@@ -45,6 +45,7 @@ const hasUnique = (spec: BrickSpec): boolean => {
  */
 export function collectUniqueChecks(spec: BrickSpec, data: unknown, locale?: string, context?: Data): UniqueCheck[] {
     if (!hasUnique(spec)) return [];
+    requireJsRuntime(spec, "collectUniqueChecks");
     const checks: UniqueCheck[] = [];
 
     const walk = (brick: BrickSpec, present: Data, scope: Data, at: string, field: string, parentHidden: boolean) => {

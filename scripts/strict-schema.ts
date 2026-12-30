@@ -43,7 +43,7 @@ const OPERATORS: Record<string, string> = {
 const nullable = (schema: Schema): Schema =>
   "$ref" in schema || "anyOf" in schema || schema.type === "object" || schema.type === "array"
     ? { anyOf: [schema, { type: "null" }] }
-    : { ...schema, type: [schema.type, "null"] };
+    : { ...schema, type: [schema.type, "null"], ...(Array.isArray(schema.enum) ? { enum: [...schema.enum, null] } : {}) };
 
 const object = (properties: Record<string, Schema>, description?: string): Schema => ({
   type: "object",
@@ -55,6 +55,7 @@ const object = (properties: Record<string, Schema>, description?: string): Schem
 
 const configSchema = (config: CatalogConfig): Schema => {
   if (config.kind === "options") return { type: "array", description: config.description, items: { $ref: "#/$defs/option" } };
+  if (config.kind === "choice") return { type: "string", enum: [...config.values], description: config.description };
   return { type: config.kind === "number" ? "number" : "string", description: config.description };
 };
 
@@ -78,7 +79,7 @@ const brickSchema = (brick: CatalogBrick): Schema => {
   }
   for (const [name, config] of Object.entries(brick.configs)) {
     const schema = configSchema(config);
-    configs[name] = config.kind === "options" || brick.id === "content" ? schema : nullable(schema);
+    configs[name] = config.kind === "options" || ("required" in config && config.required) ? schema : nullable(schema);
   }
   const start = defaultValue(brick);
   if (start && brick.type === "input") configs.defaultValue = start;

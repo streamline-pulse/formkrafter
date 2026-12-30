@@ -4,8 +4,9 @@ import {
   contactSpec,
   gridSpec,
   i18nSpec,
+  moodSpec,
   nestedFormSpec,
-  ratingSpec,
+  registrationSpec,
   remoteSpec,
   rulesSpec,
   wizardSpec,
@@ -15,13 +16,14 @@ import type { BrickSpec } from '@streamline-pulse/formkrafter-core'
 
 export const templates: Record<string, BrickSpec> = {
   'simple-form': contactSpec,
+  content: registrationSpec,
   wizard: wizardSpec,
   multilingual: i18nSpec,
   'remote-selects': remoteSpec,
   'data-grid': gridSpec,
   'auth-context': authSpec,
   rules: rulesSpec,
-  'custom-brick': ratingSpec,
+  'custom-brick': moodSpec,
   'nested-form': nestedFormSpec,
 }
 
@@ -46,6 +48,12 @@ export const exampleCatalog: ExampleGroup[] = [
         nav: () => m.ex_simple_nav(),
         intro: () => m.ex_simple_intro(),
         templateId: 'simple-form',
+      },
+      {
+        slug: 'content',
+        nav: () => m.ex_content_nav(),
+        intro: () => m.ex_content_intro(),
+        templateId: 'content',
       },
       {
         slug: 'wizard',

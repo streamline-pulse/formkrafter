@@ -11,6 +11,9 @@ export const TRANSLATABLE_CONFIGS = [
   "content",
   "tooltip",
   "submitLabel",
+  "alt",
+  "yesLabel",
+  "noLabel",
 ] as const;
 
 export type TranslatableKind =

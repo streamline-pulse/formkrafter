@@ -295,6 +295,9 @@
           },
           "additionalProperties": false
         },
+        "format": { "description": "On a content: \"markdown\" for bold, italic, code, links and lists; \"html\" for markup, cleaned before it is shown. Plain text when absent." },
+        "countryPicker": { "type": "boolean", "description": "On a phone: the country is chosen beside the number, and the answer is an international number (+2290197123456), checked as such." },
+        "countries": { "description": "On a country, or a phone with countryPicker: the only countries accepted, as ISO codes, \"BJ, TG\" or a list. All of them when empty." },
         "clearWhenHidden": {
           "type": "boolean",
           "description": "Empties the field when a rule hides it. On a panel, for every field inside."

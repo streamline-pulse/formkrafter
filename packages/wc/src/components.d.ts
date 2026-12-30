@@ -485,6 +485,43 @@ export namespace Components {
         "required": boolean;
         "value"?: number;
     }
+    /**
+     * A phone number: its country, then the number as it is dialled there. The value is both,
+     * in E.164 (+2290197123456). The country chosen is kept here, for the value alone cannot
+     * tell apart those that share a dial code (+1, +7…).
+     */
+    interface FkPhoneInput {
+        "accessibleLabel"?: string;
+        /**
+          * The countries offered: ISO codes, `"BJ, TG"` or a list; all of them when empty.
+         */
+        "countries"?: unknown;
+        /**
+          * @default false
+         */
+        "disabled": boolean;
+        /**
+          * @default false
+         */
+        "invalid": boolean;
+        "locale"?: string;
+        "mask"?: string;
+        "placeholder"?: string;
+        "preferredCountries"?: unknown;
+        /**
+          * @default false
+         */
+        "readOnly": boolean;
+        /**
+          * @default false
+         */
+        "required": boolean;
+        /**
+          * The country offered first, as long as neither the value nor the person gives one.
+         */
+        "startingCountry"?: string;
+        "value"?: string;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -749,6 +786,10 @@ export interface FkKeyValueCustomEvent<T> extends CustomEvent<T> {
 export interface FkNumberInputCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLFkNumberInputElement;
+}
+export interface FkPhoneInputCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLFkPhoneInputElement;
 }
 export interface FkPropertyPanelCustomEvent<T> extends CustomEvent<T> {
     detail: T;
@@ -1129,6 +1170,28 @@ declare global {
         prototype: HTMLFkNumberInputElement;
         new (): HTMLFkNumberInputElement;
     };
+    interface HTMLFkPhoneInputElementEventMap {
+        "phoneChange": string | undefined;
+    }
+    /**
+     * A phone number: its country, then the number as it is dialled there. The value is both,
+     * in E.164 (+2290197123456). The country chosen is kept here, for the value alone cannot
+     * tell apart those that share a dial code (+1, +7…).
+     */
+    interface HTMLFkPhoneInputElement extends Components.FkPhoneInput, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLFkPhoneInputElementEventMap>(type: K, listener: (this: HTMLFkPhoneInputElement, ev: FkPhoneInputCustomEvent<HTMLFkPhoneInputElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLFkPhoneInputElementEventMap>(type: K, listener: (this: HTMLFkPhoneInputElement, ev: FkPhoneInputCustomEvent<HTMLFkPhoneInputElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLFkPhoneInputElement: {
+        prototype: HTMLFkPhoneInputElement;
+        new (): HTMLFkPhoneInputElement;
+    };
     interface HTMLFkPropertyPanelElementEventMap {
         "brickConfigsChange": BrickConfigsChangeDetail;
         "brickValidationsChange": BrickValidationsChangeDetail;
@@ -1346,6 +1409,7 @@ declare global {
         "fk-geo-map": HTMLFkGeoMapElement;
         "fk-key-value": HTMLFkKeyValueElement;
         "fk-number-input": HTMLFkNumberInputElement;
+        "fk-phone-input": HTMLFkPhoneInputElement;
         "fk-property-panel": HTMLFkPropertyPanelElement;
         "fk-rules-editor": HTMLFkRulesEditorElement;
         "fk-select-input": HTMLFkSelectInputElement;
@@ -1856,6 +1920,44 @@ declare namespace LocalJSX {
         "required"?: boolean;
         "value"?: number;
     }
+    /**
+     * A phone number: its country, then the number as it is dialled there. The value is both,
+     * in E.164 (+2290197123456). The country chosen is kept here, for the value alone cannot
+     * tell apart those that share a dial code (+1, +7…).
+     */
+    interface FkPhoneInput {
+        "accessibleLabel"?: string;
+        /**
+          * The countries offered: ISO codes, `"BJ, TG"` or a list; all of them when empty.
+         */
+        "countries"?: unknown;
+        /**
+          * @default false
+         */
+        "disabled"?: boolean;
+        /**
+          * @default false
+         */
+        "invalid"?: boolean;
+        "locale"?: string;
+        "mask"?: string;
+        "onPhoneChange"?: (event: FkPhoneInputCustomEvent<string | undefined>) => void;
+        "placeholder"?: string;
+        "preferredCountries"?: unknown;
+        /**
+          * @default false
+         */
+        "readOnly"?: boolean;
+        /**
+          * @default false
+         */
+        "required"?: boolean;
+        /**
+          * The country offered first, as long as neither the value nor the person gives one.
+         */
+        "startingCountry"?: string;
+        "value"?: string;
+    }
     interface FkPropertyPanel {
         /**
           * The answers a list can follow, as the author knows them: the fields and what the host adds.
@@ -2184,6 +2286,18 @@ declare namespace LocalJSX {
         "invalid": boolean;
         "required": boolean;
     }
+    interface FkPhoneInputAttributes {
+        "value": string;
+        "startingCountry": string;
+        "locale": string;
+        "mask": string;
+        "placeholder": string;
+        "accessibleLabel": string;
+        "disabled": boolean;
+        "readOnly": boolean;
+        "invalid": boolean;
+        "required": boolean;
+    }
     interface FkPropertyPanelAttributes {
         "path": string;
         "locale": string;
@@ -2261,6 +2375,7 @@ declare namespace LocalJSX {
         "fk-geo-map": Omit<FkGeoMap, keyof FkGeoMapAttributes> & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes]?: FkGeoMap[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `attr:${K}`]?: FkGeoMapAttributes[K] } & { [K in keyof FkGeoMap & keyof FkGeoMapAttributes as `prop:${K}`]?: FkGeoMap[K] };
         "fk-key-value": Omit<FkKeyValue, keyof FkKeyValueAttributes> & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes]?: FkKeyValue[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `attr:${K}`]?: FkKeyValueAttributes[K] } & { [K in keyof FkKeyValue & keyof FkKeyValueAttributes as `prop:${K}`]?: FkKeyValue[K] };
         "fk-number-input": Omit<FkNumberInput, keyof FkNumberInputAttributes> & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes]?: FkNumberInput[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `attr:${K}`]?: FkNumberInputAttributes[K] } & { [K in keyof FkNumberInput & keyof FkNumberInputAttributes as `prop:${K}`]?: FkNumberInput[K] };
+        "fk-phone-input": Omit<FkPhoneInput, keyof FkPhoneInputAttributes> & { [K in keyof FkPhoneInput & keyof FkPhoneInputAttributes]?: FkPhoneInput[K] } & { [K in keyof FkPhoneInput & keyof FkPhoneInputAttributes as `attr:${K}`]?: FkPhoneInputAttributes[K] } & { [K in keyof FkPhoneInput & keyof FkPhoneInputAttributes as `prop:${K}`]?: FkPhoneInput[K] };
         "fk-property-panel": Omit<FkPropertyPanel, keyof FkPropertyPanelAttributes> & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes]?: FkPropertyPanel[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `attr:${K}`]?: FkPropertyPanelAttributes[K] } & { [K in keyof FkPropertyPanel & keyof FkPropertyPanelAttributes as `prop:${K}`]?: FkPropertyPanel[K] };
         "fk-rules-editor": Omit<FkRulesEditor, keyof FkRulesEditorAttributes> & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes]?: FkRulesEditor[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `attr:${K}`]?: FkRulesEditorAttributes[K] } & { [K in keyof FkRulesEditor & keyof FkRulesEditorAttributes as `prop:${K}`]?: FkRulesEditor[K] };
         "fk-select-input": Omit<FkSelectInput, keyof FkSelectInputAttributes> & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes]?: FkSelectInput[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `attr:${K}`]?: FkSelectInputAttributes[K] } & { [K in keyof FkSelectInput & keyof FkSelectInputAttributes as `prop:${K}`]?: FkSelectInput[K] };
@@ -2329,6 +2444,12 @@ declare module "@stencil/core" {
              * A number written the way of the language, its thousands apart once the field is left.
              */
             "fk-number-input": LocalJSX.IntrinsicElements["fk-number-input"] & JSXBase.HTMLAttributes<HTMLFkNumberInputElement>;
+            /**
+             * A phone number: its country, then the number as it is dialled there. The value is both,
+             * in E.164 (+2290197123456). The country chosen is kept here, for the value alone cannot
+             * tell apart those that share a dial code (+1, +7…).
+             */
+            "fk-phone-input": LocalJSX.IntrinsicElements["fk-phone-input"] & JSXBase.HTMLAttributes<HTMLFkPhoneInputElement>;
             "fk-property-panel": LocalJSX.IntrinsicElements["fk-property-panel"] & JSXBase.HTMLAttributes<HTMLFkPropertyPanelElement>;
             "fk-rules-editor": LocalJSX.IntrinsicElements["fk-rules-editor"] & JSXBase.HTMLAttributes<HTMLFkRulesEditorElement>;
             "fk-select-input": LocalJSX.IntrinsicElements["fk-select-input"] & JSXBase.HTMLAttributes<HTMLFkSelectInputElement>;

@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, mock, setSystemTime, test } from
 const Platform = { OS: 'ios' }
 mock.module('react-native', () => ({
   View: 'View', Text: 'Text', TextInput: 'TextInput', Switch: 'Switch', Modal: 'Modal', Pressable: 'Pressable',
-  FlatList: 'FlatList', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', Platform,
+  FlatList: 'FlatList', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator', Image: 'Image',
+  Linking: { openURL: async () => true }, Platform,
 }))
 mock.module('@react-native-community/datetimepicker', () => ({ default: 'DateTimePicker' }))
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true

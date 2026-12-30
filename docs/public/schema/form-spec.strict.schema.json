@@ -451,7 +451,7 @@
           "enum": [
             "phone"
           ],
-          "description": "A phone number."
+          "description": "A phone number: its country, then the number as dialled there. Stored in international form, +2290197123456."
         },
         "configs": {
           "type": "object",
@@ -483,7 +483,28 @@
                 "string",
                 "null"
               ],
-              "description": "Input mask: 9 a digit, other characters inserted as they are, for example +228 99 99 99 99."
+              "description": "Input mask of the number without its dial code: 9 a digit, other characters inserted as they are. Only when every number is of one country."
+            },
+            "defaultCountry": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The country chosen at the start: an ISO code, when the form is for one country."
+            },
+            "countries": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The only countries offered: ISO codes, for example BJ, TG. All of them when null."
+            },
+            "preferredCountries": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The countries listed first: ISO codes, for example BJ, TG."
             },
             "defaultValue": {
               "type": [
@@ -499,6 +520,131 @@
             "description",
             "placeholder",
             "mask",
+            "defaultCountry",
+            "countries",
+            "preferredCountries",
+            "defaultValue"
+          ],
+          "additionalProperties": false
+        },
+        "validations": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validation"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disabledWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "validations",
+        "hiddenWhen",
+        "disabledWhen",
+        "requiredWhen"
+      ],
+      "additionalProperties": false
+    },
+    "brick_country": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "country"
+          ],
+          "description": "A country, chosen by its name and stored as its ISO code (BJ)."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "The answer's name in the form data: letters, digits and _, unique in the form. Rules read it with var."
+            },
+            "label": {
+              "type": "string",
+              "description": "The question, as the person reads it."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Help shown under the question."
+            },
+            "placeholder": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Example shown in the empty control."
+            },
+            "countries": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The only countries offered: ISO codes, for example BJ, TG. All of them when null."
+            },
+            "preferredCountries": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The countries listed first: ISO codes, for example BJ, TG."
+            },
+            "defaultValue": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The answer at the start."
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "description",
+            "placeholder",
+            "countries",
+            "preferredCountries",
             "defaultValue"
           ],
           "additionalProperties": false
@@ -1045,6 +1191,332 @@
             "key",
             "label",
             "description",
+            "defaultValue"
+          ],
+          "additionalProperties": false
+        },
+        "validations": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validation"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disabledWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "validations",
+        "hiddenWhen",
+        "disabledWhen",
+        "requiredWhen"
+      ],
+      "additionalProperties": false
+    },
+    "brick_yes_no": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "yes-no"
+          ],
+          "description": "A question answered by yes or no. Unlike a checkbox, no is an answer: use it when both must be told apart from no answer."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "The answer's name in the form data: letters, digits and _, unique in the form. Rules read it with var."
+            },
+            "label": {
+              "type": "string",
+              "description": "The question, as the person reads it."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Help shown under the question."
+            },
+            "yesLabel": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Replaces Yes."
+            },
+            "noLabel": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Replaces No."
+            },
+            "defaultValue": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The answer at the start."
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "description",
+            "yesLabel",
+            "noLabel",
+            "defaultValue"
+          ],
+          "additionalProperties": false
+        },
+        "validations": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validation"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disabledWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "validations",
+        "hiddenWhen",
+        "disabledWhen",
+        "requiredWhen"
+      ],
+      "additionalProperties": false
+    },
+    "brick_consent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "consent"
+          ],
+          "description": "Terms to accept. With the validator required, the form is refused until the box is ticked. The label takes Markdown links."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "The answer's name in the form data: letters, digits and _, unique in the form. Rules read it with var."
+            },
+            "label": {
+              "type": "string",
+              "description": "The question, as the person reads it."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Help shown under the question."
+            },
+            "content": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The text to accept, shown above the box. One paragraph per line; lines starting with - make a list; **bold**, *italic* and [links](https://…) are understood."
+            },
+            "defaultValue": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "The answer at the start."
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "description",
+            "content",
+            "defaultValue"
+          ],
+          "additionalProperties": false
+        },
+        "validations": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/validation"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disabledWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requiredWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "validations",
+        "hiddenWhen",
+        "disabledWhen",
+        "requiredWhen"
+      ],
+      "additionalProperties": false
+    },
+    "brick_rating": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "rating"
+          ],
+          "description": "An opinion given in stars, from 1."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "The answer's name in the form data: letters, digits and _, unique in the form. Rules read it with var."
+            },
+            "label": {
+              "type": "string",
+              "description": "The question, as the person reads it."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Help shown under the question."
+            },
+            "stars": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "How many stars, 2 to 10; 5 when null."
+            },
+            "defaultValue": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The answer at the start."
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "description",
+            "stars",
             "defaultValue"
           ],
           "additionalProperties": false
@@ -1655,6 +2127,63 @@
       ],
       "additionalProperties": false
     },
+    "brick_heading": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "heading"
+          ],
+          "description": "A title above a part of the form. Put it above a row, not in it."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "The title."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "A line under the title."
+            },
+            "level": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "1 for the title of the form, 2 for a part, 3 and 4 inside it; 2 when null."
+            }
+          },
+          "required": [
+            "label",
+            "description",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "hiddenWhen"
+      ],
+      "additionalProperties": false
+    },
     "brick_content": {
       "type": "object",
       "properties": {
@@ -1670,10 +2199,74 @@
           "properties": {
             "content": {
               "type": "string",
-              "description": "The text, one paragraph per line."
+              "description": "The text. One paragraph per line; lines starting with - make a list; **bold**, *italic* and [links](https://…) are understood."
             }
           },
           "required": [
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        "hiddenWhen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/logic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "configs",
+        "hiddenWhen"
+      ],
+      "additionalProperties": false
+    },
+    "brick_alert": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "alert"
+          ],
+          "description": "A notice that must be seen: a deadline, a risk, what to have at hand. Rare, or none is seen."
+        },
+        "configs": {
+          "type": "object",
+          "properties": {
+            "variant": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "info",
+                "warning",
+                "success",
+                "danger",
+                null
+              ],
+              "description": "What the notice is; info when null."
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Its title; the kind of notice when null."
+            },
+            "content": {
+              "type": "string",
+              "description": "The notice. One paragraph per line; lines starting with - make a list; **bold**, *italic* and [links](https://…) are understood."
+            }
+          },
+          "required": [
+            "variant",
+            "label",
             "content"
           ],
           "additionalProperties": false
@@ -1859,6 +2452,9 @@
           "$ref": "#/$defs/brick_phone"
         },
         {
+          "$ref": "#/$defs/brick_country"
+        },
+        {
           "$ref": "#/$defs/brick_number"
         },
         {
@@ -1872,6 +2468,15 @@
         },
         {
           "$ref": "#/$defs/brick_checkbox"
+        },
+        {
+          "$ref": "#/$defs/brick_yes_no"
+        },
+        {
+          "$ref": "#/$defs/brick_consent"
+        },
+        {
+          "$ref": "#/$defs/brick_rating"
         },
         {
           "$ref": "#/$defs/brick_select"
@@ -1889,7 +2494,13 @@
           "$ref": "#/$defs/brick_data_grid"
         },
         {
+          "$ref": "#/$defs/brick_heading"
+        },
+        {
           "$ref": "#/$defs/brick_content"
+        },
+        {
+          "$ref": "#/$defs/brick_alert"
         },
         {
           "$ref": "#/$defs/brick_group"
@@ -1920,6 +2531,9 @@
           "$ref": "#/$defs/brick_phone"
         },
         {
+          "$ref": "#/$defs/brick_country"
+        },
+        {
           "$ref": "#/$defs/brick_number"
         },
         {
@@ -1933,6 +2547,15 @@
         },
         {
           "$ref": "#/$defs/brick_checkbox"
+        },
+        {
+          "$ref": "#/$defs/brick_yes_no"
+        },
+        {
+          "$ref": "#/$defs/brick_consent"
+        },
+        {
+          "$ref": "#/$defs/brick_rating"
         },
         {
           "$ref": "#/$defs/brick_select"

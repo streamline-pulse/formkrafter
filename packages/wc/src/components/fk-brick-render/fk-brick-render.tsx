@@ -74,6 +74,9 @@ export class FkBrickRender {
   @Event() brickDuplicate!: EventEmitter<BrickPathDetail>;
   @Event() brickReviewChange!: EventEmitter<BrickReviewChangeDetail>;
 
+  // Random rather than counted: a page may hold two copies of this package.
+  private fieldId = `fk-${Math.random().toString(36).slice(2)}`;
+
   private currentData = (): unknown =>
     getBrickData(this.brickSpec, this.readData ? this.readData() : this.data);
 
@@ -160,6 +163,7 @@ export class FkBrickRender {
       reviewable: this.reviewable && !editing,
       editableKeys: this.editableKeys,
       path: this.path,
+      fieldId: this.fieldId,
       editable: editing,
       children: childNodes,
       validations: editing ? spec.validations : effectiveValidations(spec, affected.required),

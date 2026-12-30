@@ -1,13 +1,16 @@
-import { type Options, parse } from "acorn";
+import type { Options } from "acorn";
+import { isJsRuntimeReady, jsParser } from "./js-runtime.js";
 import type { JsRunnerService, JsValidationResult } from "./js-runner-service.js";
 
 export class UnsafeEvalJsRunnerService implements JsRunnerService {
+  isReady = isJsRuntimeReady;
+
   validateJs(
     js: string,
     options: Options = { ecmaVersion: "latest", allowReturnOutsideFunction: true }
   ): JsValidationResult {
     try {
-      parse(js, options);
+      jsParser()(js, options);
       return { valid: true };
     } catch (error) {
       return {

@@ -8,6 +8,8 @@ import type { Rule } from "../rules/rule.js";
 import type { BrickType } from "./brick-type.js";
 import type { BrickBaseConfigs } from "./common-brick-props.js";
 import type { BrickStyles } from "../utils/brick-styles.js";
+import { parseCountryList } from "./countries.js";
+import { ratingStars } from "./rating.js";
 import { alignLimit, formatIsoMoment, resolveMoment, type FormClock, type MomentBound, type MomentKind } from "./moments.js";
 
 /** One column of a row: `auto`, `min-content`, `max-content`, `2fr`, `12rem`, `30%`, or `minmax(a, b)` of those. */
@@ -156,6 +158,10 @@ export function labelled(message: string, brick: Pick<BrickSpec, "configs">, loc
     return message.split("{label}").join(String(name ?? key ?? ""));
 }
 
+/** What an empty required field says when the form gives no message of its own. */
+export const requiredMessage = (brick: Pick<BrickSpec, "id">, locale?: string): string =>
+    defaultValidationMessage(brick.id === "consent" ? "consent" : "required", locale);
+
 export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
     if (!brickSpecs) return;
 
@@ -257,6 +263,25 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
             property.format = `registry-${format}`;
             messages.format = defaultValidationMessage("registry", locale);
         }
+        if (brick.id === "country") {
+            property.format = "country";
+            messages.format = defaultValidationMessage("country", locale);
+        }
+        if (brick.id === "phone" && brick.configs?.countryPicker === true) {
+            property.format = "phone-e164";
+            messages.format = defaultValidationMessage("phone", locale);
+        }
+        const countries = property.format === "country" || property.format === "phone-e164" ? parseCountryList(brick.configs?.countries) : [];
+        if (countries.length) {
+            property.countries = countries;
+            messages.countries = defaultValidationMessage("country", locale);
+        }
+        // Without `stars`, it may be a brick the app registered under this id, with its own scale.
+        if (brick.id === "rating" && brick.configs?.stars != null) {
+            property.stars = ratingStars(brick.configs);
+            messages.stars = defaultValidationMessage("rating", locale, property.stars);
+        }
+        if (brick.id === "consent") property.missingUnlessTrue = true;
         if (brick.id === "mrz") {
             property.mrzValid = true;
             messages.mrzValid = defaultValidationMessage("mrz", locale);
@@ -274,7 +299,7 @@ export function buildValidationSchema(brickSpecs?: BrickSpec, locale?: string) {
         if (isRequired) {
             required.push(key);
             requiredErrorMessage[key] = labelled(
-                messageOf(isRequired.message) ?? defaultValidationMessage("required", locale),
+                messageOf(isRequired.message) ?? requiredMessage(brick, locale),
                 brick,
                 locale
             );

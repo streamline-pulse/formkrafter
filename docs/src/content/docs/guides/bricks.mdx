@@ -1,12 +1,12 @@
 ---
 title: Bricks
-description: The 46 built-in bricks, the behaviors worth knowing about each family, and how to register bricks of your own.
+description: The 54 built-in bricks, the behaviors worth knowing about each family, and how to register bricks of your own.
 ---
 
 import { Aside, Steps, CardGrid, LinkCard } from '@astrojs/starlight/components'
 
 A brick is one node in a [form spec](../form-specs/) — a field, a layout
-container, or a piece of output. Forty-six ship in the box, and the registry that
+container, or a piece of output. Fifty-four ship in the box, and the registry that
 holds them is open: your own bricks are registered the same way and appear in
 the same palette.
 
@@ -17,13 +17,18 @@ the same palette.
 | Brick `id` | Data type | Notes |
 |---|---|---|
 | `text`, `textarea`, `password` | string | `text` supports masks and adornments |
-| `email`, `url`, `phone` | string | paired with the matching validators |
+| `email`, `url` | string | paired with the matching validators |
+| `phone` | string | free text, or with `countryPicker` [a country and a number](#countries-and-phones) stored as `+2290197123456` |
+| `country` | string | an ISO code (`BJ`), chosen by its name in the language of the form |
 | `number` | number | `min` / `max` / `step`, `thousands` |
 | `date`, `datetime` | string | typed, or picked in a calendar that greys out what the [date checks](../validation/#dates-and-times) refuse |
 | `time` | string | native picker |
 | `select`, `radio` | string | single choice |
 | `multi-select`, `select-boxes`, `tags` | array | multiple choice |
 | `checkbox` | boolean | inline label |
+| `yes-no` | boolean | two buttons, so that “no” is an answer; `yesLabel`, `noLabel` |
+| `consent` | boolean | a box under the text to accept (`content`); when required, [it must be ticked](#consent) |
+| `rating` | number | `stars` to give, 2 to 10 (5 by default) |
 | `signature` | string | canvas, stored as a data URL |
 | `address` | object | composite field |
 | `code` | string | CodeMirror, loaded lazily |
@@ -60,10 +65,21 @@ the same palette.
 | `stepper` | panel | wizard with per-step validation |
 | `tabs` | panel | optional validate-before-leaving |
 | `nested-form` | panel | references another form by `specRef` |
-| `content` | output | static rich text |
 | `recap` | output | live summary of the whole form |
 
-#### Rows
+### Content
+
+What the form says without asking anything. These bricks hold no data.
+
+| Brick `id` | Type | Notes |
+|---|---|---|
+| `heading` | output | a title (`label`) of `level` 1 to 4, a real `h1` to `h4`, with a subtitle (`description`) |
+| `content` | output | a text: plain, [Markdown](#texts-and-markdown) or HTML, as its `format` says |
+| `alert` | output | a notice of a `variant` (`info`, `warning`, `success`, `danger`), with a title (`label`) and a Markdown text (`content`) |
+| `image` | output | `src`, its alternative text (`alt`) or `decorative: true`, a caption (`description`) and a `width` |
+| `divider` | output | a line between two parts |
+
+### Rows
 
 The fields of a `row` share its width. A field hidden by a rule takes no
 column and no gap: the fields still shown share the whole row. A row, column or
@@ -94,7 +110,7 @@ adjust it:
   ] }
 ```
 
-##### Dense tables
+#### Dense tables
 
 Track sizes and hidden labels together make a row of a table: a checkbox, a
 select and an address on one line, in a 560px container.
@@ -124,7 +140,7 @@ select and an address on one line, in a 560px container.
 
 A `content` brick belongs above or below a row, not in it: there it would take
 a column and read as a label without a field. `lintSpec` reports it as
-`content-in-row`.
+`content-in-row`. An `image` may stand beside a field.
 
 ## Behaviors worth knowing
 
@@ -216,6 +232,53 @@ Any other character is a literal and inserts itself — with the mask
 `+229 99 99 99 99`, the user only types digits: the prefix and the spaces
 appear on their own.
 
+### Countries and phones
+
+`country` and a `phone` with `countryPicker: true` take the same settings, as ISO codes:
+
+| Config | Effect |
+|---|---|
+| `countries` | the only countries offered, `"BJ, TG"`; the others are refused, in the browser and on the server |
+| `preferredCountries` | the ones at the top of the list |
+| `defaultCountry` | the country a phone starts on |
+
+Without `defaultCountry`, a phone starts on the only country offered, or on the one of
+the form's language (`fr-BJ`). Otherwise the person chooses. A number pasted with its
+`+` or `00` brings its country along, and the first `0` of a French number is dropped,
+where the one of a number in Benin is kept.
+
+A phone without `countryPicker` is the free text it always was. Phones added from the
+builder's palette have it.
+
+### Consent
+
+`content` is the text to accept, in Markdown, and the `label` can carry a link to the
+whole of it. A `required` consent must be `true`: a box ticked and unticked is refused,
+where a `checkbox` would keep its `false`.
+
+```json
+{ "type": "input", "dataType": "boolean", "id": "consent", "name": "Consent",
+  "configs": { "key": "terms", "label": "I accept the [terms](https://example.org/terms)" },
+  "validations": [{ "validator": "required" }] }
+```
+
+### Texts and Markdown
+
+`content` reads its text as its `format` says:
+
+- absent: plain text, one paragraph per line;
+- `markdown`: `**bold**`, `*italic*`, `` `code` ``, `[links](https://…)`, bullet and
+  numbered lists. Nothing else is read, and HTML in it shows as text;
+- `html`: HTML, cleaned of scripts, styles and event handlers.
+
+`alert` and `consent` read the same Markdown. A link or an image whose address is not
+`http(s)`, a path of your site, `mailto:` or `tel:` (`data:image` for an image) is not
+followed.
+
+An image says what it shows in `alt`. One that only decorates has `decorative: true`,
+and screen readers skip it. `lintSpec` reports the ones that have neither as
+`image-without-text`.
+
 ### Recap
 
 A live, read-only summary of everything filled so far. `groupBySections` turns
@@ -231,29 +294,32 @@ receives the brick's props and returns a virtual node:
 
 1. Describe and render it.
 
-   ```tsx title="rating-brick.tsx"
+   ```tsx title="mood-brick.tsx"
    import { createBrick, h, registerBrick } from '@streamline-pulse/formkrafter-wc'
 
-   export const ratingBrick = createBrick({
+   const FACES = ['😡', '🙁', '😐', '🙂', '😍']
+
+   export const moodBrick = createBrick({
      type: 'input',
      dataType: 'number',
-     id: 'rating',
-     name: 'Rating',
+     id: 'mood',
+     name: 'Mood',
      category: 'Inputs',
-     defaultConfigs: { label: 'Rating' },
+     defaultConfigs: { label: 'Mood' },
      render: (props) =>
        h(
          'div',
          { class: { 'fk-field': true } },
-         ...[1, 2, 3, 4, 5].map((star) =>
+         ...FACES.map((face, index) =>
            h(
              'button',
              {
                type: 'button',
-               'aria-label': `${star} stars`,
-               onClick: () => props.onDataChange?.(star),
+               'aria-label': `${index + 1} out of 5`,
+               'aria-pressed': String(props.data === index + 1),
+               onClick: () => props.onDataChange?.(index + 1),
              },
-             star <= Number(props.data ?? 0) ? '★' : '☆'
+             face
            )
          )
        ),
@@ -263,18 +329,20 @@ receives the brick's props and returns a virtual node:
 2. Register it once, before the builder mounts.
 
    ```ts
-   registerBrick(ratingBrick)
+   registerBrick(moodBrick)
    ```
 
 3. It now appears in the palette under its `category`, and renders wherever a
-   spec uses `"id": "rating"`.
+   spec uses `"id": "mood"`.
 
 </Steps>
 
 <Aside>
 `h` and the `VNode` type are re-exported by `formkrafter-wc`, so your app needs
 no Stencil dependency of its own. `renderBuilder` is optional — provide it when
-the brick should look different while being edited.
+the brick should look different while being edited. `props.fieldId` is unique on
+the page: use it for the `name` of radios, or for an `id`, since the rows of a
+grid repeat the same key.
 </Aside>
 
 <Aside type="tip" title="A value made of several parts">

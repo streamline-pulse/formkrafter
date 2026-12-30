@@ -52,7 +52,7 @@ describe('brick catalog (AI profile)', () => {
     const common = ['key', 'label', 'description', 'defaultValue', 'optionsSource'];
     for (const entry of BRICK_CATALOG) {
       const defaults = Object.keys(registered.find((brick) => brick.id === entry.id)?.defaultConfigs ?? {});
-      expect(defaults.filter((key) => !common.includes(key) && !(key in entry.configs)), entry.id).toEqual([]);
+      expect(defaults.filter((key) => !common.includes(key) && !(key in entry.configs) && !(key in (entry.defaults ?? {}))), entry.id).toEqual([]);
     }
   });
 });

@@ -146,3 +146,24 @@ describe("fromStrictSpec", () => {
     expect(() => fromStrictSpec({ form: { id: "password", configs: { key: "p", label: "P" } } })).toThrow('unknown brick id "password"');
   });
 });
+
+test("fromStrictSpec writes what a brick needs and the model is not asked for", () => {
+  const brick = (id: string, configs: object) => ({ id, configs, hiddenWhen: null });
+  const spec = fromStrictSpec({
+    form: {
+      id: "column",
+      children: [
+        brick("content", { content: "Read **this**" }),
+        brick("rating", { key: "a", label: "A", stars: null }),
+        brick("rating", { key: "b", label: "B", stars: 3 }),
+        brick("phone", { key: "c", label: "C", mask: null, defaultCountry: "BJ" }),
+      ],
+    },
+  });
+  expect(spec.children!.map(({ configs }) => configs)).toEqual([
+    { content: "Read **this**", format: "markdown" },
+    { key: "a", label: "A", stars: 5 },
+    { key: "b", label: "B", stars: 3 },
+    { key: "c", label: "C", defaultCountry: "BJ", countryPicker: true },
+  ] as never);
+});

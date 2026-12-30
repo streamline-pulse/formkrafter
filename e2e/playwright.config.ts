@@ -30,7 +30,8 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // E2E_CHANNEL=chrome drives the Chrome of the machine instead of Playwright's Chromium.
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.E2E_CHANNEL } },
     // Dragging leans on what engines do differently: pointer capture, hit testing in a shadow root.
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: 'builder-drag.spec.ts' },
   ],

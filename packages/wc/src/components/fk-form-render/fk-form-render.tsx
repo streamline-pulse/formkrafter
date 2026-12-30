@@ -12,15 +12,19 @@ import {
 import type { EventEmitter } from '@stencil/core';
 import {
   ChoiceKeeper,
+  SCHEMA_ERROR_KEY,
   UniquenessKeeper,
+  awaitsJsRuntime,
   checkedWhen,
   collectUniqueChecks,
   defaultFormData,
+  defaultValidationMessage,
   expandSpec,
   hasNestedForms,
   iterateBricks,
   iterateSchemaBricks,
   prepareFormData,
+  prepareJsRuntime,
   repeatedAnswers,
   sameValue,
   validateBrickSpecDataDetailed,
@@ -204,11 +208,17 @@ export class FkFormRender {
     tidy = false
   ): Record<string, unknown> {
     // A form that is only shown keeps the answers as they were given.
-    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec()) return data;
+    if (this.editable || this.readOnly || this.disabled || !this.effectiveSpec() || this.awaitsJs()) return data;
     return prepareFormData(this.effectiveSpec(), data, {
       context: this.context,
       filling: { before, cleared: this.cleared, tidy },
     });
+  }
+
+  /** Its JavaScript is on its way, or could not be downloaded: nothing is calculated, and nothing is accepted. */
+  private awaitsJs(): boolean {
+    const spec = this.effectiveSpec();
+    return !!spec && awaitsJsRuntime(spec);
   }
 
   private effectiveSpec(): BrickSpec {
@@ -218,16 +228,17 @@ export class FkFormRender {
   private async runExpansion(): Promise<void> {
     this.expandError = undefined;
 
-    if (this.editable || !hasNestedForms(this.spec)) {
-      this.expandedSpec = undefined;
-      return;
-    }
+    const nested = !this.editable && hasNestedForms(this.spec);
+    if (!nested) this.expandedSpec = undefined;
+    // Shown before its JavaScript can run, the form would show what its rules hide.
+    if (!nested && !(this.spec && awaitsJsRuntime(this.spec))) return;
 
     const source = this.spec;
-    this.expanding = true;
+    this.expanding = !this.editable;
 
     try {
-      const expanded = await expandSpec(source);
+      const expanded = nested ? await expandSpec(source) : undefined;
+      await prepareJsRuntime(expanded ?? source);
       if (this.spec === source) {
         this.expandedSpec = expanded;
         this.currentData = this.seeded(this.currentData);
@@ -304,6 +315,7 @@ export class FkFormRender {
   @State() lookups = 0;
 
   private uniqueChecks() {
+    if (this.awaitsJs()) return [];
     return collectUniqueChecks(this.effectiveSpec(), this.currentData, this.locale, this.context);
   }
 
@@ -326,6 +338,7 @@ export class FkFormRender {
     const grids = Array.from(
       this.host.querySelectorAll('fk-data-grid')
     ) as HTMLFkDataGridElement[];
+    if (this.spec && awaitsJsRuntime(this.spec)) await this.runExpansion();
     this.currentData = this.settled(this.currentData, this.currentData, true);
     // A list that could not be read when its parent changed is asked for once more.
     await Promise.all([
@@ -392,6 +405,10 @@ export class FkFormRender {
   }
 
   private runValidation(): ValidationResult {
+    if (this.awaitsJs()) {
+      return { valid: false, errors: { [SCHEMA_ERROR_KEY]: this.expandError ?? defaultValidationMessage('schema', this.locale) } };
+    }
+
     const presentData = Object.fromEntries(
       Object.entries(this.currentData).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined

@@ -24,6 +24,9 @@ formulaires et obtenir une liste de tâches plutôt qu'une stack trace.
    const { spec, warnings } = convertFormioForm(formioJson)
    ```
 
+   Dans un navigateur, attendez d'abord `loadJsRuntime()` : le convertisseur
+   [lit le JavaScript](../rules/#chargé-à-la-demande) des contrôles personnalisés.
+
 2. Passez les avertissements en revue. Les composants inconnus sont ignorés et
    listés ici plutôt que d'interrompre la conversion.
 

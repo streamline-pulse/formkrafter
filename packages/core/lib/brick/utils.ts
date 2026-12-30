@@ -1,6 +1,8 @@
 import { jsonLogic } from "../utils/logic.js";
 import { services } from "../services/index.js";
+import { JsRuntimeNotReadyError, loadJsRuntime } from "../services/js-runtime.js";
 import type { Rule } from "../rules/rule.js";
+import { iterateBricks, type BrickSpec } from "../utils/brick-spec.js";
 
 export type CommonUtils = object;
 
@@ -24,6 +26,42 @@ export const evalBrickCode = (code: string, data?: Record<string, unknown>) => {
   } catch (error) {
     return error instanceof Error ? error : new Error(String(error));
   }
+};
+
+const hasCode = ({ rules, validations, configs }: BrickSpec): boolean =>
+  (rules ?? []).some(
+    (rule) =>
+      (rule.type === "javaScript" && !!rule.code) ||
+      (rule.effects ?? []).some((effect) => effect.property?.type === "code" && !!effect.code)
+  ) ||
+  (validations ?? []).some(({ validator, customValidator }) => validator === "custom" && !!customValidator) ||
+  (configs?.optionsSource === "js" && !!configs.optionsCode);
+
+const usesJs = new WeakMap<BrickSpec, boolean>();
+
+/** Whether showing or checking this form runs JavaScript: a rule, an effect, a custom check, a computed list. */
+export const specUsesJavaScript = (spec: BrickSpec): boolean => {
+  let uses = usesJs.get(spec);
+  if (uses === undefined) {
+    uses = false;
+    for (const { brick } of iterateBricks(spec)) uses ||= hasCode(brick);
+    usesJs.set(spec, uses);
+  }
+  return uses;
+};
+
+/** Whether this form has JavaScript that cannot run yet: {@link prepareJsRuntime} makes it ready. */
+export const awaitsJsRuntime = (spec: BrickSpec): boolean =>
+  services.jsRunnerService.isReady?.() === false && specUsesJavaScript(spec);
+
+/** Loads what the JavaScript of this form needs, if anything; renderers wait for it before they show the form. */
+export const prepareJsRuntime = async (spec: BrickSpec): Promise<void> => {
+  if (awaitsJsRuntime(spec)) await loadJsRuntime();
+};
+
+/** Throws when the JavaScript of this form cannot run yet: skipped, its rules would give a wrong answer, not a late one. */
+export const requireJsRuntime = (spec: BrickSpec, caller: string): void => {
+  if (awaitsJsRuntime(spec)) throw new JsRuntimeNotReadyError(caller);
 };
 
 const evalRule = (rule: Rule, dataMap?: Record<string, unknown>): boolean => {

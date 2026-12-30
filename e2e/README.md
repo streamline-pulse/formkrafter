@@ -13,4 +13,6 @@ The Playwright web server starts `vite preview` on port 4179 (an already-running
 bunx playwright install chromium
 ```
 
+Or drive the Chrome already on the machine, with nothing to download: `E2E_CHANNEL=chrome bun run e2e:only`.
+
 Debugging: `cd e2e && bunx playwright test --ui` (or `--headed`, `--debug`). On CI failure the HTML report is uploaded as the `playwright-report` artifact.

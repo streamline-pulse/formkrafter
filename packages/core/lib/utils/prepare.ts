@@ -1,4 +1,4 @@
-import { getAffectedProperties } from "../brick/utils.js";
+import { getAffectedProperties, requireJsRuntime } from "../brick/utils.js";
 import { rowScope, startingValue, type BrickSpec } from "./brick-spec.js";
 import { calculate, calculationOf, isEmptyValue, sameValue, withoutEmpty } from "./calculate.js";
 import type { FormClock } from "./moments.js";
@@ -155,6 +155,7 @@ const movingParts = (brick: BrickSpec): number =>
 export function prepareFormData(spec: BrickSpec, data: Data, options: PrepareOptions = {}): Data {
     const parts = movingParts(spec);
     if (!parts) return data;
+    requireJsRuntime(spec, "prepareFormData");
     const { context, clock, filling } = options;
     const level: Level = {
         host: context,

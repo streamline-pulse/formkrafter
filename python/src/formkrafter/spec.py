@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Mapping
 from datetime import datetime
 from typing import Any
 
 from formkrafter._js import to_number
 from formkrafter.checks import calculated_check, schema_check
+from formkrafter.countries import parse_country_list
 from formkrafter.messages import default_validation_message
 from formkrafter.moments import Moment, MomentKind, align_limit, format_iso_moment, local_now, resolve_moment
 from formkrafter.texts import labelled, resolve_localized_text
@@ -127,6 +129,17 @@ _NUMERIC = {
 }
 
 
+def required_validator(brick: BrickSpec) -> str:
+    """The default message of an empty required field: a consent has its own."""
+    return "consent" if brick.get("id") == "consent" else "required"
+
+
+def rating_stars(configs: Mapping[str, Any]) -> int:
+    """How many stars a rating shows: `configs.stars`, from 2 to 10; 5 when it is not a number."""
+    stars = to_number(configs.get("stars"))
+    return min(10, math.floor(min(stars, 10) + 0.5)) if stars >= 1.5 else 5
+
+
 def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, Any] | None:
     """The Ajv schema of the spec's top level, exactly as `buildValidationSchema` builds it.
 
@@ -217,6 +230,23 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
             registry = configs.get("registryFormat")
             prop["format"] = f"registry-{registry if isinstance(registry, str) and registry else 'generic'}"
             messages["format"] = default_validation_message("registry", locale)
+        if brick_id == "country":
+            prop["format"] = "country"
+            messages["format"] = default_validation_message("country", locale)
+        if brick_id == "phone" and configs.get("countryPicker") is True:
+            prop["format"] = "phone-e164"
+            messages["format"] = default_validation_message("phone", locale)
+        if prop.get("format") in ("country", "phone-e164") and (
+            countries := parse_country_list(configs.get("countries"))
+        ):
+            prop["countries"] = countries
+            messages["countries"] = default_validation_message("country", locale)
+        # Without `stars`, it may be a brick the app registered under this id, with its own scale.
+        if brick_id == "rating" and configs.get("stars") is not None:
+            prop["stars"] = rating_stars(configs)
+            messages["stars"] = default_validation_message("rating", locale, prop["stars"])
+        if brick_id == "consent":
+            prop["missingUnlessTrue"] = True
         if brick_id == "mrz":
             prop["mrzValid"] = True
             messages["mrzValid"] = default_validation_message("mrz", locale)
@@ -233,7 +263,7 @@ def build_validation_schema(spec: Any, locale: str | None = None) -> dict[str, A
         if is_required is not None:
             required.append(key)
             required_messages[key] = labelled(
-                message_or_default(is_required.get("message"), "required"), configs, locale
+                message_or_default(is_required.get("message"), required_validator(brick)), configs, locale
             )
 
     schema: dict[str, Any] = {"type": "object", "properties": properties, "required": required}

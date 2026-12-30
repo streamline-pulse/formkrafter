@@ -1,6 +1,6 @@
 # @streamline-pulse/formkrafter-wc
 
-The FormKrafter UI as **Stencil Web Components**: a drag & drop builder, a form renderer, and 46 built-in bricks. Framework wrappers ([React](../react/README.md), [Vue](../vue/README.md)) are generated from this package.
+The FormKrafter UI as **Stencil Web Components**: a drag & drop builder, a form renderer, and 54 built-in bricks. Framework wrappers ([React](../react/README.md), [Vue](../vue/README.md)) are generated from this package.
 
 ```html
 <script type="module" src=".../formkrafter-wc.esm.js"></script>
@@ -49,13 +49,17 @@ sequenceDiagram
 
 Underscore-prefixed keys injected via the `data` prop (e.g. `_authToken`) are available internally (interpolation, rules) but **excluded from every emitted payload**.
 
-## Built-in bricks (30)
+## Built-in bricks (54)
 
 | Category | Bricks |
 |---|---|
-| **Inputs** (19) | text, email, password, url, phone, textarea, number, date, time, datetime, select, multi-select, radio, select-boxes, checkbox, tags, signature, address, code (CodeMirror, lazy-loaded) |
-| **Data** (3) | file (pluggable upload, per-brick `uploadUrl`, `multiple` mode), data-grid (repeating rows, per-row validation, row reordering), hidden |
-| **Layout** (8) | content, recap (live summary of the whole form), nested-form (reference another form by `specRef`), group (fieldset), row, column, stepper (wizard), tabs |
+| **Inputs** (23) | text, email, password, url, phone (with its country), textarea, number, date, time, datetime, select, multi-select, radio, select-boxes, checkbox, yes-no, consent, rating, country, tags, signature, address, code (CodeMirror, lazy-loaded) |
+| **Content** (5) | heading, content (plain, Markdown or HTML), alert, image, divider |
+| **Geo** (4) | geo-point, geo-area, geo-address, geo-layer |
+| **Identity, Finance, Registries** (7) | national-id, mrz, tax-id, iban, money, vehicle-plate, company-registry |
+| **Time, Documents, Measures** (4) | appointment, date-range, document, measure |
+| **Data** (4) | file (pluggable upload, per-brick `uploadUrl`, `multiple` mode), data-grid (repeating rows, per-row validation, row reordering), key-value, hidden |
+| **Layout** (7) | recap (live summary of the whole form), nested-form (reference another form by `specRef`), group (fieldset), row, column, stepper (wizard), tabs |
 
 Notable behaviors:
 
@@ -63,6 +67,7 @@ Notable behaviors:
 - **data-grid** — the row template is edited like any panel; at render time each row scopes its own data; `minItems`/`maxItems` validate row counts; rows reorder with accessible up/down buttons; `validate()` reports `contacts[0].email` style keys.
 - **stepper** — per-step validation gate, optional step-click jumping, optional Submit button emitting `formSubmit`. **tabs** — optional "validate tab before leaving", arrow-key navigation.
 - **text / phone** — optional `prefix`/`suffix` adornments and a `mask` config (`9` digit, `a` letter, `A` uppercase, `*` alphanumeric; literals auto-inserted).
+- **consent** — required means ticked: `false` is refused. **country** and **phone** with `countryPicker` — `countries`, `preferredCountries`, `defaultCountry` as ISO codes; a phone is stored as `+2290197123456`.
 - **nested-form** — set `specRef` in its configs; at render time `fk-form-render` resolves it through `services.specSourceService` and inlines the referenced form (fields, validations, rules). See the [core README](../core/README.md#nested-forms) for `expandSpec`.
 - **recap** — `groupBySections` turns labelled panels into titled sections; collections render as tables.
 
@@ -72,15 +77,16 @@ Register your own bricks:
 import { createBrick, h, registerBrick } from '@streamline-pulse/formkrafter-wc'
 
 registerBrick(createBrick({
-  type: 'input', dataType: 'number', id: 'rating', name: 'Rating', category: 'Inputs',
-  defaultConfigs: { label: 'Rating' },
+  type: 'input', dataType: 'number', id: 'mood', name: 'Mood', category: 'Inputs',
+  defaultConfigs: { label: 'Mood' },
   render: (props) =>
     h('div', { class: { 'fk-field': true } },
-      ...[1, 2, 3, 4, 5].map((star) =>
+      ...['🙁', '😐', '🙂'].map((face, index) =>
         h('button', {
           type: 'button',
-          onClick: () => props.onDataChange?.(star),
-        }, '★')
+          'aria-label': `${index + 1} out of 3`,
+          onClick: () => props.onDataChange?.(index + 1),
+        }, face)
       )
     ),
 }))
@@ -92,19 +98,17 @@ registerBrick(createBrick({
 
 ## Bundle size
 
-Measured on v0.34.0 with `bun run size:eager`: what an application imports, bundled with code splitting and minified, React and Vue left out. **Eager** is the entry chunk plus every chunk it imports statically — what a page downloads before the form shows. **All chunks** adds the ones behind dynamic `import()`, fetched only when a brick needs them. Gzipped:
+Measured with `bun run size:eager`: what an application imports, bundled with code splitting and minified, React and Vue left out. **Eager** is the entry chunk plus every chunk it imports statically — what a page downloads before the form shows. **All chunks** adds the ones behind dynamic `import()`, fetched only when a brick needs them, or when a form contains JavaScript (its parser, ~35 KB). Gzipped:
 
 | What the page imports | Eager | All chunks |
 |---|---|---|
-| `<fk-form-render>` only (`dist/components/fk-form-render.js`) | **~142 KB** | ~356 KB |
-| `<fk-form-builder>` (renderer included) | **~154 KB** | ~367 KB |
-| `FkFormRender` from `@streamline-pulse/formkrafter-react` | **~155 KB** | ~369 KB |
-| Every component from `@streamline-pulse/formkrafter-react` | **~156 KB** | ~370 KB |
-| `styles.css` (the only stylesheet — and it's optional) | ~3 KB | — |
+| `<fk-form-render>` only (`dist/components/fk-form-render.js`) | **~107 KB** | ~355 KB |
+| `<fk-form-builder>` (renderer included) | **~133 KB** | ~381 KB |
+| `FkFormRender` from `@streamline-pulse/formkrafter-react` | **~135 KB** | ~383 KB |
+| Every component from `@streamline-pulse/formkrafter-react` | **~136 KB** | ~384 KB |
+| `styles.css` (the only stylesheet — and it's optional) | ~4 KB | — |
 
-A Vite 8 production build of the `FkFormRender` import gives the same picture: ~147 KB eager, ~353 KB in all.
-
-- **Importing only the renderer saves almost nothing.** The renderer registers every brick, so it carries their code; the React and Vue wrappers import every element. About two thirds of the eager part is the core engine (validation, rules, data services).
+- **Importing only the renderer saves about 25 KB, and nothing through the React and Vue wrappers.** The renderer registers every brick, so it carries their code; the React and Vue wrappers import every element. About two thirds of the eager part is the core engine (validation, rules, data services).
 - **The lazy chunks are the heavy, rarely used pieces**: the code editor (CodeMirror), the map (Leaflet), and a few others. They never load unless a form uses them.
 - **To keep FormKrafter out of a page's first load**, import the form behind a dynamic `import()` (`React.lazy`, a route-level split) — the [SSR section of the React README](../react/README.md#ssr-nextjs-tanstack-start-) shows one.
 

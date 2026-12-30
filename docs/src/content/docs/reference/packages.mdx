@@ -39,7 +39,8 @@ workers.
 | Spec health | `lintSpec`, `SpecIssue`, `SpecIssueCode` |
 | Forms written by a model | `fromStrictSpec`, `BRICK_CATALOG`, `AI_EXCLUDED_BRICKS`, `catalogBrick`, and `schema/form-spec.strict.schema.json` |
 | Custom bricks | `getBrickData`, `wrapBrickData`, `normalizeOptions`, `interpolateTemplate`, `parseHeaderLines`, `appendSearchParam` |
-| Rules | `runSandboxed`, `evalBrickCode`, `getAffectedProperties`, `SandboxJsRunnerService`, `UnsafeEvalJsRunnerService` |
+| Rules | `runSandboxed`, `evalBrickCode`, `getAffectedProperties`, `prepareJsRuntime`, `loadJsRuntime`, `SandboxJsRunnerService`, `UnsafeEvalJsRunnerService` |
+| Countries, texts | `listCountries`, `countryName`, `readPhone`, `formatPhone`, `parseMarkdown`, `safeHref`, `safeImageSrc` |
 | Services | `services`, `FetchDataSourceService`, `Base64FileUploadService`, `UrlFileUploadService`, `FetchSpecSourceService`, `FetchOptionSourceService` |
 | Nested forms | `expandSpec`, `hasNestedForms` |
 | Form.io | `convertFormioForm` |
@@ -59,7 +60,7 @@ build** — tree-shakeable and ESM-only:
   <TabItem label="Bundler">
     ```ts
     import '@streamline-pulse/formkrafter-wc'            // registers the elements
-    import '@streamline-pulse/formkrafter-wc/styles.css' // opt-in, 3 KB gzipped
+    import '@streamline-pulse/formkrafter-wc/styles.css' // opt-in, 4 KB gzipped
     ```
   </TabItem>
   <TabItem label="Script tag / CDN">
@@ -86,7 +87,7 @@ translations:
 | Area | Exports |
 |---|---|
 | Registry | `registerBrick`, `registerBricks`, `getBrick`, `getBrickMolds`, `getBrickMoldsGroupedByCategory`, `newBrickSpec`, `createBrick`, `h` |
-| Built-in bricks | `registerDefaultBricks`, plus all 30 brick instances (`textInputBrick`, `selectBrick`, `dataGridBrick`, …) |
+| Built-in bricks | `registerDefaultBricks`, plus every brick instance (`textInputBrick`, `selectBrick`, `dataGridBrick`, …) |
 | i18n | `setFkTranslations`, `frFkTranslations`, `fkT`, `fkTOr` |
 | Event types | `SpecChangeDetail`, `DataChangeDetail`, `BrickConfigsChangeDetail`, … |
 
@@ -131,7 +132,8 @@ primitives.
 Brick coverage: text variants, number, checkbox, select and multi-select with
 the same option sources as the web (static, remote HTTP with search and
 `{token}` interpolation, catalog, dataMap, sandboxed JS), radio, select boxes,
-tags, address, content, hidden, the data grid (rows as cards, per-row
+tags, address, rating, yes / no, consent, country, phones with their country,
+headings, notices, images, dividers, content, hidden, the data grid (rows as cards, per-row
 validation), the recap summary (same `collectRecapItems` walk as the web
 brick) the stepper wizard with per-step validation and the tabs layout with its
 validate-before-leaving gate, plus the column/row/group layouts — and grid

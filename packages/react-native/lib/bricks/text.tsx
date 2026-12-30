@@ -7,7 +7,7 @@ import type { NativeBrick, NativeBrickProps } from '../registry.js'
 import { useFkTheme } from '../theme.js'
 import { Field } from './field.js'
 
-function TextControl(props: NativeBrickProps & {
+export function TextControl(props: NativeBrickProps & {
   keyboardType?: KeyboardTypeOptions
   secure?: boolean
   multiline?: boolean
@@ -85,7 +85,6 @@ export const textBricks: NativeBrick[] = [
   variant('email', { keyboardType: 'email-address' }),
   variant('password', { secure: true }),
   variant('url', { keyboardType: 'url' }),
-  variant('phone', { keyboardType: 'phone-pad' }),
   variant('textarea', { multiline: true }),
   variant('number', { keyboardType: 'numeric', numeric: true }),
 ]

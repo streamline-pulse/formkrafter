@@ -91,6 +91,9 @@ export { MrzResult, parseMrz, mrzLines, mrzCheckDigit } from "./utils/mrz.js";
 export { MeasureFamily, MeasureUnit, MeasureValue, MEASURE_FAMILIES, measureFamilyOf, measureUnits, unitOf, convertMeasure, measureValue, formatMeasure } from "./utils/units.js";
 export { PLATE_FORMATS, REGISTRY_FORMATS, checkPlate, formatPlate, compactPlate, checkCompanyRegistry, formatCompanyRegistry } from "./utils/registries.js";
 export { Slot, SlotRules, generateSlots, readSlots, groupSlotsByDay, slotDate } from "./utils/slots.js";
+export { Country, CountryOption, PhoneParts, COUNTRIES, countryByCode, countryName, parseCountryList, listCountries, startingCountry, splitPhone, readPhone, toE164, isE164, formatPhone } from "./utils/countries.js";
+export { InlineNode, MarkdownBlock, parseMarkdown, parseInlineMarkdown, inlineText, safeHref, safeImageSrc } from "./utils/markdown.js";
+export { ratingStars } from "./utils/rating.js";
 export { DocumentField, parseDocumentFields, parseDocumentFills, documentFillPatch } from "./utils/documents.js";
 
 // Field review: annotations a reviewer leaves on a filled form
@@ -124,7 +127,10 @@ export {
     ActionUtils,
     Utils,
     getAffectedProperties,
-    evalBrickCode
+    evalBrickCode,
+    specUsesJavaScript,
+    awaitsJsRuntime,
+    prepareJsRuntime
 } from "./brick/utils.js";
 
 export { Rule } from "./rules/rule.js";
@@ -157,6 +163,7 @@ export {
     JsValidationResult,
     SandboxJsRunnerService
 } from "./services/js-runner-service.js";
+export { JsRuntimeNotReadyError, isJsRuntimeReady, loadJsRuntime } from "./services/js-runtime.js";
 export { UnsafeEvalJsRunnerService } from "./services/unsafe-js-runner-service.js";
 export { runSandboxed } from "./services/sandbox-interpreter.js";
 export { DataSourceService, FetchDataSourceService } from "./services/data-source-service.js";

@@ -1,5 +1,6 @@
 import {
   convertFormioForm,
+  loadJsRuntime,
   setFkLocale,
   validateFormData,
   type BrickSpec,
@@ -165,7 +166,8 @@ pasted.value = JSON.stringify(
   null,
   2,
 )
-function convert() {
+async function convert() {
+  await loadJsRuntime()
   let source: unknown
   try {
     source = JSON.parse(pasted.value)
@@ -181,8 +183,8 @@ function convert() {
     byId('converted').textContent = say('This is not a Form.io form.', 'Ce n’est pas un formulaire Form.io.')
   }
 }
-pasted.addEventListener('input', convert)
-convert()
+pasted.addEventListener('input', () => void convert())
+void convert()
 
 /** Tabs that answer to the mouse and to the arrow keys. */
 function tabs(name: string) {

@@ -10,6 +10,7 @@ import {
   KeyRound,
   Languages,
   ListChecks,
+  Megaphone,
   Palette,
   ServerCog,
   Star,
@@ -33,6 +34,7 @@ const groups = [
     label: () => m.navg_render(),
     links: [
       { to: '/examples/simple-form', label: () => m.ex_simple_nav(), icon: TextCursorInput },
+      { to: '/examples/content', label: () => m.ex_content_nav(), icon: Megaphone },
       { to: '/examples/wizard', label: () => m.ex_wizard_nav(), icon: ListChecks },
       { to: '/examples/multilingual', label: () => m.ex_i18nform_nav(), icon: Languages },
       { to: '/examples/nested-form', label: () => m.ex_nested_nav(), icon: Layers },

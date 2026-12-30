@@ -1,3 +1,4 @@
+import { awaitsJsRuntime } from "../brick/utils.js";
 import type { BrickSpec } from "./brick-spec.js";
 import { prepareFormData } from "./prepare.js";
 import { validateFormData } from "../validators/validator.js";
@@ -17,5 +18,6 @@ export const partIsValid = (
     keys: string[],
     form: { dataMap?: Record<string, unknown>; errors?: Record<string, string>; locale?: string }
 ): boolean =>
+    !awaitsJsRuntime(part) &&
     validateFormData(part, prepareFormData(part, form.dataMap ?? {}), form.locale).valid &&
     !Object.keys(form.errors ?? {}).some((error) => keys.includes(error.split("[")[0]));

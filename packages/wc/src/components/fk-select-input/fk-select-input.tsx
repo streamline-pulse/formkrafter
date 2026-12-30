@@ -16,6 +16,10 @@ let selectInstanceCounter = 0;
 // `configs.searchable: "auto"` shows the search box above this many options.
 const SEARCH_THRESHOLD = 7;
 
+// "benin" finds "Bénin", and a straight apostrophe the typographic one.
+const searchable = (text: string): string =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'").toLowerCase();
+
 @Component({
   tag: 'fk-select-input',
   styleUrl: 'fk-select-input.css',
@@ -198,11 +202,11 @@ export class FkSelectInput {
 
     // Typing a letter moves to the next option that starts with it.
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const letter = event.key.toLowerCase();
+      const letter = searchable(event.key);
       const count = options.length;
       for (let step = 1; step <= count; step++) {
         const index = (this.activeIndex + step) % count;
-        if (options[index].label.toLowerCase().startsWith(letter)) {
+        if (searchable(options[index].label).startsWith(letter)) {
           this.activeIndex = index;
           this.scrollActiveIntoView();
           break;
@@ -410,12 +414,10 @@ export class FkSelectInput {
   private filteredOptions(options: SelectOption[]): SelectOption[] {
     if (this.source() === 'remote' && this.searchParam()) return options;
 
-    const query = this.query.trim().toLowerCase();
+    const query = searchable(this.query.trim());
     if (!query) return options;
 
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(query)
-    );
+    return options.filter((option) => searchable(option.label).includes(query));
   }
 
   render() {
@@ -500,11 +502,13 @@ export class FkSelectInput {
           </span>
         </div>
 
+        {/* No tab stop in the list (a scrolling box is one in Chrome): Tab pressed while it closes would lose the focus in it. */}
         {this.open ? (
           <div class="fk-select__dropdown">
             {searchable ? (
               <input
                 class="fk-select__search"
+                tabIndex={-1}
                 type="text"
                 placeholder={fkT('select.search')}
                 value={this.query}
@@ -514,7 +518,7 @@ export class FkSelectInput {
                 aria-autocomplete="list"
                 aria-controls={`${this.instanceId}-listbox`}
                 aria-activedescendant={activeId}
-                ref={(element) => setTimeout(() => element?.focus(), 0)}
+                ref={(element) => setTimeout(() => this.open && element?.focus(), 0)}
                 onInput={(event) => {
                   this.activeIndex = 0;
                   this.onSearchInput((event.target as HTMLInputElement).value);
@@ -524,6 +528,7 @@ export class FkSelectInput {
             ) : null}
             <div
               class="fk-select__options"
+              tabIndex={-1}
               role="listbox"
               id={`${this.instanceId}-listbox`}
               aria-multiselectable={this.multiple ? 'true' : undefined}

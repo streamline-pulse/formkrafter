@@ -13,7 +13,8 @@
  * Reading the numbers: the wc entry keeps its heavy pieces (CodeMirror)
  * behind dynamic imports, so its figure is the eager cost; the react/vue
  * wrappers re-export everything statically, so theirs is the everything-
- * included upper bound. These are drift tripwires, not the download sizes
+ * included upper bound. The core's figure is its server build, with the
+ * JavaScript parser that browsers load on demand. These are drift tripwires, not the download sizes
  * advertised in the docs.
  */
 import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs'
@@ -25,10 +26,10 @@ import { gzipSync } from 'node:zlib'
 const ROOT = resolve(import.meta.dirname, '..')
 
 const TARGETS = [
-  { name: 'formkrafter-core', entry: 'packages/core/dist/index.js', budgetKb: 110 },
+  { name: 'formkrafter-core', entry: 'packages/core/dist/index.js', budgetKb: 115 },
   { name: 'formkrafter-wc (builder + renderer)', entry: 'packages/wc/dist/components/index.js', budgetKb: 110, external: [] },
-  { name: 'formkrafter-react', entry: 'packages/react/dist/index.js', budgetKb: 375, external: ['react'] },
-  { name: 'formkrafter-vue', entry: 'packages/vue/dist/index.js', budgetKb: 375, external: ['vue'] },
+  { name: 'formkrafter-react', entry: 'packages/react/dist/index.js', budgetKb: 415, external: ['react'] },
+  { name: 'formkrafter-vue', entry: 'packages/vue/dist/index.js', budgetKb: 415, external: ['vue'] },
   { name: 'formkrafter-wc styles.css', file: 'packages/wc/dist/formkrafter-wc/formkrafter-wc.css', budgetKb: 10 },
   { name: 'formkrafter-react-native', entry: 'packages/react-native/dist/index.js', budgetKb: 118, external: ['react', 'react-native'] },
 ]

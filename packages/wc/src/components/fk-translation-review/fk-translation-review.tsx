@@ -45,6 +45,7 @@ export class FkTranslationReview {
   @State() error?: string;
 
   private asked = 0;
+  private choiceName = `keep-${Math.random().toString(36).slice(2)}`;
 
   componentWillLoad() {
     void this.propose();
@@ -172,7 +173,7 @@ export class FkTranslationReview {
                     <label>
                       <input
                         type="radio"
-                        name={`keep-${index}`}
+                        name={`${this.choiceName}-${index}`}
                         checked={row.keep}
                         data-keep=""
                         onChange={() => this.update(index, { keep: true })}
@@ -182,7 +183,7 @@ export class FkTranslationReview {
                     <label>
                       <input
                         type="radio"
-                        name={`keep-${index}`}
+                        name={`${this.choiceName}-${index}`}
                         checked={!row.keep}
                         data-refuse=""
                         onChange={() => this.update(index, { keep: false })}
